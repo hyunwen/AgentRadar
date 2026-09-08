@@ -26,8 +26,18 @@ class Settings(BaseSettings):
     llm_model: str = Field(default="gpt-4o-mini", alias="LLM_MODEL")
     llm_temperature: float = Field(default=0.0, alias="LLM_TEMPERATURE")
 
-    # Embedding Settings
+    # Embedding Settings (Can be configured independently from LLM endpoint)
+    embedding_api_key: Optional[str] = Field(default=None, alias="EMBEDDING_API_KEY")
+    embedding_base_url: Optional[str] = Field(default=None, alias="EMBEDDING_BASE_URL")
     embedding_model: str = Field(default="text-embedding-3-small", alias="EMBEDDING_MODEL")
+
+    @property
+    def effective_embedding_api_key(self) -> Optional[str]:
+        return self.embedding_api_key or self.openai_api_key
+
+    @property
+    def effective_embedding_base_url(self) -> str:
+        return self.embedding_base_url or self.openai_base_url
 
     # Data Source Credentials
     github_token: Optional[str] = Field(default=None, alias="GITHUB_TOKEN")

@@ -129,6 +129,9 @@ cp .env.example .env
 Configure settings as needed:
 - `OPENAI_API_KEY`: API key for any OpenAI-compatible provider (e.g. OpenAI, DeepSeek, Qwen)
 - `OPENAI_BASE_URL`: e.g. `https://api.openai.com/v1` or `https://api.deepseek.com/v1`
+- `EMBEDDING_BASE_URL`: (Optional) Custom endpoint for embeddings (e.g. separate cloud provider or local Ollama `http://localhost:11434/v1`)
+- `EMBEDDING_API_KEY`: (Optional) API key for the embedding service if different from `OPENAI_API_KEY`
+- `EMBEDDING_MODEL`: e.g. `text-embedding-3-small`, `bge-m3`, etc.
 - `GITHUB_TOKEN`: (Optional) Increases GitHub Advisory API rate limits to 5,000 requests/hour
 - `NVD_API_KEY`: (Optional) Increases NVD 2.0 request rate limits
 

@@ -115,10 +115,10 @@ class VectorStore:
         self._openai_client = None
         self._use_chroma = False
 
-        if settings.openai_api_key and HAS_OPENAI:
+        if settings.effective_embedding_api_key and HAS_OPENAI and OpenAI is not None:
             self._openai_client = OpenAI(
-                api_key=settings.openai_api_key,
-                base_url=settings.openai_base_url
+                api_key=settings.effective_embedding_api_key,
+                base_url=settings.effective_embedding_base_url
             )
 
         if HAS_CHROMADB:
