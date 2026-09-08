@@ -245,7 +245,7 @@ def export_command(fmt: str, output: Optional[str]):
 @cli.command("scan")
 @click.argument("target", required=False, default=None)
 @click.option("--env", is_flag=True, default=False, help="Scan packages installed in currently active Python environment.")
-@click.option("--modules", "-m", default=None, help="Comma-separated auditor modules to run: dependency,tool,ssrf,sandbox,memory,xss, or all.")
+@click.option("--modules", "-m", default=None, help="Comma-separated auditor modules to run: dependency,tool,ssrf,sandbox,memory,xss,file, or all.")
 @click.option("--reachability/--no-reachability", default=True, help="Enable/disable Tier 2 AST source code reachability analysis.")
 @click.option("--skip-llm", is_flag=True, default=False, help="Skip calling external LLM API (force offline AST-only mode).")
 @click.option("--export-audit-pack", "-e", default=None, help="Export comprehensive Audit Prompt Pack markdown file for AI security agents.")
@@ -265,7 +265,7 @@ def scan_command(
     ai_limit: Optional[int],
     include_false_positives: bool,
 ):
-    """Scan project dependencies and code for LLM Agent vulnerabilities across 6 modular auditors."""
+    """Scan project dependencies and code for LLM Agent vulnerabilities across 7 modular auditors."""
     from .scanner import AgentScanner
 
     target_path = Path(target).resolve() if target else (None if env else Path(".").resolve())
@@ -293,7 +293,7 @@ def scan_command(
         if mod_list:
             console.print(f"Active Modules: [bold green]{', '.join(mod_list)}[/bold green]")
         else:
-            console.print("Active Modules: [bold green]all (dependency, tool, ssrf, sandbox, memory, xss)[/bold green]")
+            console.print("Active Modules: [bold green]all (dependency, tool, ssrf, sandbox, memory, xss, file)[/bold green]")
 
     if output_format == "table":
         with Progress(

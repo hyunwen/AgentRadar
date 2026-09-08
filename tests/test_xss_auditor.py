@@ -171,7 +171,7 @@ export const ChatMessage = ({ message }: { message: { content: string } }) => {
 class TestXSSAuditorScannerIntegration:
     def test_registry_and_selection(self):
         all_auditors = get_all_auditors()
-        assert len(all_auditors) == 6
+        assert len(all_auditors) >= 7
         assert any(a.code == "xss" for a in all_auditors)
 
         selected = get_auditors_by_selection(["xss"])

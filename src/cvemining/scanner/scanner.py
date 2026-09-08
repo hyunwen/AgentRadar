@@ -256,6 +256,7 @@ class AgentScanner:
             "SandboxAuditor": "Sandbox Isolation & Host REPL",
             "MemoryStateAuditor": "Memory Storage & Deserialization",
             "XSSAuditor": "Agent UI & Output XSS Vulnerabilities",
+            "FileWorkspaceAuditor": "Workspace Path Traversal & File Operations",
         }
 
         # 2. Run each auditor module

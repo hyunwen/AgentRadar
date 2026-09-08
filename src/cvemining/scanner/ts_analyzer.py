@@ -178,6 +178,40 @@ class TSCodeAnalyzer:
         "isolate",
     }
 
+    # File system sinks in Node.js / TS:
+    FS_WRITE_SINKS_REGEX = re.compile(
+        r"""\b(?P<sink>"""
+        r"""(?:fs(?:\.promises)?\s*\.\s*(?:writeFile|writeFileSync|appendFile|appendFileSync|unlink|unlinkSync|rm|rmSync|rmdir|rmdirSync))|"""
+        r"""(?:fs\s*\.\s*createWriteStream)"""
+        r""")\s*\(""",
+        re.MULTILINE,
+    )
+
+    FS_READ_SINKS_REGEX = re.compile(
+        r"""\b(?P<sink>"""
+        r"""(?:fs(?:\.promises)?\s*\.\s*(?:readFile|readFileSync))|"""
+        r"""(?:fs\s*\.\s*createReadStream)"""
+        r""")\s*\(""",
+        re.MULTILINE,
+    )
+
+    FS_GUARD_PATTERNS = {
+        "isrelativeto",
+        "relative_to",
+        "commonpath",
+        "startswith",
+        "safepath",
+        "validatepath",
+        "issafepath",
+        "checkpath",
+        "workspacedir",
+        "workspace_dir",
+        "rootdir",
+        "root_dir",
+        "allowed_dirs",
+        "alloweddirs",
+    }
+
     @classmethod
     def check_package_reachability(
         cls,
@@ -712,6 +746,119 @@ class TSCodeAnalyzer:
                                 is_reachable=True,
                             )
                         )
+            except Exception:
+                continue
+
+        return findings
+
+    @classmethod
+    def audit_file_workspace(cls, target_path: Path) -> List[AuditFinding]:
+        """Audit TypeScript/JavaScript files for un-sandboxed filesystem access and path traversal."""
+        ts_files = BaseAuditor.find_ts_files(target_path)
+        findings: List[AuditFinding] = []
+
+        category = "Arbitrary File Operations & Path Traversal (OWASP ASI-03 / CWE-22)"
+
+        for f in ts_files:
+            try:
+                content = f.read_text(encoding="utf-8", errors="ignore")
+                content_lower = content.lower()
+                lines = content.splitlines()
+
+                # If file contains safe path validation guards, skip
+                if any(guard in content_lower for guard in cls.FS_GUARD_PATTERNS):
+                    continue
+
+                is_tool_file = any(k in f.name.lower() for k in ["tool", "file", "workspace", "agent"]) or any(
+                    k in [p.lower() for p in f.parts] for k in ["tool", "tools"]
+                )
+
+                # Tool scopes
+                tool_lines: Set[int] = set()
+                for m in cls.TOOL_DEF_REGEX.finditer(content):
+                    line_no = content[: m.start()].count("\n") + 1
+                    for offset in range(35):
+                        tool_lines.add(line_no + offset)
+
+                for line_idx, line in enumerate(lines, 1):
+                    line_clean = line.strip()
+                    if line_clean.startswith("//") or line_clean.startswith("/*") or line_clean.startswith("*"):
+                        continue
+
+                    # 1. Check write/delete sinks
+                    m_write = cls.FS_WRITE_SINKS_REGEX.search(line)
+                    if m_write:
+                        sink_name = m_write.group("sink").strip()
+                        is_tool_ctx = is_tool_file or (line_idx in tool_lines)
+                        has_dynamic_path = any(x in line for x in ["${", "+", "(", ","])
+
+                        if is_tool_ctx or has_dynamic_path:
+                            severity = "CRITICAL"
+                            hash_str = hashlib.md5(f"{f}:{line_idx}:{sink_name}".encode("utf-8")).hexdigest()[:8]
+                            snippet = BaseAuditor.get_code_snippet(lines, line_idx)
+
+                            details = (
+                                f"File write/delete sink '{sink_name}' invoked in Agent tool context without workspace path sandboxing. "
+                                "Untrusted LLM arguments or directory traversal ('../') can overwrite or delete critical host system files (similar to CVE-2025-61913, CVE-2026-25592)."
+                            )
+                            remediation = (
+                                "Enforce workspace boundary restrictions. Resolve the target path with path.resolve() "
+                                "and verify resolvedPath.startsWith(WORKSPACE_DIR) before performing file modifications."
+                            )
+
+                            findings.append(
+                                AuditFinding(
+                                    id=f"FILE-TS-{hash_str}",
+                                    auditor_name="FileWorkspaceAuditor",
+                                    title=f"Arbitrary File Write/Delete in Agent Tool: {sink_name}",
+                                    severity=severity,
+                                    category=category,
+                                    file_path=str(f),
+                                    line_number=line_idx,
+                                    code_snippet=snippet,
+                                    details=details,
+                                    remediation=remediation,
+                                    is_reachable=True,
+                                )
+                            )
+                            continue
+
+                    # 2. Check read sinks
+                    m_read = cls.FS_READ_SINKS_REGEX.search(line)
+                    if m_read:
+                        sink_name = m_read.group("sink").strip()
+                        is_tool_ctx = is_tool_file or (line_idx in tool_lines)
+                        has_dynamic_path = any(x in line for x in ["${", "+", "(", ","])
+
+                        if is_tool_ctx or has_dynamic_path:
+                            severity = "HIGH"
+                            hash_str = hashlib.md5(f"{f}:{line_idx}:{sink_name}".encode("utf-8")).hexdigest()[:8]
+                            snippet = BaseAuditor.get_code_snippet(lines, line_idx)
+
+                            details = (
+                                f"File read sink '{sink_name}' invoked in Agent tool context without workspace boundary validation. "
+                                "An attacker can provide relative paths ('../../') to read arbitrary host configuration, keys, or source code (similar to CVE-2024-7774)."
+                            )
+                            remediation = (
+                                "Confine file reads to a designated workspace directory. "
+                                "Validate with path.resolve() and verify resolvedPath.startsWith(WORKSPACE_DIR)."
+                            )
+
+                            findings.append(
+                                AuditFinding(
+                                    id=f"FILE-TS-{hash_str}",
+                                    auditor_name="FileWorkspaceAuditor",
+                                    title=f"Arbitrary File Read / Path Traversal: {sink_name}",
+                                    severity=severity,
+                                    category=category,
+                                    file_path=str(f),
+                                    line_number=line_idx,
+                                    code_snippet=snippet,
+                                    details=details,
+                                    remediation=remediation,
+                                    is_reachable=True,
+                                )
+                            )
             except Exception:
                 continue
 
