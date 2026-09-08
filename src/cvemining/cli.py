@@ -15,6 +15,7 @@ from .pipeline.runner import PipelineRunner
 from .storage.db import DatabaseManager
 from .storage.markdown_generator import MarkdownGenerator
 from .storage.vector_store import VectorStore
+from .config import settings
 from .seed_data import CANONICAL_AGENT_CVES
 
 console = Console()
@@ -237,8 +238,7 @@ def export_command(fmt: str, output: Optional[str]):
 @click.argument("target", required=False, default=None)
 @click.option("--env", is_flag=True, default=False, help="Scan packages installed in currently active Python environment.")
 @click.option("--reachability/--no-reachability", default=True, help="Enable/disable Tier 2 AST source code reachability analysis.")
-@click.option("--with-llm", is_flag=True, default=False, help="Enable Tier 3 LLM semantic code audit for reachable vulnerabilities.")
-@click.option("--skip-llm", is_flag=True, default=False, help="Force skip calling external LLM API (run purely offline).")
+@click.option("--skip-llm", is_flag=True, default=False, help="Skip calling external LLM API (force offline AST-only mode).")
 @click.option("--export-audit-pack", "-e", default=None, help="Export comprehensive Audit Prompt Pack markdown file for AI security agents.")
 @click.option("--format", "-f", "output_format", type=click.Choice(["table", "json"]), default="table", help="Output format.")
 @click.option("--min-severity", type=click.Choice(["LOW", "MEDIUM", "HIGH", "CRITICAL"], case_sensitive=False), default=None, help="Minimum vulnerability severity.")
@@ -246,7 +246,6 @@ def scan_command(
     target: Optional[str],
     env: bool,
     reachability: bool,
-    with_llm: bool,
     skip_llm: bool,
     export_audit_pack: Optional[str],
     output_format: str,
@@ -257,10 +256,16 @@ def scan_command(
 
     target_path = Path(target).resolve() if target else (None if env else Path(".").resolve())
     scanner = AgentScanner()
-    should_skip_llm = skip_llm or not with_llm
+
+    # Automatically use LLM configured in .env by default
+    has_env_llm = bool(settings.openai_api_key)
+    should_skip_llm = skip_llm or not has_env_llm
 
     if output_format == "table":
-        mode_tag = "[bold magenta]Tier 1+2+3 (with LLM Code Audit)[/bold magenta]" if not should_skip_llm else "[dim]Tier 1+2 (Fast Offline AST)[/dim]"
+        if not should_skip_llm:
+            mode_tag = f"[bold magenta]Tier 1+2+3 (LLM Code Audit: {settings.llm_model})[/bold magenta]"
+        else:
+            mode_tag = "[dim]Tier 1+2 (Fast Offline AST)[/dim]"
         console.print(f"[bold cyan][SCAN][/bold cyan] Starting AgentRadar Security & Reachability Scan ({mode_tag})")
         if env:
             console.print("Target: [bold yellow]<Active Python Environment>[/bold yellow]")

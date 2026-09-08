@@ -7,6 +7,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
+from ..config import settings
 from ..pipeline.llm_judge import LLMJudge
 from ..models.cve import AggregatedCVE
 from ..storage.db import DatabaseManager
@@ -110,10 +111,14 @@ class AgentScanner:
         target_path: Optional[Path] = None,
         scan_env: bool = False,
         enable_reachability: bool = True,
-        skip_llm: bool = True,
+        skip_llm: Optional[bool] = None,
         min_severity: Optional[str] = None,
     ) -> ScanReport:
         """Execute full scan workflow."""
+        if skip_llm is None:
+            # By default, use LLM if OPENAI_API_KEY is configured in env
+            skip_llm = not bool(settings.openai_api_key)
+
         target_str = str(target_path) if target_path else ("<environment>" if scan_env else ".")
         report = ScanReport(target_path=target_str)
 
