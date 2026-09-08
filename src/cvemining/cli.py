@@ -233,6 +233,107 @@ def export_command(fmt: str, output: Optional[str]):
     console.print(f"[bold green]Successfully exported {len(cves)} CVEs to {out_path}[/bold green]")
 
 
+@cli.command("scan")
+@click.argument("target", required=False, default=None)
+@click.option("--env", is_flag=True, default=False, help="Scan packages installed in currently active Python environment.")
+@click.option("--reachability/--no-reachability", default=True, help="Enable/disable Tier 2 AST source code reachability analysis.")
+@click.option("--skip-llm", is_flag=True, default=True, help="Skip calling external LLM API (run purely offline).")
+@click.option("--export-audit-pack", "-e", default=None, help="Export comprehensive Audit Prompt Pack markdown file for AI security agents.")
+@click.option("--format", "-f", "output_format", type=click.Choice(["table", "json"]), default="table", help="Output format.")
+@click.option("--min-severity", type=click.Choice(["LOW", "MEDIUM", "HIGH", "CRITICAL"], case_sensitive=False), default=None, help="Minimum vulnerability severity.")
+def scan_command(
+    target: Optional[str],
+    env: bool,
+    reachability: bool,
+    skip_llm: bool,
+    export_audit_pack: Optional[str],
+    output_format: str,
+    min_severity: Optional[str],
+):
+    """Scan project dependencies and code for LLM Agent vulnerabilities & reachability."""
+    from .scanner import AgentScanner
+
+    target_path = Path(target).resolve() if target else (None if env else Path(".").resolve())
+    scanner = AgentScanner()
+
+    if output_format == "table":
+        console.print(f"[bold cyan][SCAN][/bold cyan] Starting AgentRadar Security & Reachability Scan")
+        if env:
+            console.print("Target: [bold yellow]<Active Python Environment>[/bold yellow]")
+        else:
+            console.print(f"Target: [bold yellow]{target_path}[/bold yellow]")
+
+    report = scanner.scan(
+        target_path=target_path,
+        scan_env=env,
+        enable_reachability=reachability,
+        skip_llm=skip_llm,
+        min_severity=min_severity,
+    )
+
+    if output_format == "json":
+        click.echo(json.dumps(report.to_dict(), indent=2, ensure_ascii=False))
+        return
+
+    # Render Terminal Table
+    console.print(f"\n[bold]Scan Overview:[/bold] Discovered [cyan]{report.total_dependencies}[/cyan] dependencies.")
+
+    if not report.vulnerable_matches:
+        console.print("[bold green][+] Clean! No known Agent CVEs detected in this target.[/bold green]")
+        return
+
+    # Summary bar
+    console.print(
+        f"Vulnerabilities Found: "
+        f"[bold red][!] {report.reachable_count} Reachable in Code[/bold red] | "
+        f"[bold yellow][*] {report.dormant_count} Installed Only[/bold yellow]\n"
+    )
+
+    table = Table(title=f"Security & Reachability Findings ({len(report.vulnerable_matches)} matches)")
+    table.add_column("Status", justify="center")
+    table.add_column("Package / Installed", style="bold")
+    table.add_column("CVE ID / Severity", style="cyan")
+    table.add_column("Category", style="yellow")
+    table.add_column("Code Location & Sinks", style="white", max_width=40)
+    table.add_column("Fixed Version", style="green")
+
+    for m in report.vulnerable_matches:
+        if m.status == "REACHABLE":
+            status_badge = "[bold red]REACHABLE[/bold red]"
+        else:
+            status_badge = "[bold yellow]INSTALLED[/bold yellow]"
+
+        pkg_str = f"{m.dependency.name}\n[dim]({m.dependency.version or m.dependency.raw_spec})[/dim]"
+        cve_str = f"[bold]{m.cve.cve_id}[/bold]\n[{'red' if m.cve.severity == 'CRITICAL' else 'yellow'}]{m.cve.severity}[/] (CVSS {m.cve.cvss_score or 'N/A'})"
+        cat = m.cve.classification.vulnerability_category if m.cve.classification else "Unknown"
+
+        # Format locations
+        loc_lines = []
+        if m.reachability and m.reachability.findings:
+            for f in m.reachability.findings[:2]:
+                file_rel = Path(f.file_path).name
+                loc_lines.append(f"{file_rel}:{f.line_number} ({f.symbol})")
+            if m.reachability.dangerous_sinks_found:
+                sink_names = {s.symbol for s in m.reachability.dangerous_sinks_found}
+                loc_lines.append(f"[bold red]Sink: {', '.join(sink_names)}[/bold red]")
+        else:
+            loc_lines.append("[dim]Not called in scanned code[/dim]")
+
+        loc_str = "\n".join(loc_lines)
+        fixed_str = m.cve.fixed_versions or "None / Unpatched"
+
+        table.add_row(status_badge, pkg_str, cve_str, cat, loc_str, fixed_str)
+
+    console.print(table)
+
+    # Export prompt pack if requested
+    if export_audit_pack:
+        pack_path = Path(export_audit_pack).resolve()
+        report.export_audit_packs(pack_path)
+        console.print(f"\n[bold green][+] Exported Audit Prompt Pack to:[/bold green] [bold cyan]{pack_path}[/bold cyan]")
+        console.print("[dim]Tip: You can directly provide this file to an AI security auditor to analyze vulnerability exploitability and generate defense patches.[/dim]")
+
+
 def main():
     cli()
 

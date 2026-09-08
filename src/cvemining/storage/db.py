@@ -269,3 +269,29 @@ class DatabaseManager:
                 "by_category": by_category,
                 "by_severity": by_severity
             }
+
+    def find_cves_by_package(
+        self, package_name: str, agent_only: bool = True, include_duplicates: bool = False
+    ) -> List[AggregatedCVE]:
+        """Find CVEs targeting a specific package name or framework."""
+        norm_pkg = package_name.strip().lower().replace("-", "_")
+        dup_filter = "" if include_duplicates else " AND (duplicate_of IS NULL OR duplicate_of = '')"
+        agent_filter = " AND is_llm_agent_related = 1" if agent_only else ""
+
+        query = f"""
+            SELECT full_data FROM cve_records
+            WHERE (
+                REPLACE(LOWER(package_name), '-', '_') = ?
+                OR REPLACE(LOWER(framework), '-', '_') = ?
+                OR REPLACE(LOWER(package_name), '-', '_') LIKE ?
+            )
+            {agent_filter}{dup_filter}
+            ORDER BY cvss_score DESC
+        """
+        params = [norm_pkg, norm_pkg, f"%{norm_pkg}%"]
+
+        with self._get_connection() as conn:
+            cursor = conn.cursor()
+            cursor.execute(query, params)
+            rows = cursor.fetchall()
+            return [AggregatedCVE.model_validate_json(r["full_data"]) for r in rows]
