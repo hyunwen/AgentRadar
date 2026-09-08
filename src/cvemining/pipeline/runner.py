@@ -29,10 +29,10 @@ console = Console()
 class PipelineRunner:
     """End-to-end sync runner for LLM Agent CVE mining."""
 
-    def __init__(self):
+    def __init__(self, vector_backend: Optional[str] = None):
         self.db = DatabaseManager()
         self.md_gen = MarkdownGenerator()
-        self.vector_store = VectorStore()
+        self.vector_store = VectorStore(backend=vector_backend)
         self.filter = AdvisoryFilter()
         self.llm_judge = LLMJudge()
 
@@ -45,14 +45,18 @@ class PipelineRunner:
         self,
         full_sync: bool = False,
         limit_per_source: Optional[int] = None,
-        sources: Optional[List[str]] = None
+        sources: Optional[List[str]] = None,
+        vector_backend: Optional[str] = None
     ) -> Dict[str, int]:
         """Execute synchronization, filtering, and knowledge base update."""
+        if vector_backend:
+            self.vector_store = VectorStore(backend=vector_backend)
         sources = sources or ["ghsa", "nvd", "huntr"]
         start_time = datetime.now(timezone.utc).isoformat()
 
         console.print(f"[bold green]Starting CVE Mining Pipeline[/bold green] (Mode: {'FULL BACKFILL' if full_sync else 'INCREMENTAL'})")
         console.print(f"Target Sources: {', '.join(sources)}")
+        console.print(f"Active Vector DB: [bold cyan]{self.vector_store.active_backend_name}[/bold cyan]")
 
         raw_advisories: List[RawAdvisory] = []
 

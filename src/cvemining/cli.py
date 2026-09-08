@@ -27,13 +27,15 @@ def cli():
 
 
 @cli.command("seed")
-def seed_command():
+@click.option("--backend", "-b", type=click.Choice(["qdrant", "chroma", "local"]), default=None, help="Vector database backend to use (overrides VECTOR_DB_TYPE).")
+def seed_command(backend: Optional[str]):
     """Bootstrap knowledge base with canonical real-world LLM Agent CVEs."""
     db = DatabaseManager()
     md_gen = MarkdownGenerator()
-    vector_store = VectorStore()
+    vector_store = VectorStore(backend=backend)
 
     console.print(f"[bold cyan]Bootstrapping knowledge base with {len(CANONICAL_AGENT_CVES)} canonical CVEs...[/bold cyan]")
+    console.print(f"Target Vector DB: [bold green]{vector_store.active_backend_name}[/bold green]")
     for cve in CANONICAL_AGENT_CVES:
         md_gen.generate(cve)
         db.upsert_cve(cve)
@@ -49,27 +51,29 @@ def seed_command():
 @click.option("--full", is_flag=True, default=False, help="Run full historical sync instead of incremental.")
 @click.option("--sources", default="ghsa,nvd,huntr", help="Comma-separated data sources to query (ghsa, nvd, huntr).")
 @click.option("--limit", type=int, default=None, help="Maximum advisories to fetch per source.")
-def sync_command(full: bool, sources: str, limit: Optional[int]):
+@click.option("--backend", "-b", type=click.Choice(["qdrant", "chroma", "local"]), default=None, help="Vector database backend to use (overrides VECTOR_DB_TYPE).")
+def sync_command(full: bool, sources: str, limit: Optional[int], backend: Optional[str]):
     """Synchronize, filter, and enrich LLM Agent CVEs."""
     source_list = [s.strip().lower() for s in sources.split(",") if s.strip()]
-    runner = PipelineRunner()
-    runner.run_sync(full_sync=full, limit_per_source=limit, sources=source_list)
+    runner = PipelineRunner(vector_backend=backend)
+    runner.run_sync(full_sync=full, limit_per_source=limit, sources=source_list, vector_backend=backend)
 
 
 @cli.command("query")
 @click.argument("search_text")
 @click.option("--framework", default=None, help="Filter by specific agent framework (e.g. langchain, autogen).")
 @click.option("--limit", default=5, type=int, help="Number of results to return.")
-def query_command(search_text: str, framework: Optional[str], limit: int):
+@click.option("--backend", "-b", type=click.Choice(["qdrant", "chroma", "local"]), default=None, help="Vector database backend to query (overrides VECTOR_DB_TYPE).")
+def query_command(search_text: str, framework: Optional[str], limit: int, backend: Optional[str]):
     """Semantic vector search across LLM Agent CVE knowledge base."""
-    vector_store = VectorStore()
+    vector_store = VectorStore(backend=backend)
     results = vector_store.search(query=search_text, limit=limit, framework=framework)
 
     if not results:
-        console.print(f"[yellow]No matching CVEs found for query: '{search_text}'[/yellow]")
+        console.print(f"[yellow]No matching CVEs found for query: '{search_text}' (Vector DB: {vector_store.active_backend_name})[/yellow]")
         return
 
-    console.print(f"[bold green]Search Results for:[/bold green] '{search_text}'")
+    console.print(f"[bold green]Search Results for:[/bold green] '{search_text}' [dim](via {vector_store.active_backend_name})[/dim]")
     for r in results:
         meta = r.get("metadata", {})
         score = r.get("score", 0.0)

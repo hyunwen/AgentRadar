@@ -119,11 +119,12 @@ class VectorStore:
     def __init__(
         self,
         persist_dir: Optional[Path] = None,
+        backend: Optional[str] = None,
         qdrant_client: Optional[Any] = None
     ):
         self.persist_dir = persist_dir or settings.vector_store_dir
         self.persist_dir.mkdir(parents=True, exist_ok=True)
-        self.backend = settings.vector_db_type.lower()
+        self.backend = (backend or settings.vector_db_type).lower()
         self._openai_client = None
         self._use_qdrant = False
         self._use_chroma = False
@@ -166,6 +167,16 @@ class VectorStore:
                 self._use_chroma = False
 
         self.fallback_index = SimpleLocalVectorIndex(self.persist_dir / "index_fallback.json")
+
+    @property
+    def active_backend_name(self) -> str:
+        """Returns human-readable name of the currently active vector backend."""
+        if self._use_qdrant:
+            return f"Qdrant ({settings.qdrant_url})"
+        elif self._use_chroma:
+            return f"ChromaDB ({settings.chroma_persist_dir or self.persist_dir})"
+        else:
+            return f"Local JSON Index (Fallback)"
 
     def _get_embedding(self, text: str) -> Optional[List[float]]:
         if not self._openai_client:
