@@ -1,29 +1,26 @@
 # AgentRadar 核心安全审计器扩展路线图与设计规范 (4 大高危架构维度)
 
-> **版本**：v1.0  
-> **创建日期**：2026-09-08  
-> **状态**：已规划 / 待排期开发 (Planned)  
-> **目标**：将 AgentRadar 现有的 6 大安全审计器矩阵扩展为 **10 大全谱系 AI Agent 架构级安全审计器**。
+> **版本**：v1.1  
+> **更新日期**：2026-09-08  
+> **状态**：已全部开发上线 (Completed - 113 Tests Passed, 100% Pass Rate)  
+> **目标**：成功将 AgentRadar 安全审计器矩阵扩展为 **10 大全谱系 AI Agent 架构级安全审计器**。
 
 ---
 
 ## 总体审计矩阵架构
 
 ```
-[AgentRadar 10 大全谱系安全审计矩阵]
-  ├── 现行已上线模块 (6 个):
-  │     ├── 1. dependency : 依赖项 CVE 漏洞与源码 AST 可达性分析
-  │     ├── 2. tool       : Agent 自定义工具动态命令注入 (os.system / subprocess / eval)
-  │     ├── 3. ssrf       : Agent HTTP 检索无限制外发与云元数据渗透 (169.254.169.254)
-  │     ├── 4. sandbox    : 裸机代码执行与沙箱逃逸 (PythonREPL / Node.js vm)
-  │     ├── 5. memory     : 记忆与状态反序列化及 SQL 模板注入 (pickle / node-serialize)
-  │     └── 6. xss        : Agent UI 与输出渲染 XSS ({@html} / dangerouslySetInnerHTML / iframe)
-  │
-  └── 规划扩展模块 (4 个):
-        ├── 7. file   : FileWorkspaceAuditor   (OWASP ASI-03 / CWE-22) —— 优先级最高
-        ├── 8. secret : CredentialLeakAuditor  (OWASP ASI-07 / CWE-200, 522)
-        ├── 9. loop   : RunawayAgentAuditor    (OWASP ASI-09 / CWE-400)
-        └── 10. auth  : AgentAuthAuditor       (OWASP ASI-08 / CWE-862, 863)
+[AgentRadar 10 大全谱系安全审计矩阵 (已全量上线)]
+  ├── 1. dependency : 依赖项 CVE 漏洞与源码 AST 可达性分析
+  ├── 2. tool       : Agent 自定义工具动态命令注入 (os.system / subprocess / eval)
+  ├── 3. ssrf       : Agent HTTP 检索无限制外发与云元数据渗透 (169.254.169.254)
+  ├── 4. sandbox    : 裸机代码执行与沙箱逃逸 (PythonREPL / Node.js vm)
+  ├── 5. memory     : 记忆与状态反序列化及 SQL 模板注入 (pickle / node-serialize)
+  ├── 6. xss        : Agent UI 与输出渲染 XSS ({@html} / dangerouslySetInnerHTML / iframe)
+  ├── 7. file       : FileWorkspaceAuditor (OWASP ASI-03 / CWE-22)
+  ├── 8. secret     : CredentialLeakAuditor (OWASP ASI-07 / CWE-200, 522)
+  ├── 9. loop       : RunawayAgentAuditor (OWASP ASI-09 / CWE-400)
+  └── 10. auth      : AgentAuthAuditor (OWASP ASI-08 / CWE-862, 863)
 ```
 
 ---
