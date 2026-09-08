@@ -262,13 +262,15 @@ def scan_command(
     # Parse modules list
     mod_list = [m.strip() for m in modules.split(",") if m.strip()] if modules else None
 
-    # Automatically use LLM configured in .env by default
     has_env_llm = bool(settings.openai_api_key)
-    should_skip_llm = skip_llm or not has_env_llm
+    should_skip_llm = skip_llm
 
     if output_format == "table":
         if not should_skip_llm:
-            mode_tag = f"[bold magenta]Tier 1+2+3 (LLM Code Audit: {settings.llm_model})[/bold magenta]"
+            if has_env_llm:
+                mode_tag = f"[bold magenta]Tier 1+2+3 (LLM Code Audit: {settings.llm_model})[/bold magenta]"
+            else:
+                mode_tag = "[bold cyan]Tier 1+2+3 (Offline RAG Heuristic Audit)[/bold cyan]"
         else:
             mode_tag = "[dim]Tier 1+2 (Fast Offline AST)[/dim]"
         console.print(f"[bold cyan][SCAN][/bold cyan] Starting AgentRadar Modular Security & Reachability Scan ({mode_tag})")

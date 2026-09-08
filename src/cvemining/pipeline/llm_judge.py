@@ -236,17 +236,25 @@ class LLMJudge:
             if rag_cves:
                 rag_ref_str = f" Historical precedents ({', '.join(rag_cves[:5])}) indicate high exploitability in similar Agent workflows."
 
+            is_auditor = package.endswith("Auditor")
+            display_name = package.replace("Auditor", " Agent Tool") if is_auditor else f"affected '{package}' components"
+            remedy = (
+                "Sanitize untrusted inputs, avoid dynamic command/code evaluation, and enforce execution sandboxing."
+                if is_auditor
+                else f"Upgrade {package} to the latest patched version and sandbox dynamic execution."
+            )
+
             return {
                 "is_exploitable": has_sinks or bool(rag_context),
                 "confidence": 0.88 if (has_sinks and rag_context) else (0.80 if has_sinks else 0.60),
                 "verdict": "VULNERABLE" if has_sinks else "POTENTIAL_RISK",
                 "analysis": (
-                    f"Code directly references affected '{package}' components in proximity to dangerous sinks ({', '.join(sinks_list)}). "
+                    f"Code directly invokes dangerous sinks ({', '.join(sinks_list)}) in {display_name}. "
                     f"Untrusted inputs reaching this execution path may trigger {cve_id}.{rag_ref_str}"
                     if has_sinks
-                    else f"Code references affected '{package}' component.{rag_ref_str} Verify whether untrusted inputs flow into this call."
+                    else f"Code references {display_name}.{rag_ref_str} Verify whether untrusted inputs flow into this call."
                 ),
-                "remediation": f"Upgrade {package} to the latest patched version and sandbox dynamic execution.",
+                "remediation": remedy,
                 "rag_references": rag_cves,
             }
 

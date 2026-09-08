@@ -228,10 +228,8 @@ class AgentScanner:
         min_severity: Optional[str] = None,
         modules: Optional[List[str]] = None,
     ) -> ScanReport:
-        """Execute modular security audit workflow across selected auditor plugins with RAG enrichment."""
         if skip_llm is None:
-            # Default to using LLM if OPENAI_API_KEY is configured in env
-            skip_llm = not bool(settings.openai_api_key)
+            skip_llm = False
 
         target_str = str(target_path) if target_path else ("<environment>" if scan_env else ".")
         report = ScanReport(target_path=target_str)
@@ -303,10 +301,10 @@ class AgentScanner:
                             f.llm_remediation = match.llm_remediation
                             f.rag_references = audit_res.get("rag_references", [])
 
-            # Enrich critical/high code-level findings across Tool, SSRF, Sandbox, Memory (cap at 5)
+            # Enrich code-level findings across Tool, SSRF, Sandbox, Memory (cap at 5)
             enriched_count = 0
             for f in report.findings:
-                if f.auditor_name != "DependencyAuditor" and f.severity.upper() in ("CRITICAL", "HIGH"):
+                if f.auditor_name != "DependencyAuditor" and f.severity.upper() in ("CRITICAL", "HIGH", "MEDIUM"):
                     if enriched_count >= 5:
                         break
 
