@@ -965,4 +965,98 @@ class TSCodeAnalyzer:
 
         return findings
 
+    @classmethod
+    def audit_agent_auth(cls, target_path: Path) -> List[AuditFinding]:
+        """Scan TypeScript/Express route files for unauthenticated sensitive Agent endpoints."""
+        findings: List[AuditFinding] = []
+        files = BaseAuditor.find_ts_files(target_path)
+        route_regex = re.compile(
+            r"""(?:router|app)\.(?P<method>post|get|put|delete|patch)\s*\(\s*['"`](?P<path>/[^'"`]+)['"`]\s*,\s*(?P<args>[^)]+)""",
+            re.MULTILINE,
+        )
+
+        sensitive_keywords = {
+            "chatflow",
+            "chatflows",
+            "agent",
+            "agents",
+            "workflow",
+            "workflows",
+            "tool",
+            "tools",
+            "execute",
+            "run",
+            "prompt",
+            "webhook",
+            "workspace",
+            "keys",
+        }
+
+        auth_middleware_keywords = {
+            "auth",
+            "authenticate",
+            "verifytoken",
+            "passport",
+            "jwtauth",
+            "requireauth",
+            "apikeyauth",
+            "checkauth",
+            "isauth",
+        }
+
+        for f in files:
+            try:
+                content = f.read_text(encoding="utf-8", errors="ignore")
+                lines = content.splitlines()
+
+                # If whole file mounts router.use(authMiddleware) or app.use(authMiddleware)
+                if any(k in content.lower() for k in ["router.use(auth", "app.use(auth", "router.use(verify", "app.use(verify"]):
+                    continue
+
+                for line_idx, line in enumerate(lines, 1):
+                    m = route_regex.search(line)
+                    if m:
+                        method = m.group("method").upper()
+                        path = m.group("path")
+                        args = m.group("args").lower()
+
+                        p_lower = path.lower()
+                        if not any(k in p_lower for k in sensitive_keywords):
+                            continue
+                        if any(pub in p_lower for pub in ["health", "metrics", "login", "docs", "ping"]):
+                            continue
+
+                        # Check if any middleware in args matches auth
+                        has_auth = any(ak in args for ak in auth_middleware_keywords)
+                        if not has_auth:
+                            is_modifying = method in ("POST", "PUT", "DELETE", "PATCH")
+                            severity = "CRITICAL" if is_modifying else "HIGH"
+
+                            hash_str = hashlib.md5(f"{f}:{line_idx}:{method}:{path}".encode("utf-8")).hexdigest()[:8]
+                            snippet = BaseAuditor.get_code_snippet(lines, line_idx)
+
+                            findings.append(
+                                AuditFinding(
+                                    id=f"AUTH-TS-{hash_str}",
+                                    auditor_name="AgentAuthAuditor",
+                                    title=f"Unauthenticated Express Agent Endpoint: {method} {path}",
+                                    severity=severity,
+                                    category="Missing Authentication & Authorization in Agent Endpoints (OWASP ASI-08 / CWE-862, CWE-863)",
+                                    file_path=str(f),
+                                    line_number=line_idx,
+                                    code_snippet=snippet,
+                                    details=(
+                                        f"Sensitive Agent route '{method} {path}' defined in Express without authentication middleware. "
+                                        "Unauthenticated callers can execute agent workflows or manipulate tools (similar to Flowise CVE-2024-8181)."
+                                    ),
+                                    remediation=f"Add authentication middleware before handler: e.g. router.{method.lower()}('{path}', authenticate, handler).",
+                                    is_reachable=True,
+                                )
+                            )
+            except Exception:
+                continue
+
+        return findings
+
+
 

@@ -259,6 +259,7 @@ class AgentScanner:
             "FileWorkspaceAuditor": "Workspace Path Traversal & File Operations",
             "CredentialLeakAuditor": "LLM API Key & Environment Secret Leak",
             "RunawayAgentAuditor": "Autonomous Loops & Runaway Execution Bounds",
+            "AgentAuthAuditor": "API Route Authentication & Authorization",
         }
 
         # 2. Run each auditor module
