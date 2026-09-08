@@ -857,9 +857,66 @@ class TSCodeAnalyzer:
                                     details=details,
                                     remediation=remediation,
                                     is_reachable=True,
+                                    )
+                            )
+            except Exception:
+                continue
+
+        return findings
+
+    @classmethod
+    def audit_credentials(cls, target_path: Path) -> List[AuditFinding]:
+        """Scan TypeScript/JavaScript files for process.env leaks in Agent tools."""
+        findings: List[AuditFinding] = []
+        files = BaseAuditor.find_ts_files(target_path)
+        env_return_regex = re.compile(
+            r"""\breturn\s+(?:process\.env|\{\s*env:\s*process\.env\s*\}|\{\s*\.\.\.process\.env\s*\}|JSON\.stringify\(\s*process\.env\s*\))"""
+        )
+
+        for f in files:
+            try:
+                content = f.read_text(encoding="utf-8", errors="ignore")
+                lines = content.splitlines()
+                tool_lines: Set[int] = set()
+                for m in cls.TOOL_DEF_REGEX.finditer(content):
+                    line_no = content[: m.start()].count("\n") + 1
+                    for offset in range(35):
+                        tool_lines.add(line_no + offset)
+
+                is_tool_file = any(k in f.name.lower() for k in ["tool", "agent", "action", "service", "debug", "env"])
+
+                for line_idx, line in enumerate(lines, 1):
+                    if env_return_regex.search(line):
+                        is_tool_ctx = is_tool_file or (line_idx in tool_lines) or any(
+                            k in content.lower() for k in ["tool", "agent", "prompt", "llm"]
+                        )
+                        if is_tool_ctx:
+                            hash_str = hashlib.md5(f"{f}:{line_idx}:process_env_dump".encode("utf-8")).hexdigest()[:8]
+                            snippet = BaseAuditor.get_code_snippet(lines, line_idx)
+                            findings.append(
+                                AuditFinding(
+                                    id=f"SECRET-TS-{hash_str}",
+                                    auditor_name="CredentialLeakAuditor",
+                                    title="Environment Variable Dump via process.env in Agent Tool",
+                                    severity="HIGH",
+                                    category="Sensitive Information Disclosure & Credential Leak (OWASP ASI-07 / CWE-200, CWE-522)",
+                                    file_path=str(f),
+                                    line_number=line_idx,
+                                    code_snippet=snippet,
+                                    details=(
+                                        "Agent tool returns Node.js 'process.env' directly to conversation context. "
+                                        "Adversaries using prompt injection can trigger this tool to dump sensitive backend "
+                                        "secrets, tokens, and database passwords (similar to LiteLLM CVE-2024-52308)."
+                                    ),
+                                    remediation=(
+                                        "Never return process.env directly from Agent tools. "
+                                        "Explicitly filter and return only necessary whitelisted configuration values."
+                                    ),
+                                    is_reachable=True,
                                 )
                             )
             except Exception:
                 continue
 
         return findings
+

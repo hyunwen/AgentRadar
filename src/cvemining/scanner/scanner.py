@@ -257,6 +257,7 @@ class AgentScanner:
             "MemoryStateAuditor": "Memory Storage & Deserialization",
             "XSSAuditor": "Agent UI & Output XSS Vulnerabilities",
             "FileWorkspaceAuditor": "Workspace Path Traversal & File Operations",
+            "CredentialLeakAuditor": "LLM API Key & Environment Secret Leak",
         }
 
         # 2. Run each auditor module
