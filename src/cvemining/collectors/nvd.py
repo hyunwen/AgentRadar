@@ -102,7 +102,8 @@ class NVDCollector(BaseCollector):
     def fetch_since(
         self,
         since: Optional[str] = None,
-        limit: Optional[int] = None
+        limit: Optional[int] = None,
+        keyword: Optional[str] = None
     ) -> List[RawAdvisory]:
         """Fetch advisories incrementally from NVD 2.0 API."""
         results: List[RawAdvisory] = []
@@ -117,6 +118,8 @@ class NVDCollector(BaseCollector):
                     "resultsPerPage": results_per_page,
                     "startIndex": start_index
                 }
+                if keyword:
+                    params["keywordSearch"] = keyword
                 if since:
                     # Format standard ISO timestamp for NVD: YYYY-MM-DDTHH:MM:SS.000
                     clean_since = since.replace("Z", ".000")

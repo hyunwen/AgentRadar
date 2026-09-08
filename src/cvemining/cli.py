@@ -51,12 +51,13 @@ def seed_command(backend: Optional[str]):
 @click.option("--full", is_flag=True, default=False, help="Run full historical sync instead of incremental.")
 @click.option("--sources", default="ghsa,nvd,huntr", help="Comma-separated data sources to query (ghsa, nvd, huntr).")
 @click.option("--limit", type=int, default=None, help="Maximum advisories to fetch per source.")
+@click.option("--keyword", "-k", default=None, help="Keyword filter for upstream queries (e.g. langchain, autogen).")
 @click.option("--backend", "-b", type=click.Choice(["qdrant", "chroma", "local"]), default=None, help="Vector database backend to use (overrides VECTOR_DB_TYPE).")
-def sync_command(full: bool, sources: str, limit: Optional[int], backend: Optional[str]):
+def sync_command(full: bool, sources: str, limit: Optional[int], keyword: Optional[str], backend: Optional[str]):
     """Synchronize, filter, and enrich LLM Agent CVEs."""
     source_list = [s.strip().lower() for s in sources.split(",") if s.strip()]
     runner = PipelineRunner(vector_backend=backend)
-    runner.run_sync(full_sync=full, limit_per_source=limit, sources=source_list, vector_backend=backend)
+    runner.run_sync(full_sync=full, limit_per_source=limit, sources=source_list, vector_backend=backend, keyword=keyword)
 
 
 @cli.command("query")

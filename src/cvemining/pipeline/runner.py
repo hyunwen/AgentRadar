@@ -46,7 +46,8 @@ class PipelineRunner:
         full_sync: bool = False,
         limit_per_source: Optional[int] = None,
         sources: Optional[List[str]] = None,
-        vector_backend: Optional[str] = None
+        vector_backend: Optional[str] = None,
+        keyword: Optional[str] = None
     ) -> Dict[str, int]:
         """Execute synchronization, filtering, and knowledge base update."""
         if vector_backend:
@@ -56,6 +57,8 @@ class PipelineRunner:
 
         console.print(f"[bold green]Starting CVE Mining Pipeline[/bold green] (Mode: {'FULL BACKFILL' if full_sync else 'INCREMENTAL'})")
         console.print(f"Target Sources: {', '.join(sources)}")
+        if keyword:
+            console.print(f"Target Keyword Search: [bold yellow]{keyword}[/bold yellow]")
         console.print(f"Active Vector DB: [bold cyan]{self.vector_store.active_backend_name}[/bold cyan]")
 
         raw_advisories: List[RawAdvisory] = []
@@ -72,7 +75,7 @@ class PipelineRunner:
         if "nvd" in sources:
             since = None if full_sync else self.db.get_watermark("nvd")
             console.print(f"Fetching NVD advisories (Watermark: {since or 'Beginning'})...")
-            nvd_items = self.nvd_collector.fetch_since(since=since, limit=limit_per_source)
+            nvd_items = self.nvd_collector.fetch_since(since=since, limit=limit_per_source, keyword=keyword)
             console.print(f"  Fetched {len(nvd_items)} advisories from NVD.")
             raw_advisories.extend(nvd_items)
 
