@@ -68,7 +68,11 @@ class PipelineRunner:
             since = None if full_sync else self.db.get_watermark("ghsa")
             console.print(f"Fetching GHSA advisories (Watermark: {since or 'Beginning'})...")
             ghsa_items = self.ghsa_collector.fetch_since(since=since, limit=limit_per_source)
-            console.print(f"  Fetched {len(ghsa_items)} advisories from GHSA.")
+            if not ghsa_items and not self.ghsa_collector.token:
+                console.print("  [yellow]Notice: GitHub API unauthenticated IP rate limit reached (0/60 remaining).[/yellow]")
+                console.print("  [dim]Tip: Set GITHUB_TOKEN in .env to unlock 5,000 requests/hr.[/dim]")
+            else:
+                console.print(f"  Fetched {len(ghsa_items)} advisories from GHSA.")
             raw_advisories.extend(ghsa_items)
 
         # 2. Fetch from NVD
@@ -84,7 +88,10 @@ class PipelineRunner:
             since = None if full_sync else self.db.get_watermark("huntr")
             console.print(f"Fetching Huntr advisories (Watermark: {since or 'Beginning'})...")
             huntr_items = self.huntr_collector.fetch_since(since=since, limit=limit_per_source)
-            console.print(f"  Fetched {len(huntr_items)} advisories from Huntr.")
+            if not huntr_items:
+                console.print("  [dim]Notice: Huntr (Protect AI) syndicates AI/Agent bounties as official CVEs via NVD and GHSA feeds.[/dim]")
+            else:
+                console.print(f"  Fetched {len(huntr_items)} advisories from Huntr.")
             raw_advisories.extend(huntr_items)
 
         if not raw_advisories:
