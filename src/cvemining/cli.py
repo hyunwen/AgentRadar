@@ -353,6 +353,16 @@ def scan_command(
         console.print("\n[bold magenta][AI-AUDIT] AI Security Auditor Deep Analysis & Exploit Hypotheses:[/bold magenta]")
         for f in analyzed_findings[:5]:
             verdict_str = f.llm_verdict or "ANALYZED"
+            v_upper = verdict_str.upper()
+            if any(k in v_upper for k in ("VULN", "EXPLOIT", "CRITICAL")):
+                verdict_color = "bold red"
+            elif any(k in v_upper for k in ("POTENTIAL", "RISK", "SUSPICIOUS", "WARN")):
+                verdict_color = "bold yellow"
+            elif any(k in v_upper for k in ("SAFE", "FALSE_POSITIVE", "CLEAN")):
+                verdict_color = "bold green"
+            else:
+                verdict_color = "bold magenta"
+
             rag_info = f"[bold]Similar Historical CVEs (via RAG):[/bold] [cyan]{', '.join(f.rag_references)}[/cyan]\n" if f.rag_references else ""
             panel_text = (
                 f"[bold]Finding:[/bold] {f.title} ({f.id})\n"
