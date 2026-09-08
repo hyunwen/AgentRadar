@@ -226,9 +226,15 @@ def check_package_version_impl(
     }
 
 
-def get_kb_stats_impl(db: Optional[DatabaseManager] = None) -> Dict[str, Any]:
+def get_kb_stats_impl(
+    db: Optional[DatabaseManager] = None,
+    vector_store: Optional[VectorStore] = None,
+) -> Dict[str, Any]:
     """
-    Get summary statistics of the AgentRadar CVE knowledge base.
+    Get summary statistics of the AgentRadar CVE knowledge base, including active vector backend.
     """
     db_mgr = db or DatabaseManager()
-    return db_mgr.get_stats()
+    vs = vector_store or VectorStore()
+    stats = db_mgr.get_stats()
+    stats["active_vector_backend"] = vs.active_backend_name
+    return stats
