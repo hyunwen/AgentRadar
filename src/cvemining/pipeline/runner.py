@@ -9,6 +9,15 @@ from typing import Dict, List, Optional
 
 from rich.console import Console
 from rich.table import Table
+from rich.progress import (
+    Progress,
+    SpinnerColumn,
+    BarColumn,
+    TextColumn,
+    TaskProgressColumn,
+    TimeRemainingColumn,
+    MofNCompleteColumn,
+)
 
 from ..config import settings
 from ..collectors.github_advisory import GitHubAdvisoryCollector
@@ -148,45 +157,58 @@ class PipelineRunner:
         candidate_cves: List[AggregatedCVE] = []
         rejected_count = 0
 
-        for key, adv_list in cve_groups.items():
-            # Run L1 / L2 Filter across items in the group
-            passed_filter = False
-            matched_stage = ""
-            matched_fw = None
-            matched_pkg = None
+        with Progress(
+            SpinnerColumn(),
+            TextColumn("[bold cyan]{task.description}"),
+            BarColumn(),
+            MofNCompleteColumn(),
+            TaskProgressColumn(),
+            TimeRemainingColumn(),
+            console=console
+        ) as progress:
+            eval_task = progress.add_task("[cyan]Evaluating & filtering candidates...", total=len(cve_groups))
 
-            for adv in adv_list:
-                eval_res = self.filter.evaluate(adv)
-                if eval_res.passed:
-                    passed_filter = True
-                    matched_stage = eval_res.stage
-                    matched_fw = eval_res.framework
-                    matched_pkg = eval_res.package_name
-                    break
+            for key, adv_list in cve_groups.items():
+                progress.advance(eval_task)
 
-            if not passed_filter:
-                rejected_count += 1
-                continue
+                # Run L1 / L2 Filter across items in the group
+                passed_filter = False
+                matched_stage = ""
+                matched_fw = None
+                matched_pkg = None
 
-            # Layer 3: LLM Judge
-            representative_adv = adv_list[0]
-            if skip_llm:
-                judge_res = self.llm_judge._heuristic_fallback(representative_adv, framework_hint=matched_fw)
-            else:
-                judge_res = self.llm_judge.judge(representative_adv, framework_hint=matched_fw)
+                for adv in adv_list:
+                    eval_res = self.filter.evaluate(adv)
+                    if eval_res.passed:
+                        passed_filter = True
+                        matched_stage = eval_res.stage
+                        matched_fw = eval_res.framework
+                        matched_pkg = eval_res.package_name
+                        break
 
-            if not judge_res.is_llm_agent_related:
-                rejected_count += 1
-                continue
+                if not passed_filter:
+                    rejected_count += 1
+                    continue
 
-            # Multi-source Fusion
-            fused_cve = AdvisoryFusion.fuse(
-                advisories=adv_list,
-                classification=judge_res,
-                framework_hint=matched_fw
-            )
-            if fused_cve:
-                candidate_cves.append(fused_cve)
+                # Layer 3: LLM Judge
+                representative_adv = adv_list[0]
+                if skip_llm:
+                    judge_res = self.llm_judge._heuristic_fallback(representative_adv, framework_hint=matched_fw)
+                else:
+                    judge_res = self.llm_judge.judge(representative_adv, framework_hint=matched_fw)
+
+                if not judge_res.is_llm_agent_related:
+                    rejected_count += 1
+                    continue
+
+                # Multi-source Fusion
+                fused_cve = AdvisoryFusion.fuse(
+                    advisories=adv_list,
+                    classification=judge_res,
+                    framework_hint=matched_fw
+                )
+                if fused_cve:
+                    candidate_cves.append(fused_cve)
 
         # 3. Cross-CVE Duplicate Detection & Alias Linking
         all_existing = self.db.list_cves(agent_only=True, include_duplicates=True, limit=10000)
@@ -199,24 +221,48 @@ class PipelineRunner:
         cves_to_index: List[AggregatedCVE] = []
         cand_ids = {cand.cve_id for cand in candidate_cves}
 
-        for c in deduped_cves:
-            if c.cve_id in cand_ids:
-                passed_cves.append(c)
-                self.db.upsert_cve(c)
-                card_path = self.md_gen.generate(c)
-                c.markdown_path = str(card_path)
-                if not c.duplicate_of:
-                    cves_to_index.append(c)
-            else:
-                old = cve_dict.get(c.cve_id)
-                if old and (set(old.aliases) != set(c.aliases) or old.duplicate_of != c.duplicate_of):
+        with Progress(
+            SpinnerColumn(),
+            TextColumn("[bold green]{task.description}"),
+            BarColumn(),
+            MofNCompleteColumn(),
+            TaskProgressColumn(),
+            TimeRemainingColumn(),
+            console=console
+        ) as progress:
+            save_task = progress.add_task("[green]Saving knowledge cards & database...", total=len(deduped_cves))
+
+            for c in deduped_cves:
+                progress.advance(save_task)
+                if c.cve_id in cand_ids:
+                    passed_cves.append(c)
                     self.db.upsert_cve(c)
                     card_path = self.md_gen.generate(c)
                     c.markdown_path = str(card_path)
+                    if not c.duplicate_of:
+                        cves_to_index.append(c)
+                else:
+                    old = cve_dict.get(c.cve_id)
+                    if old and (set(old.aliases) != set(c.aliases) or old.duplicate_of != c.duplicate_of):
+                        self.db.upsert_cve(c)
+                        card_path = self.md_gen.generate(c)
+                        c.markdown_path = str(card_path)
 
         if not skip_index and cves_to_index:
-            console.print(f"Indexing {len(cves_to_index)} vulnerabilities into Vector DB ({self.vector_store.active_backend_name})...")
-            self.vector_store.add_cves(cves_to_index)
+            with Progress(
+                SpinnerColumn(),
+                TextColumn("[bold magenta]{task.description}"),
+                BarColumn(),
+                MofNCompleteColumn(),
+                TaskProgressColumn(),
+                TimeRemainingColumn(),
+                console=console
+            ) as progress:
+                vec_task = progress.add_task(f"[magenta]Indexing into Vector DB ({self.vector_store.active_backend_name})...", total=len(cves_to_index))
+                for c in cves_to_index:
+                    self.vector_store.add_cve(c, save_fallback=False)
+                    progress.advance(vec_task)
+                self.vector_store.fallback_index._save()
 
         # 4. Refresh knowledge base index README
         stats = self.db.get_stats()
