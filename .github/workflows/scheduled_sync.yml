@@ -43,9 +43,9 @@ jobs:
           NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
         run: |
           if [ "${{ inputs.full_sync }}" = "true" ]; then
-            python -m cvemining.cli sync --full --sources ghsa,nvd,huntr
+            agentradar sync --full --sources ghsa,nvd,huntr
           else
-            python -m cvemining.cli sync --sources ghsa,nvd,huntr
+            agentradar sync --sources ghsa,nvd,huntr
           fi
 
       - name: Commit and Push Knowledge Base Updates

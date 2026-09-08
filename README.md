@@ -1,4 +1,4 @@
-# cvemining: LLM Agents CVE Mining Pipeline & Knowledge Base
+# AgentRadar: LLM Agents CVE Mining Pipeline & Knowledge Base
 
 <p align="center">
   <b>An automated system dedicated to collecting, filtering, analyzing, and building a structured knowledge base of Large Language Model (LLM) Agent CVEs.</b>
@@ -14,7 +14,7 @@ This project provides an end-to-end framework to discover, evaluate, catalog, an
 2. **Incremental Update Mechanism**: **Timestamp Watermark + CLI / GitHub Actions Dual-Driver**. Local SQLite tracks each source's `last_updated_at` watermark; CLI provides manual sync while GitHub Actions executes scheduled daily incremental fetching.
 3. **Multi-Source Aggregation**: Aggregates from **GitHub Advisory Database (GHSA)** (optimal timeliness for open source), **NVD 2.0 REST API** (canonical CVSS scores and CWE metadata), and **Huntr / Protect AI** (bounties for AI/ML vulnerabilities), deduplicated and merged by canonical `CVE-ID`.
 4. **3-Tier Cascade Filtering Criteria**:
-   - **Layer 1: Ecosystem Package & Repo Whitelist** (covers LangChain, AutoGen, CrewAI, Dify, Flowise, LlamaIndex, LiteLLM, vLLM, Ollama, and more).
+   - **Layer 1: Ecosystem Package & Repo Whitelist** (covers LangChain, AutoGen, CrewAI, Dify, Flowise, LlamaIndex, LiteLLM, vLLM, Ollama, Claude Code, Windsurf, OpenCode, Hermes, and more).
    - **Layer 2: Keywords & CWE Rules** (matches core concepts like Prompt Injection, Tool Calling, and Sandbox Escapes; strictly blocks SNMP Agent, User-Agent, Citrix Agent, and other non-AI noise).
    - **Layer 3: LLM Semantic Verification & Tagging** (uses OpenAI-compatible endpoints to verify relevance, classify vulnerability category, and synthesize root causes and mitigations).
 5. **Dual-Mode Knowledge Base**:
@@ -35,12 +35,12 @@ flowchart TD
 
     subgraph SyncEngine["Scheduling & Watermark Engine"]
         WM["SQLite Watermark Tracking"]
-        CLI["CLI Commands (cvemining sync)"]
+        CLI["CLI Commands (agentradar sync)"]
         GHA["GitHub Actions (Scheduled Cron)"]
     end
 
     subgraph Pipeline["3-Tier Cascade Filter & Enrichment"]
-        L1["Layer 1: Package & Repo Whitelist\n(LangChain, AutoGen, CrewAI, Dify, etc.)"]
+        L1["Layer 1: Package & Repo Whitelist\n(LangChain, AutoGen, CrewAI, Dify, Claude Code, etc.)"]
         L2["Layer 2: Specialized Rules & Keyword Filtering\n(Prompt Injection, Tool Calling, Noise Exclusion)"]
         L3["Layer 3: LLM Semantic Judge & Enrichment\n(Binary Decision + Tagging + Root Cause Analysis)"]
         FUSE["Multi-Source Deduplication & Fusion by CVE-ID"]
@@ -69,7 +69,7 @@ flowchart TD
 ## 📁 Repository Structure
 
 ```text
-cvemining/
+AgentRadar/
 ├── .github/
 │   └── workflows/
 │       └── scheduled_sync.yml         # GitHub Actions scheduled incremental workflow
@@ -84,6 +84,8 @@ cvemining/
 │   │   ├── autogen/
 │   │   ├── dify/
 │   │   ├── flowise/
+│   │   ├── claude_code/
+│   │   ├── windsurf/
 │   │   └── ...
 │   └── vector_store/                  # ChromaDB persistent vector index
 ├── src/
@@ -109,8 +111,8 @@ cvemining/
 
 ```bash
 # Clone the repository
-git clone https://github.com/your-org/cvemining.git
-cd cvemining
+git clone https://github.com/hyunwen/AgentRadar.git
+cd AgentRadar
 
 # Install package in editable mode
 pip install -e .
@@ -136,46 +138,51 @@ Configure settings as needed:
 
 ## 💻 CLI Usage
 
+You can use either `agentradar` or `python -m cvemining.cli`:
+
 ### 1. Bootstrap with Canonical Seed Data
-Populate the knowledge base with major real-world LLM Agent CVEs (LangChain PALChain RCE, AutoGen Sandbox Escape, Flowise Remote Code Execution, Dify SSRF, etc.):
+Populate the knowledge base with major real-world LLM Agent CVEs (LangChain PALChain RCE, AutoGen Sandbox Escape, Flowise RCE, Dify SSRF, Claude Code CLI, Windsurf Cascade, etc.):
 ```bash
-python -m cvemining.cli seed
+agentradar seed
 ```
 
 ### 2. Synchronize CVEs (Sync)
 ```bash
 # Run incremental sync using SQLite timestamp watermarks
-python -m cvemining.cli sync
+agentradar sync
 
 # Run full historical sync with optional source selection and limits
-python -m cvemining.cli sync --full --sources ghsa,nvd --limit 50
+agentradar sync --full --sources ghsa,nvd --limit 50
 ```
 
 ### 3. Semantic Vector Search & RAG (Query)
 Query the knowledge base using natural language:
 ```bash
 # Global semantic search
-python -m cvemining.cli query "LangChain arbitrary code execution"
+agentradar query "LangChain arbitrary code execution"
 
 # Framework-specific search
-python -m cvemining.cli query "Docker sandbox bypass" --framework autogen
+agentradar query "Docker sandbox bypass" --framework autogen
+
+# Coding agent search
+agentradar query "Cascade agent untrusted workspace" --framework windsurf
 ```
 
 ### 4. Display Knowledge Base Statistics (Stats)
 ```bash
-python -m cvemining.cli stats
+agentradar stats
 ```
 Displays structured tables categorized by framework, vulnerability category, and severity.
 
 ### 5. Filter and List Records (List)
 ```bash
-python -m cvemining.cli list --framework LangChain --severity CRITICAL
+agentradar list --framework LangChain --severity CRITICAL
 ```
 
 ### 6. Export Data (Export)
 ```bash
-python -m cvemining.cli export --format json -o data/llm_agent_cves.json
-python -m cvemining.cli export --format csv -o data/llm_agent_cves.csv
+agentradar export --format json -o data/llm_agent_cves.json
+agentradar export --format csv -o data/llm_agent_cves.csv
 ```
 
 ---
