@@ -154,7 +154,9 @@ class VectorStore:
         # Initialize ChromaDB if selected
         if self.backend == "chroma" and HAS_CHROMADB:
             try:
-                self.chroma_client = chromadb.PersistentClient(path=str(self.persist_dir))
+                chroma_path = settings.chroma_persist_dir or self.persist_dir
+                chroma_path.mkdir(parents=True, exist_ok=True)
+                self.chroma_client = chromadb.PersistentClient(path=str(chroma_path))
                 self.chroma_collection = self.chroma_client.get_or_create_collection(
                     name=settings.chroma_collection_name,
                     metadata={"description": "LLM Agent CVE knowledge base embeddings"}
