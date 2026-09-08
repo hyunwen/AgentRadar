@@ -56,14 +56,25 @@ class DatabaseManager:
                     markdown_path TEXT,
                     published_at TEXT,
                     updated_at TEXT,
+                    aliases TEXT DEFAULT '[]',
+                    duplicate_of TEXT DEFAULT NULL,
                     full_data TEXT
                 )
             """)
+            # Ensure aliases and duplicate_of exist on existing tables
+            cursor.execute("PRAGMA table_info(cve_records)")
+            cols = {row["name"] for row in cursor.fetchall()}
+            if "aliases" not in cols:
+                cursor.execute("ALTER TABLE cve_records ADD COLUMN aliases TEXT DEFAULT '[]'")
+            if "duplicate_of" not in cols:
+                cursor.execute("ALTER TABLE cve_records ADD COLUMN duplicate_of TEXT DEFAULT NULL")
+
             # Index on framework, severity, category, is_llm_agent_related
             cursor.execute("CREATE INDEX IF NOT EXISTS idx_framework ON cve_records(framework)")
             cursor.execute("CREATE INDEX IF NOT EXISTS idx_severity ON cve_records(severity)")
             cursor.execute("CREATE INDEX IF NOT EXISTS idx_category ON cve_records(category)")
             cursor.execute("CREATE INDEX IF NOT EXISTS idx_is_agent ON cve_records(is_llm_agent_related)")
+            cursor.execute("CREATE INDEX IF NOT EXISTS idx_duplicate_of ON cve_records(duplicate_of)")
             conn.commit()
 
     # --- Watermark Management ---
@@ -122,8 +133,9 @@ class DatabaseManager:
                 INSERT INTO cve_records (
                     cve_id, ghsa_id, title, framework, package_name,
                     severity, cvss_score, cwe_ids, category, is_llm_agent_related,
-                    confidence, sources, markdown_path, published_at, updated_at, full_data
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    confidence, sources, markdown_path, published_at, updated_at,
+                    aliases, duplicate_of, full_data
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT(cve_id) DO UPDATE SET
                     ghsa_id = COALESCE(excluded.ghsa_id, cve_records.ghsa_id),
                     title = excluded.title,
@@ -139,6 +151,8 @@ class DatabaseManager:
                     markdown_path = excluded.markdown_path,
                     published_at = COALESCE(excluded.published_at, cve_records.published_at),
                     updated_at = excluded.updated_at,
+                    aliases = excluded.aliases,
+                    duplicate_of = excluded.duplicate_of,
                     full_data = excluded.full_data
             """, (
                 cve.cve_id,
@@ -156,6 +170,8 @@ class DatabaseManager:
                 cve.markdown_path,
                 cve.published_at,
                 cve.updated_at,
+                json.dumps(cve.aliases),
+                cve.duplicate_of,
                 cve.model_dump_json()
             ))
             conn.commit()
@@ -176,6 +192,7 @@ class DatabaseManager:
         category: Optional[str] = None,
         severity: Optional[str] = None,
         agent_only: bool = True,
+        include_duplicates: bool = False,
         limit: int = 100,
         offset: int = 0
     ) -> List[AggregatedCVE]:
@@ -185,6 +202,8 @@ class DatabaseManager:
 
         if agent_only:
             query += " AND is_llm_agent_related = 1"
+        if not include_duplicates:
+            query += " AND (duplicate_of IS NULL OR duplicate_of = '')"
         if framework:
             query += " AND LOWER(framework) = LOWER(?)"
             params.append(framework)
@@ -204,40 +223,41 @@ class DatabaseManager:
             rows = cursor.fetchall()
             return [AggregatedCVE.model_validate_json(r["full_data"]) for r in rows]
 
-    def get_stats(self) -> Dict[str, Any]:
+    def get_stats(self, include_duplicates: bool = False) -> Dict[str, Any]:
         """Generate summary statistics for the dashboard/CLI."""
+        dup_filter = "" if include_duplicates else " AND (duplicate_of IS NULL OR duplicate_of = '')"
         with self._get_connection() as conn:
             cursor = conn.cursor()
 
             # Total counts
-            cursor.execute("SELECT COUNT(*) as total FROM cve_records WHERE is_llm_agent_related = 1")
+            cursor.execute(f"SELECT COUNT(*) as total FROM cve_records WHERE is_llm_agent_related = 1{dup_filter}")
             total_agent_cves = cursor.fetchone()["total"]
 
             # By framework
-            cursor.execute("""
+            cursor.execute(f"""
                 SELECT framework, COUNT(*) as cnt
                 FROM cve_records
-                WHERE is_llm_agent_related = 1
+                WHERE is_llm_agent_related = 1{dup_filter}
                 GROUP BY framework
                 ORDER BY cnt DESC
             """)
             by_framework = {r["framework"]: r["cnt"] for r in cursor.fetchall()}
 
             # By category
-            cursor.execute("""
+            cursor.execute(f"""
                 SELECT category, COUNT(*) as cnt
                 FROM cve_records
-                WHERE is_llm_agent_related = 1
+                WHERE is_llm_agent_related = 1{dup_filter}
                 GROUP BY category
                 ORDER BY cnt DESC
             """)
             by_category = {r["category"]: r["cnt"] for r in cursor.fetchall()}
 
             # By severity
-            cursor.execute("""
+            cursor.execute(f"""
                 SELECT severity, COUNT(*) as cnt
                 FROM cve_records
-                WHERE is_llm_agent_related = 1
+                WHERE is_llm_agent_related = 1{dup_filter}
                 GROUP BY severity
                 ORDER BY cnt DESC
             """)

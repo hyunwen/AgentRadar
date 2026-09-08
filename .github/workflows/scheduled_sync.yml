@@ -43,9 +43,9 @@ jobs:
           NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
         run: |
           if [ "${{ inputs.full_sync }}" = "true" ]; then
-            agentradar sync --full --sources ghsa,nvd,huntr
+            agentradar sync --full --sources ghsa,nvd
           else
-            agentradar sync --sources ghsa,nvd,huntr
+            agentradar sync --sources ghsa,nvd
           fi
 
       - name: Commit and Push Knowledge Base Updates

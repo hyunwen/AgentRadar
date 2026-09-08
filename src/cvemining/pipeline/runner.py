@@ -39,7 +39,7 @@ class PipelineRunner:
         # Collectors
         self.ghsa_collector = GitHubAdvisoryCollector()
         self.nvd_collector = NVDCollector()
-        self.huntr_collector = HuntrCollector()
+        self.huntr_collector = None
 
     def run_sync(
         self,
@@ -52,7 +52,7 @@ class PipelineRunner:
         """Execute synchronization, filtering, and knowledge base update."""
         if vector_backend:
             self.vector_store = VectorStore(backend=vector_backend)
-        sources = sources or ["ghsa", "nvd", "huntr"]
+        sources = sources or ["ghsa", "nvd"]
         start_time = datetime.now(timezone.utc).isoformat()
 
         console.print(f"[bold green]Starting CVE Mining Pipeline[/bold green] (Mode: {'FULL BACKFILL' if full_sync else 'INCREMENTAL'})")
@@ -83,13 +83,15 @@ class PipelineRunner:
             console.print(f"  Fetched {len(nvd_items)} advisories from NVD.")
             raw_advisories.extend(nvd_items)
 
-        # 3. Fetch from Huntr
+        # 3. Optional: Fetch from Huntr only if explicitly requested
         if "huntr" in sources:
+            if not self.huntr_collector:
+                self.huntr_collector = HuntrCollector()
             since = None if full_sync else self.db.get_watermark("huntr")
             console.print(f"Fetching Huntr advisories (Watermark: {since or 'Beginning'})...")
             huntr_items = self.huntr_collector.fetch_since(since=since, limit=limit_per_source)
             if not huntr_items:
-                console.print("  [dim]Notice: Huntr (Protect AI) syndicates AI/Agent bounties as official CVEs via NVD and GHSA feeds.[/dim]")
+                console.print("  [dim]Notice: Huntr (Protect AI) syndicates AI bounties as official CVEs via NVD/GHSA.[/dim]")
             else:
                 console.print(f"  Fetched {len(huntr_items)} advisories from Huntr.")
             raw_advisories.extend(huntr_items)
@@ -107,7 +109,7 @@ class PipelineRunner:
         console.print(f"Grouped into [bold]{len(cve_groups)}[/bold] distinct CVE / Advisory candidates.")
 
         # 5. Process each candidate group through 3-tier filter
-        passed_cves: List[AggregatedCVE] = []
+        candidate_cves: List[AggregatedCVE] = []
         rejected_count = 0
 
         for key, adv_list in cve_groups.items():
@@ -144,19 +146,26 @@ class PipelineRunner:
                 classification=judge_res,
                 framework_hint=matched_fw
             )
-            if not fused_cve:
-                continue
+            if fused_cve:
+                candidate_cves.append(fused_cve)
 
-            # Generate Markdown Knowledge Card
-            card_path = self.md_gen.generate(fused_cve)
+        # Cross-CVE Duplicate Detection & Alias Linking
+        all_existing = self.db.list_cves(agent_only=True, include_duplicates=True, limit=10000)
+        cve_dict = {c.cve_id: c for c in all_existing}
+        for c in candidate_cves:
+            cve_dict[c.cve_id] = c
+        deduped_cves = AdvisoryFusion.identify_duplicates(list(cve_dict.values()))
 
-            # Store in SQLite
-            self.db.upsert_cve(fused_cve)
-
-            # Store in Vector Store
-            self.vector_store.add_cve(fused_cve)
-
-            passed_cves.append(fused_cve)
+        passed_cves: List[AggregatedCVE] = []
+        for c in deduped_cves:
+            if c.cve_id in [cand.cve_id for cand in candidate_cves]:
+                passed_cves.append(c)
+            # Store in DB, update card and vector store
+            self.db.upsert_cve(c)
+            card_path = self.md_gen.generate(c)
+            c.markdown_path = str(card_path)
+            if not c.duplicate_of:
+                self.vector_store.add_cve(c)
 
         # 6. Update Watermarks
         for src in sources:

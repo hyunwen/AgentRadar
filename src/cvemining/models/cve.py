@@ -50,6 +50,10 @@ class AggregatedCVE(BaseModel):
     updated_at: Optional[str] = Field(default=None, description="Latest update timestamp")
     sources: List[str] = Field(default_factory=list, description="List of data sources contributing to this CVE")
     
+    # Duplicate / Alias tracking
+    aliases: List[str] = Field(default_factory=list, description="Duplicate CVE IDs or known aliases describing the same issue")
+    duplicate_of: Optional[str] = Field(default=None, description="Primary CVE ID if this record is a duplicate entry")
+
     # Enrichment fields
     classification: Optional[LLMClassificationResult] = Field(
         default=None,

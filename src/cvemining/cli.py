@@ -49,7 +49,7 @@ def seed_command(backend: Optional[str]):
 
 @cli.command("sync")
 @click.option("--full", is_flag=True, default=False, help="Run full historical sync instead of incremental.")
-@click.option("--sources", default="ghsa,nvd,huntr", help="Comma-separated data sources to query (ghsa, nvd, huntr).")
+@click.option("--sources", default="ghsa,nvd", help="Comma-separated data sources to query (ghsa, nvd).")
 @click.option("--limit", type=int, default=None, help="Maximum advisories to fetch per source.")
 @click.option("--keyword", "-k", default=None, help="Keyword filter for upstream queries (e.g. langchain, autogen).")
 @click.option("--backend", "-b", type=click.Choice(["qdrant", "chroma", "local"]), default=None, help="Vector database backend to use (overrides VECTOR_DB_TYPE).")
@@ -97,13 +97,15 @@ def query_command(search_text: str, framework: Optional[str], limit: int, backen
 
 
 @cli.command("stats")
-def stats_command():
+@click.option("--include-duplicates", is_flag=True, default=False, help="Include duplicate CVE assignments in counts.")
+def stats_command(include_duplicates: bool):
     """Display knowledge base statistics."""
     db = DatabaseManager()
-    stats = db.get_stats()
+    stats = db.get_stats(include_duplicates=include_duplicates)
 
     console.print(f"[bold cyan]LLM Agent CVE Knowledge Base Statistics[/bold cyan]")
-    console.print(f"Total Agent CVEs: [bold green]{stats['total_agent_cves']}[/bold green]\n")
+    dup_note = " (including duplicate CVE assignments)" if include_duplicates else " (unique vulnerabilities)"
+    console.print(f"Total Agent CVEs: [bold green]{stats['total_agent_cves']}[/bold green]{dup_note}\n")
 
     # By Framework
     table_fw = Table(title="By Framework / Ecosystem")
@@ -134,11 +136,12 @@ def stats_command():
 @click.option("--framework", default=None, help="Filter by framework.")
 @click.option("--category", default=None, help="Filter by vulnerability category.")
 @click.option("--severity", default=None, help="Filter by severity.")
+@click.option("--include-duplicates", is_flag=True, default=False, help="Include duplicate CVE assignments.")
 @click.option("--limit", default=20, type=int, help="Maximum entries to list.")
-def list_command(framework: Optional[str], category: Optional[str], severity: Optional[str], limit: int):
+def list_command(framework: Optional[str], category: Optional[str], severity: Optional[str], include_duplicates: bool, limit: int):
     """List stored CVEs with optional filters."""
     db = DatabaseManager()
-    cves = db.list_cves(framework=framework, category=category, severity=severity, limit=limit)
+    cves = db.list_cves(framework=framework, category=category, severity=severity, include_duplicates=include_duplicates, limit=limit)
 
     if not cves:
         console.print("[yellow]No CVE records match the specified filters.[/yellow]")
@@ -153,8 +156,11 @@ def list_command(framework: Optional[str], category: Optional[str], severity: Op
 
     for cve in cves:
         cat = cve.classification.vulnerability_category if cve.classification else "Unclassified"
+        cve_display = f"{cve.cve_id}\n[dim](alias: {', '.join(cve.aliases)})[/dim]" if cve.aliases else cve.cve_id
+        if cve.duplicate_of:
+            cve_display = f"[dim]{cve.cve_id}\n(dup of {cve.duplicate_of})[/dim]"
         table.add_row(
-            cve.cve_id,
+            cve_display,
             cve.framework,
             cve.severity,
             cat,

@@ -32,11 +32,26 @@ fixed_versions: "{{ cve.fixed_versions or 'None / Unknown' }}"
 published_date: "{{ cve.published_at or 'Unknown' }}"
 cwe: {{ cve.cwe_ids | tojson }}
 sources: {{ cve.sources | tojson }}
+{%- if cve.aliases %}
+aliases: {{ cve.aliases | tojson }}
+{%- endif %}
+{%- if cve.duplicate_of %}
+duplicate_of: "{{ cve.duplicate_of }}"
+{%- endif %}
 ---
 
 # {{ cve.cve_id }}: {{ cve.title }}
 
 > **Severity**: `{{ cve.severity }}` {% if cve.cvss_score %}(CVSS {{ cve.cvss_score }}){% endif %} | **Framework**: `{{ cve.framework }}` | **Category**: `{{ cve.classification.vulnerability_category if cve.classification else 'Unclassified' }}`
+
+{% if cve.aliases %}
+> [!NOTE]
+> **Known Duplicate CVE Identifiers**: This vulnerability was independently reported and assigned duplicate identifier(s): `{{ cve.aliases | join(', ') }}`. Both describe the same underlying defect.
+{% endif %}
+{% if cve.duplicate_of %}
+> [!WARNING]
+> **Duplicate Assignment**: This entry describes the same underlying flaw as primary record `{{ cve.duplicate_of }}`.
+{% endif %}
 
 ## 1. Overview
 {{ cve.description or 'No detailed description available.' }}

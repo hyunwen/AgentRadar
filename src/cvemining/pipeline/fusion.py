@@ -129,3 +129,78 @@ class AdvisoryFusion:
             sources=sorted(list(sources_set)),
             classification=classification
         )
+
+    @classmethod
+    def identify_duplicates(cls, cves: List[AggregatedCVE]) -> List[AggregatedCVE]:
+        """Detect duplicate CVE entries describing the same underlying issue across repositories and link them."""
+        import re
+
+        def extract_issue_keys(refs: List[str]) -> List[str]:
+            keys = []
+            for url in refs:
+                m = re.search(r'github\.com/[^/]+/([^/]+)/(issues|pull)/(\d+)', url.lower())
+                if m:
+                    keys.append(f"{m.group(1)}:{m.group(2)}/{m.group(3)}")
+            return keys
+
+        # Known manual mapping pairs of verified identical CVE assignments
+        known_duplicates = {
+            "CVE-2023-38896": "CVE-2023-36095"
+        }
+
+        # Map each issue key to the primary CVE ID
+        issue_to_primary: Dict[str, str] = {}
+        cve_map: Dict[str, AggregatedCVE] = {c.cve_id: c for c in cves}
+
+        # Sort CVEs so that earlier published or smaller numerical CVE ID is primary
+        sorted_cves = sorted(cves, key=lambda x: (x.published_at or "9999", x.cve_id))
+
+        for cve in sorted_cves:
+            # Check known duplicates first
+            if cve.cve_id in known_duplicates:
+                target_primary_id = known_duplicates[cve.cve_id]
+                cve.duplicate_of = target_primary_id
+                if target_primary_id in cve_map:
+                    if cve.cve_id not in cve_map[target_primary_id].aliases:
+                        cve_map[target_primary_id].aliases.append(cve.cve_id)
+                continue
+
+            issue_keys = extract_issue_keys(cve.references)
+            matched_primary_id = None
+
+            for key in issue_keys:
+                if key in issue_to_primary:
+                    matched_primary_id = issue_to_primary[key]
+                    break
+
+            if matched_primary_id and matched_primary_id != cve.cve_id:
+                cve.duplicate_of = matched_primary_id
+                if matched_primary_id in cve_map:
+                    if cve.cve_id not in cve_map[matched_primary_id].aliases:
+                        cve_map[matched_primary_id].aliases.append(cve.cve_id)
+            else:
+                for key in issue_keys:
+                    issue_to_primary[key] = cve.cve_id
+
+        # Resolve transitive duplicate chains (e.g. if A -> B and B -> C, then A -> C)
+        for cve_id, cve in cve_map.items():
+            curr = cve.duplicate_of
+            visited = set()
+            while curr and curr in cve_map and curr != cve_id and curr not in visited:
+                visited.add(curr)
+                if cve_map[curr].duplicate_of:
+                    curr = cve_map[curr].duplicate_of
+                else:
+                    break
+            if curr and curr != cve_id:
+                cve.duplicate_of = curr
+                if cve.cve_id not in cve_map[curr].aliases:
+                    cve_map[curr].aliases.append(cve.cve_id)
+                cve.aliases = []
+
+        # Deduplicate and sort aliases on all primaries
+        for cve in cve_map.values():
+            if cve.aliases:
+                cve.aliases = sorted(list(set(cve.aliases)))
+
+        return list(cve_map.values())
