@@ -79,7 +79,7 @@ class SimpleLocalVectorIndex:
                 score += val * v2[k]
         return score
 
-    def add(self, doc_id: str, text: str, metadata: Dict[str, Any], vector: Optional[List[float]] = None) -> None:
+    def add(self, doc_id: str, text: str, metadata: Dict[str, Any], vector: Optional[List[float]] = None, auto_save: bool = True) -> None:
         tf_vec = self._compute_vector(text)
         self.documents[doc_id] = {
             "text": text,
@@ -87,7 +87,8 @@ class SimpleLocalVectorIndex:
             "tf_vector": tf_vec,
             "dense_vector": vector
         }
-        self._save()
+        if auto_save:
+            self._save()
 
     def query(self, query_text: str, top_k: int = 5, framework: Optional[str] = None) -> List[Dict[str, Any]]:
         query_vec = self._compute_vector(query_text)
@@ -145,12 +146,16 @@ class VectorStore:
                 self.qdrant_client = QdrantClient(
                     url=settings.qdrant_url,
                     api_key=settings.qdrant_api_key,
-                    timeout=5.0
+                    timeout=1.0,
+                    check_compatibility=False
                 )
+                # Quick health check - if Qdrant is not running, gracefully disable it
+                self.qdrant_client.get_collections()
                 self.qdrant_collection_name = settings.qdrant_collection_name
                 self._use_qdrant = True
             except Exception:
                 self._use_qdrant = False
+                self.qdrant_client = None
 
         # Initialize ChromaDB if selected
         if self.backend == "chroma" and HAS_CHROMADB:
@@ -221,7 +226,7 @@ class VectorStore:
             ])
         return "\n".join(parts)
 
-    def add_cve(self, cve: AggregatedCVE) -> None:
+    def add_cve(self, cve: AggregatedCVE, save_fallback: bool = True) -> None:
         """Embed and upsert a CVE into the vector store."""
         doc_text = self._build_doc_text(cve)
         metadata = {
@@ -240,7 +245,7 @@ class VectorStore:
         dense_vec = self._get_embedding(doc_text)
 
         # 1. Upsert into Qdrant
-        if self._use_qdrant and dense_vec:
+        if self._use_qdrant and dense_vec and hasattr(self, "qdrant_client") and self.qdrant_client:
             try:
                 if self._ensure_qdrant_collection(dim=len(dense_vec)):
                     point_id = str(uuid.uuid5(uuid.NAMESPACE_DNS, cve.cve_id))
@@ -257,7 +262,7 @@ class VectorStore:
                 pass
 
         # 2. Upsert into ChromaDB
-        if self._use_chroma:
+        if self._use_chroma and hasattr(self, "chroma_collection") and self.chroma_collection:
             try:
                 kwargs: Dict[str, Any] = {
                     "ids": [cve.cve_id],
@@ -271,12 +276,13 @@ class VectorStore:
                 pass
 
         # 3. Also populate fallback index for robust zero-dependency redundancy
-        self.fallback_index.add(cve.cve_id, doc_text, metadata, dense_vec)
+        self.fallback_index.add(cve.cve_id, doc_text, metadata, dense_vec, auto_save=save_fallback)
 
     def add_cves(self, cves: List[AggregatedCVE]) -> None:
         """Batch add CVEs."""
         for cve in cves:
-            self.add_cve(cve)
+            self.add_cve(cve, save_fallback=False)
+        self.fallback_index._save()
 
     def search(
         self,

@@ -28,22 +28,56 @@ def cli():
 
 @cli.command("seed")
 @click.option("--backend", "-b", type=click.Choice(["qdrant", "chroma", "local"]), default=None, help="Vector database backend to use (overrides VECTOR_DB_TYPE).")
-def seed_command(backend: Optional[str]):
-    """Bootstrap knowledge base with canonical real-world LLM Agent CVEs."""
+@click.option("--source", "-s", type=click.Choice(["osv", "canonical", "all"]), default="all", help="Seed source: 'osv' (~1400 pre-fetched OSV advisories), 'canonical' (hand-curated CVEs), or 'all' (default).")
+@click.option("--skip-index", is_flag=True, default=False, help="Skip vector database indexing (useful when vector DB is not yet running).")
+@click.option("--skip-llm", is_flag=True, default=False, help="Skip LLM semantic judge and use fast deterministic heuristic classifier.")
+def seed_command(backend: Optional[str], source: str, skip_index: bool, skip_llm: bool):
+    """Bootstrap knowledge base using pre-fetched seed data, filter, and index."""
+    from datetime import datetime, timezone
+    from .models.cve import RawAdvisory
+
     db = DatabaseManager()
     md_gen = MarkdownGenerator()
-    vector_store = VectorStore(backend=backend)
+    runner = PipelineRunner(vector_backend=backend)
 
-    console.print(f"[bold cyan]Bootstrapping knowledge base with {len(CANONICAL_AGENT_CVES)} canonical CVEs...[/bold cyan]")
-    console.print(f"Target Vector DB: [bold green]{vector_store.active_backend_name}[/bold green]")
-    for cve in CANONICAL_AGENT_CVES:
-        md_gen.generate(cve)
-        db.upsert_cve(cve)
-        vector_store.add_cve(cve)
+    console.print(f"[bold cyan]Starting Knowledge Base Seeding[/bold cyan] (Source: [bold yellow]{source.upper()}[/bold yellow])")
 
+    # 1. Seed canonical hand-curated CVEs
+    if source in ("canonical", "all"):
+        console.print(f"Seeding {len(CANONICAL_AGENT_CVES)} canonical hand-curated Agent CVEs...")
+        for cve in CANONICAL_AGENT_CVES:
+            md_gen.generate(cve)
+            db.upsert_cve(cve)
+            if not skip_index:
+                runner.vector_store.add_cve(cve)
+
+    # 2. Seed pre-fetched OSV advisories
+    if source in ("osv", "all"):
+        seed_path = Path(__file__).resolve().parent.parent.parent / "data" / "seeds" / "osv_advisories.json"
+        if not seed_path.exists():
+            console.print(f"[yellow]Notice: OSV seed file not found at {seed_path}. You can generate it by running 'agentradar sync --full --sources osv'.[/yellow]")
+        else:
+            console.print(f"Loading pre-fetched OSV seed dataset from [dim]{seed_path}[/dim]...")
+            with open(seed_path, "r", encoding="utf-8") as f:
+                raw_data = json.load(f)
+            raw_advisories = [RawAdvisory(**item) for item in raw_data]
+            console.print(f"Loaded {len(raw_advisories)} raw advisories from OSV seed file. Processing through pipeline...")
+
+            runner.process_advisories(
+                raw_advisories=raw_advisories,
+                skip_index=skip_index,
+                skip_llm=skip_llm
+            )
+
+            # Set the OSV watermark to mark seed baseline
+            now_iso = datetime.now(timezone.utc).isoformat()
+            db.set_watermark("osv", now_iso)
+            console.print(f"Set OSV sync watermark to [bold green]{now_iso}[/bold green]. Subsequent syncs will be incremental!")
+
+    # 3. Refresh README index
     stats = db.get_stats()
     md_gen.generate_index(stats)
-    console.print(f"[bold green]Successfully seeded {len(CANONICAL_AGENT_CVES)} LLM Agent CVEs into knowledge base and vector store![/bold green]")
+    console.print(f"[bold green]Seeding completed successfully![/bold green] Total Unique Agent CVEs: [bold]{stats.get('total_agent_cves', 0)}[/bold]")
 
 
 
@@ -53,11 +87,12 @@ def seed_command(backend: Optional[str]):
 @click.option("--limit", type=int, default=None, help="Maximum advisories to fetch per source.")
 @click.option("--keyword", "-k", default=None, help="Keyword filter for upstream queries (e.g. langchain, autogen).")
 @click.option("--backend", "-b", type=click.Choice(["qdrant", "chroma", "local"]), default=None, help="Vector database backend to use (overrides VECTOR_DB_TYPE).")
-def sync_command(full: bool, sources: str, limit: Optional[int], keyword: Optional[str], backend: Optional[str]):
+@click.option("--skip-index", is_flag=True, default=False, help="Skip vector database indexing (fast seeding/backfill mode).")
+def sync_command(full: bool, sources: str, limit: Optional[int], keyword: Optional[str], backend: Optional[str], skip_index: bool):
     """Synchronize, filter, and enrich LLM Agent CVEs."""
     source_list = [s.strip().lower() for s in sources.split(",") if s.strip()]
     runner = PipelineRunner(vector_backend=backend)
-    runner.run_sync(full_sync=full, limit_per_source=limit, sources=source_list, vector_backend=backend, keyword=keyword)
+    runner.run_sync(full_sync=full, limit_per_source=limit, sources=source_list, vector_backend=backend, keyword=keyword, skip_index=skip_index)
 
 
 @cli.command("query")

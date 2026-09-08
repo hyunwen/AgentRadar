@@ -3,14 +3,14 @@
 This repository systematically documents, categorizes, and tracks security vulnerabilities (CVEs) related to LLM Agents, multi-agent frameworks, and tool execution environments.
 
 ## Statistics Summary
-- **Total Agent CVEs**: 26
-- **Last Updated**: 2026-09-08 15:32:56
+- **Total Agent CVEs**: 17
+- **Last Updated**: 2026-09-08 15:47:16
 
 ### By Framework / Ecosystem
 | Framework / Component | CVE Count | Knowledge Directory |
 | :--- | :--- | :--- |
 
-| **LangChain** | 11 | [View Directory](./langchain/) |
+| **LangChain** | 2 | [View Directory](./langchain/) |
 
 | **Windsurf** | 1 | [View Directory](./windsurf/) |
 
@@ -47,27 +47,21 @@ This repository systematically documents, categorizes, and tracks security vulne
 | Vulnerability Category | Count |
 | :--- | :--- |
 
-| `Remote Code Execution (RCE) / Sandbox Escape` | 13 |
-
-| `Prompt Injection / Jailbreak` | 5 |
+| `Remote Code Execution (RCE) / Sandbox Escape` | 11 |
 
 | `Insecure Tool Call / Tool Abuse` | 3 |
 
-| `SSRF / Unrestricted Network Access` | 2 |
-
-| `Other Agent Vulnerability` | 2 |
-
 | `Sensitive Data / Key Leakage` | 1 |
+
+| `SSRF / Unrestricted Network Access` | 1 |
+
+| `Prompt Injection / Jailbreak` | 1 |
 
 
 ### By Severity
 | Severity | Count |
 | :--- | :--- |
 
-| `HIGH` | 13 |
+| `HIGH` | 11 |
 
-| `CRITICAL` | 11 |
-
-| `MEDIUM` | 1 |
-
-| `LOW` | 1 |
+| `CRITICAL` | 6 |

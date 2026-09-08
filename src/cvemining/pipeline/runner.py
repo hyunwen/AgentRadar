@@ -49,7 +49,8 @@ class PipelineRunner:
         limit_per_source: Optional[int] = None,
         sources: Optional[List[str]] = None,
         vector_backend: Optional[str] = None,
-        keyword: Optional[str] = None
+        keyword: Optional[str] = None,
+        skip_index: bool = False
     ) -> Dict[str, int]:
         """Execute synchronization, filtering, and knowledge base update."""
         if vector_backend:
@@ -61,7 +62,10 @@ class PipelineRunner:
         console.print(f"Target Sources: {', '.join(sources)}")
         if keyword:
             console.print(f"Target Keyword Search: [bold yellow]{keyword}[/bold yellow]")
-        console.print(f"Active Vector DB: [bold cyan]{self.vector_store.active_backend_name}[/bold cyan]")
+        if not skip_index:
+            console.print(f"Active Vector DB: [bold cyan]{self.vector_store.active_backend_name}[/bold cyan]")
+        else:
+            console.print(f"Vector DB Indexing: [bold yellow]SKIPPED[/bold yellow] (Fast Seeding Mode)")
 
         raw_advisories: List[RawAdvisory] = []
 
@@ -110,7 +114,29 @@ class PipelineRunner:
             console.print("[yellow]No new advisories found across configured sources.[/yellow]")
             return {"fetched": 0, "processed": 0, "added_agent_cves": 0}
 
-        # 4. Group by CVE ID
+        stats = self.process_advisories(
+            raw_advisories=raw_advisories,
+            skip_index=skip_index
+        )
+
+        # Update Watermarks
+        for src in sources:
+            self.db.set_watermark(src, start_time)
+
+        return stats
+
+    def process_advisories(
+        self,
+        raw_advisories: List[RawAdvisory],
+        skip_index: bool = False,
+        skip_llm: bool = False
+    ) -> Dict[str, int]:
+        """Group, filter (L1/L2), evaluate (L3), fuse, deduplicate, store, and index advisories."""
+        if not raw_advisories:
+            console.print("[yellow]No advisories to process.[/yellow]")
+            return {"fetched": 0, "rejected": 0, "added_agent_cves": 0}
+
+        # 1. Group by CVE ID
         cve_groups: Dict[str, List[RawAdvisory]] = defaultdict(list)
         for adv in raw_advisories:
             key = adv.cve_id or adv.source_id
@@ -118,7 +144,7 @@ class PipelineRunner:
 
         console.print(f"Grouped into [bold]{len(cve_groups)}[/bold] distinct CVE / Advisory candidates.")
 
-        # 5. Process each candidate group through 3-tier filter
+        # 2. Process each candidate group through 3-tier filter
         candidate_cves: List[AggregatedCVE] = []
         rejected_count = 0
 
@@ -144,7 +170,10 @@ class PipelineRunner:
 
             # Layer 3: LLM Judge
             representative_adv = adv_list[0]
-            judge_res = self.llm_judge.judge(representative_adv, framework_hint=matched_fw)
+            if skip_llm:
+                judge_res = self.llm_judge._heuristic_fallback(representative_adv, framework_hint=matched_fw)
+            else:
+                judge_res = self.llm_judge.judge(representative_adv, framework_hint=matched_fw)
 
             if not judge_res.is_llm_agent_related:
                 rejected_count += 1
@@ -159,7 +188,7 @@ class PipelineRunner:
             if fused_cve:
                 candidate_cves.append(fused_cve)
 
-        # Cross-CVE Duplicate Detection & Alias Linking
+        # 3. Cross-CVE Duplicate Detection & Alias Linking
         all_existing = self.db.list_cves(agent_only=True, include_duplicates=True, limit=10000)
         cve_dict = {c.cve_id: c for c in all_existing}
         for c in candidate_cves:
@@ -167,27 +196,35 @@ class PipelineRunner:
         deduped_cves = AdvisoryFusion.identify_duplicates(list(cve_dict.values()))
 
         passed_cves: List[AggregatedCVE] = []
+        cves_to_index: List[AggregatedCVE] = []
+        cand_ids = {cand.cve_id for cand in candidate_cves}
+
         for c in deduped_cves:
-            if c.cve_id in [cand.cve_id for cand in candidate_cves]:
+            if c.cve_id in cand_ids:
                 passed_cves.append(c)
-            # Store in DB, update card and vector store
-            self.db.upsert_cve(c)
-            card_path = self.md_gen.generate(c)
-            c.markdown_path = str(card_path)
-            if not c.duplicate_of:
-                self.vector_store.add_cve(c)
+                self.db.upsert_cve(c)
+                card_path = self.md_gen.generate(c)
+                c.markdown_path = str(card_path)
+                if not c.duplicate_of:
+                    cves_to_index.append(c)
+            else:
+                old = cve_dict.get(c.cve_id)
+                if old and (set(old.aliases) != set(c.aliases) or old.duplicate_of != c.duplicate_of):
+                    self.db.upsert_cve(c)
+                    card_path = self.md_gen.generate(c)
+                    c.markdown_path = str(card_path)
 
-        # 6. Update Watermarks
-        for src in sources:
-            self.db.set_watermark(src, start_time)
+        if not skip_index and cves_to_index:
+            console.print(f"Indexing {len(cves_to_index)} vulnerabilities into Vector DB ({self.vector_store.active_backend_name})...")
+            self.vector_store.add_cves(cves_to_index)
 
-        # 7. Refresh knowledge base index README
+        # 4. Refresh knowledge base index README
         stats = self.db.get_stats()
         self.md_gen.generate_index(stats)
 
         # Summary output
-        console.print(f"[bold green]Sync Completed successfully![/bold green]")
-        console.print(f"- Total raw advisories fetched: {len(raw_advisories)}")
+        console.print(f"[bold green]Processing Completed successfully![/bold green]")
+        console.print(f"- Total raw advisories evaluated: {len(raw_advisories)}")
         console.print(f"- Rejected as noise / non-agent: {rejected_count}")
         console.print(f"- [bold cyan]Added / Updated LLM Agent CVEs: {len(passed_cves)}[/bold cyan]")
 

@@ -265,7 +265,8 @@ class OSVCollector(BaseCollector):
         seen_ids: Set[str] = set()
 
         batch_size = 50
-        with httpx.Client(headers=self.headers, timeout=30.0) as client:
+        limits = httpx.Limits(max_connections=60, max_keepalive_connections=30)
+        with httpx.Client(headers=self.headers, timeout=30.0, limits=limits) as client:
             candidate_ids: List[str] = []
 
             for i in range(0, len(pkgs_to_query), batch_size):
@@ -306,6 +307,8 @@ class OSVCollector(BaseCollector):
                 if limit and len(candidate_ids) >= limit:
                     break
 
+            logger.info(f"OSV: Identified {len(candidate_ids)} candidate vulnerability records. Fetching details...")
+
             # Concurrently fetch full vulnerability records for candidate IDs
             def _fetch_vuln(vid: str) -> Optional[RawAdvisory]:
                 try:
@@ -316,7 +319,7 @@ class OSVCollector(BaseCollector):
                     logger.debug(f"Failed to fetch OSV detail for {vid}: {ex}")
                 return None
 
-            with ThreadPoolExecutor(max_workers=10) as executor:
+            with ThreadPoolExecutor(max_workers=30) as executor:
                 fetched_items = list(executor.map(_fetch_vuln, candidate_ids))
 
             for item in fetched_items:
