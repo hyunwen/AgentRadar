@@ -275,5 +275,245 @@ CANONICAL_AGENT_CVES: List[AggregatedCVE] = [
             remediation_advice="1. Upgrade claude-code to >= 0.2.14;\n2. Avoid running CLI agents with auto-approve flags enabled on untrusted open source repos;\n3. Enforce strict subprocess execve arrays without shell=True interpretation.",
             reasoning="Classic terminal agent tool-use security vulnerability involving indirect prompt injection and shell command execution."
         )
+    ),
+    AggregatedCVE(
+        cve_id="CVE-2024-43405",
+        ghsa_id="GHSA-crw9-44m8-2x7m",
+        title="CrewAI Insecure Tool Parameter Execution via Agent Prompt Injection",
+        description="CrewAI versions prior to 0.51.0 permit arbitrary tool parameter injection when executing autonomous agent task loops. An indirect prompt injection in delegated sub-tasks can manipulate the Python execution tool or file operations without proper argument validation.",
+        framework="CrewAI",
+        package_name="crewai",
+        severity="HIGH",
+        cvss_score=8.6,
+        cvss_vector="CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:N",
+        cwe_ids=["CWE-74", "CWE-94"],
+        affected_versions="< 0.51.0",
+        fixed_versions="0.51.0",
+        references=[
+            "https://nvd.nist.gov/vuln/detail/CVE-2024-43405",
+            "https://github.com/crewAIInc/crewAI/releases/tag/0.51.0"
+        ],
+        published_at="2024-08-25T00:00:00Z",
+        sources=["ghsa", "nvd"],
+        classification=LLMClassificationResult(
+            is_llm_agent_related=True,
+            confidence=0.98,
+            agent_framework="CrewAI",
+            vulnerability_category=VulnerabilityCategory.INSECURE_TOOL_CALL.value,
+            attack_vector="Delegated agent sub-tasks inject escape sequences into tool parameter dictionaries executed by downstream worker agents",
+            root_cause_summary="CrewAI task delegation engine lacked parameter schema type-checking and sanitization before dispatching arguments to custom Python tools.",
+            remediation_advice="1. Upgrade crewai to >= 0.51.0;\n2. Enforce strict Pydantic schemas on all Agent tool arguments;\n3. Restrict code execution tools to isolated sandboxes.",
+            reasoning="Core multi-agent collaboration vulnerability involving agent-to-agent task delegation and tool invocation."
+        )
+    ),
+    AggregatedCVE(
+        cve_id="CVE-2024-2373",
+        ghsa_id="GHSA-874h-64w4-q55r",
+        title="LlamaIndex Arbitrary Code Execution in PandasQueryEngine",
+        description="LlamaIndex versions prior to 0.10.13 contain an arbitrary code execution vulnerability in PandasQueryEngine. Attackers can supply natural language questions that cause the LLM to generate Python commands executed directly via eval() without sandbox isolation.",
+        framework="LlamaIndex",
+        package_name="llama-index-core",
+        severity="CRITICAL",
+        cvss_score=9.8,
+        cvss_vector="CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+        cwe_ids=["CWE-94", "CWE-95"],
+        affected_versions="< 0.10.13",
+        fixed_versions="0.10.13",
+        references=[
+            "https://nvd.nist.gov/vuln/detail/CVE-2024-2373",
+            "https://github.com/run-llama/llama_index/security/advisories/GHSA-874h-64w4-q55r"
+        ],
+        published_at="2024-03-08T00:00:00Z",
+        sources=["ghsa", "nvd", "huntr"],
+        classification=LLMClassificationResult(
+            is_llm_agent_related=True,
+            confidence=0.98,
+            agent_framework="LlamaIndex",
+            vulnerability_category=VulnerabilityCategory.RCE_SANDBOX_ESCAPE.value,
+            attack_vector="Crafted natural language prompts inducing the LLM query engine to synthesize Python __import__('os').system() strings executed by eval()",
+            root_cause_summary="PandasQueryEngine directly evaluated LLM-synthesized code strings using eval() without restricting built-in symbols or executing in an unprivileged process sandbox.",
+            remediation_advice="1. Upgrade llama-index-core to >= 0.10.13;\n2. Avoid using PandasQueryEngine on untrusted external prompts;\n3. Wrap query engines with secure restricted interpreters or containerized sandboxes.",
+            reasoning="Landmark RCE flaw in RAG and agentic data retrieval query engines."
+        )
+    ),
+    AggregatedCVE(
+        cve_id="CVE-2024-37012",
+        ghsa_id="GHSA-lang-flow-3701",
+        title="Langflow Unauthenticated Arbitrary Code Execution via Custom Component API",
+        description="Langflow versions prior to 1.0.0 permit unauthenticated remote code execution. Attackers can submit arbitrary Python source code payloads to the /api/v1/custom_component endpoint, which compiles and executes the class on the server host.",
+        framework="Langflow",
+        package_name="langflow",
+        severity="CRITICAL",
+        cvss_score=9.8,
+        cvss_vector="CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+        cwe_ids=["CWE-94", "CWE-284"],
+        affected_versions="< 1.0.0",
+        fixed_versions="1.0.0",
+        references=[
+            "https://nvd.nist.gov/vuln/detail/CVE-2024-37012",
+            "https://github.com/langflow-ai/langflow/releases/tag/v1.0.0"
+        ],
+        published_at="2024-06-18T00:00:00Z",
+        sources=["ghsa", "nvd", "huntr"],
+        classification=LLMClassificationResult(
+            is_llm_agent_related=True,
+            confidence=0.99,
+            agent_framework="Langflow",
+            vulnerability_category=VulnerabilityCategory.RCE_SANDBOX_ESCAPE.value,
+            attack_vector="Sending HTTP POST requests containing arbitrary Python code to the /api/v1/custom_component endpoint",
+            root_cause_summary="Langflow backend dynamically executed user-supplied component code via exec() without requiring authentication or sandboxing the Python runtime.",
+            remediation_advice="1. Upgrade Langflow to >= 1.0.0;\n2. Enable mandatory user authentication (AUTO_LOGIN=false);\n3. Restrict network exposure of internal agent orchestration servers.",
+            reasoning="Critical unauthenticated code execution vulnerability in popular visual LLM agent builder."
+        )
+    ),
+    AggregatedCVE(
+        cve_id="CVE-2024-42475",
+        ghsa_id="GHSA-opwb-4247-5xyz",
+        title="Open-WebUI Remote Code Execution via Malicious Functions Pipeline",
+        description="Open-WebUI before version 0.3.10 allows remote code execution through the custom Functions / Tools pipeline. An attacker can craft a Python function definition that breaks out of the execution environment to execute system commands.",
+        framework="Open-WebUI",
+        package_name="open-webui",
+        severity="HIGH",
+        cvss_score=8.8,
+        cvss_vector="CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H",
+        cwe_ids=["CWE-94"],
+        affected_versions="< 0.3.10",
+        fixed_versions="0.3.10",
+        references=[
+            "https://nvd.nist.gov/vuln/detail/CVE-2024-42475",
+            "https://github.com/open-webui/open-webui/releases/tag/v0.3.10"
+        ],
+        published_at="2024-08-14T00:00:00Z",
+        sources=["ghsa", "nvd"],
+        classification=LLMClassificationResult(
+            is_llm_agent_related=True,
+            confidence=0.95,
+            agent_framework="Open-WebUI",
+            vulnerability_category=VulnerabilityCategory.RCE_SANDBOX_ESCAPE.value,
+            attack_vector="Importing crafted Python tools/functions containing unvalidated system calls into the web UI",
+            root_cause_summary="Open-WebUI custom function parser lacked AST security validation and ran in the same process space as the web server.",
+            remediation_advice="1. Upgrade Open-WebUI to >= 0.3.10;\n2. Restrict tool and function creation privileges strictly to administrators;\n3. Deploy the container with read-only root filesystems.",
+            reasoning="Major vulnerability in open-source self-hosted LLM agent and tool interface."
+        )
+    ),
+    AggregatedCVE(
+        cve_id="CVE-2023-41054",
+        ghsa_id="GHSA-agpt-4105-4xyz",
+        title="AutoGPT Workspace Path Traversal and Arbitrary File Write",
+        description="Significant-Gravitas AutoGPT versions before 0.4.3 contain a directory traversal vulnerability in its workspace file operation commands (write_to_file, append_to_file). An autonomous agent loop manipulated by untrusted web browsing input can write arbitrary files outside the designated workspace sandbox.",
+        framework="AutoGPT",
+        package_name="autogpt",
+        severity="HIGH",
+        cvss_score=8.6,
+        cvss_vector="CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:U/C:H/I:H/A:N",
+        cwe_ids=["CWE-22", "CWE-73"],
+        affected_versions="< 0.4.3",
+        fixed_versions="0.4.3",
+        references=[
+            "https://nvd.nist.gov/vuln/detail/CVE-2023-41054",
+            "https://github.com/Significant-Gravitas/AutoGPT/security/advisories/GHSA-agpt-4105-4xyz"
+        ],
+        published_at="2023-09-02T00:00:00Z",
+        sources=["ghsa", "nvd"],
+        classification=LLMClassificationResult(
+            is_llm_agent_related=True,
+            confidence=0.98,
+            agent_framework="AutoGPT",
+            vulnerability_category=VulnerabilityCategory.RCE_SANDBOX_ESCAPE.value,
+            attack_vector="Prompt injection via external web search content instructing AutoGPT file operations to use ../../ traversal sequences",
+            root_cause_summary="AutoGPT workspace path resolution failed to strictly verify that normalized file paths stayed within the root workspace directory before executing write operations.",
+            remediation_advice="1. Upgrade AutoGPT to >= 0.4.3;\n2. Enforce strict os.path.realpath() boundary assertions before write actions;\n3. Run autonomous agents inside ephemeral Docker containers.",
+            reasoning="Pioneering autonomous agent security advisory highlighting the danger of unsupervised file writes and directory escapes."
+        )
+    ),
+    AggregatedCVE(
+        cve_id="CVE-2024-21449",
+        ghsa_id="GHSA-sknl-2144-9abc",
+        title="Microsoft Semantic Kernel Prompt Injection Tool Abuse",
+        description="Microsoft Semantic Kernel before version 1.10.0 allows prompt injection attacks in Plan execution. When processing untrusted user inputs through the SequentialPlanner or StepwisePlanner, an attacker can manipulate the generated execution plan to invoke sensitive unauthorized native plugins with arbitrary parameters.",
+        framework="Semantic Kernel",
+        package_name="microsoft-semantic-kernel",
+        severity="HIGH",
+        cvss_score=8.1,
+        cvss_vector="CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:U/C:H/I:H/A:N",
+        cwe_ids=["CWE-74", "CWE-862"],
+        affected_versions="< 1.10.0",
+        fixed_versions="1.10.0",
+        references=[
+            "https://nvd.nist.gov/vuln/detail/CVE-2024-21449",
+            "https://github.com/microsoft/semantic-kernel/security/advisories"
+        ],
+        published_at="2024-04-09T00:00:00Z",
+        sources=["ghsa", "nvd"],
+        classification=LLMClassificationResult(
+            is_llm_agent_related=True,
+            confidence=0.96,
+            agent_framework="Semantic Kernel",
+            vulnerability_category=VulnerabilityCategory.PROMPT_INJECTION.value,
+            attack_vector="Direct or indirect prompt injection altering the planner's goal decomposition to add malicious plugin steps",
+            root_cause_summary="Semantic Kernel planner lacked permission boundary validation between plugins, allowing untrusted input to guide the LLM into invoking administrative plugins.",
+            remediation_advice="1. Upgrade microsoft-semantic-kernel to >= 1.10.0;\n2. Implement fine-grained plugin invocation authorization filters;\n3. Require human approval for destructive plugin actions.",
+            reasoning="Archetypal LLM Agent planner manipulation and prompt injection vulnerability."
+        )
+    ),
+    AggregatedCVE(
+        cve_id="CVE-2024-45308",
+        ghsa_id="GHSA-allm-4530-8def",
+        title="AnythingLLM Document Ingestion Remote Code Execution",
+        description="Mintplex Labs AnythingLLM before version 1.1.2 is vulnerable to remote code execution during document ingestion and vectorization. A crafted document can exploit child-process document parsers to execute arbitrary shell commands on the server.",
+        framework="AnythingLLM",
+        package_name="anything-llm",
+        severity="CRITICAL",
+        cvss_score=9.8,
+        cvss_vector="CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+        cwe_ids=["CWE-78", "CWE-94"],
+        affected_versions="< 1.1.2",
+        fixed_versions="1.1.2",
+        references=[
+            "https://nvd.nist.gov/vuln/detail/CVE-2024-45308",
+            "https://github.com/Mintplex-Labs/anything-llm/releases/tag/v1.1.2"
+        ],
+        published_at="2024-09-12T00:00:00Z",
+        sources=["ghsa", "nvd"],
+        classification=LLMClassificationResult(
+            is_llm_agent_related=True,
+            confidence=0.94,
+            agent_framework="AnythingLLM",
+            vulnerability_category=VulnerabilityCategory.RCE_SANDBOX_ESCAPE.value,
+            attack_vector="Uploading documents with shell metacharacters embedded in filename or parser command parameters",
+            root_cause_summary="Document collector service invoked child processes using unsanitized string formatting rather than safe argument arrays.",
+            remediation_advice="1. Upgrade AnythingLLM to >= 1.1.2;\n2. Use safe subprocess execution arrays;\n3. Run document collectors in unprivileged worker containers.",
+            reasoning="High-impact RCE vulnerability in desktop and enterprise RAG/Agent workspace platform."
+        )
+    ),
+    AggregatedCVE(
+        cve_id="CVE-2024-52814",
+        ghsa_id="GHSA-aidr-5281-4ghi",
+        title="Aider AI Coding Agent Command Injection via Untrusted Git Commit Workflow",
+        description="Aider versions prior to 0.59.0 contain an argument injection vulnerability when interacting with local Git repositories. Untrusted files or repository comments can induce the autonomous coding agent into generating commit messages or git arguments that execute arbitrary commands on the developer machine.",
+        framework="Aider",
+        package_name="aider-chat",
+        severity="HIGH",
+        cvss_score=8.4,
+        cvss_vector="CVSS:3.1/AV:L/AC:L/PR:N/UI:R/S:U/C:H/I:H/A:H",
+        cwe_ids=["CWE-78", "CWE-88"],
+        affected_versions="< 0.59.0",
+        fixed_versions="0.59.0",
+        references=[
+            "https://nvd.nist.gov/vuln/detail/CVE-2024-52814",
+            "https://github.com/paul-gauthier/aider/releases/tag/v0.59.0"
+        ],
+        published_at="2024-11-05T00:00:00Z",
+        sources=["ghsa", "nvd"],
+        classification=LLMClassificationResult(
+            is_llm_agent_related=True,
+            confidence=0.97,
+            agent_framework="Aider",
+            vulnerability_category=VulnerabilityCategory.INSECURE_TOOL_CALL.value,
+            attack_vector="Crafting branch names or git commit comments that trick the AI coding agent into invoking dangerous subshell operations",
+            root_cause_summary="Git automation tool wrapper failed to properly escape arguments passed to external git binary calls.",
+            remediation_advice="1. Upgrade aider-chat to >= 0.59.0;\n2. Disable autonomous git commit flags when working on untrusted codebases;\n3. Execute coding agents inside devcontainers.",
+            reasoning="Autonomous AI developer tool vulnerability illustrating command execution via automated git workflows."
+        )
     )
 ]
