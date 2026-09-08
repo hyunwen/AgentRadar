@@ -14,6 +14,7 @@ from ..config import settings
 from ..collectors.github_advisory import GitHubAdvisoryCollector
 from ..collectors.nvd import NVDCollector
 from ..collectors.huntr import HuntrCollector
+from ..collectors.osv import OSVCollector
 from ..models.cve import RawAdvisory, AggregatedCVE
 from ..storage.db import DatabaseManager
 from ..storage.markdown_generator import MarkdownGenerator
@@ -39,6 +40,7 @@ class PipelineRunner:
         # Collectors
         self.ghsa_collector = GitHubAdvisoryCollector()
         self.nvd_collector = NVDCollector()
+        self.osv_collector = OSVCollector()
         self.huntr_collector = None
 
     def run_sync(
@@ -52,7 +54,7 @@ class PipelineRunner:
         """Execute synchronization, filtering, and knowledge base update."""
         if vector_backend:
             self.vector_store = VectorStore(backend=vector_backend)
-        sources = sources or ["ghsa", "nvd"]
+        sources = sources or ["ghsa", "nvd", "osv"]
         start_time = datetime.now(timezone.utc).isoformat()
 
         console.print(f"[bold green]Starting CVE Mining Pipeline[/bold green] (Mode: {'FULL BACKFILL' if full_sync else 'INCREMENTAL'})")
@@ -83,7 +85,15 @@ class PipelineRunner:
             console.print(f"  Fetched {len(nvd_items)} advisories from NVD.")
             raw_advisories.extend(nvd_items)
 
-        # 3. Optional: Fetch from Huntr only if explicitly requested
+        # 3. Fetch from Google OSV (osv.dev)
+        if "osv" in sources:
+            since = None if full_sync else self.db.get_watermark("osv")
+            console.print(f"Fetching Google OSV advisories (Watermark: {since or 'Beginning'})...")
+            osv_items = self.osv_collector.fetch_since(since=since, limit=limit_per_source)
+            console.print(f"  Fetched {len(osv_items)} advisories from Google OSV.")
+            raw_advisories.extend(osv_items)
+
+        # 4. Optional: Fetch from Huntr only if explicitly requested
         if "huntr" in sources:
             if not self.huntr_collector:
                 self.huntr_collector = HuntrCollector()

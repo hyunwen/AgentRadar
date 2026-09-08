@@ -3,6 +3,7 @@
 from cvemining.collectors.github_advisory import GitHubAdvisoryCollector
 from cvemining.collectors.nvd import NVDCollector
 from cvemining.collectors.huntr import HuntrCollector
+from cvemining.collectors.osv import OSVCollector, calculate_cvss31_score
 
 
 def test_parse_ghsa_item():
@@ -105,3 +106,61 @@ def test_parse_huntr_item():
     assert advisory.source == "huntr"
     assert advisory.cvss_score == 9.8
     assert "flowise" in advisory.affected_packages
+
+
+def test_calculate_cvss31_score():
+    v1 = "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H"
+    assert calculate_cvss31_score(v1) == 9.8
+    v2 = "CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:U/C:H/I:L/A:N"
+    assert calculate_cvss31_score(v2) == 7.1
+
+
+def test_parse_osv_item():
+    collector = OSVCollector()
+    mock_osv = {
+        "id": "GHSA-2qmj-7962-cjq8",
+        "summary": "langchain arbitrary code execution vulnerability",
+        "details": "An issue in langchain allows an attacker to execute arbitrary code via the PALChain in the python exec method.",
+        "aliases": ["CVE-2023-36258", "PYSEC-2023-98"],
+        "modified": "2024-11-22T23:04:53.400191Z",
+        "published": "2023-07-03T21:30:57Z",
+        "database_specific": {
+            "severity": "CRITICAL",
+            "cwe_ids": ["CWE-94"]
+        },
+        "references": [
+            {"type": "ADVISORY", "url": "https://nvd.nist.gov/vuln/detail/CVE-2023-36258"},
+            {"type": "WEB", "url": "https://github.com/langchain-ai/langchain/issues/5872"}
+        ],
+        "affected": [
+            {
+                "package": {
+                    "name": "langchain",
+                    "ecosystem": "PyPI"
+                },
+                "ranges": [
+                    {
+                        "type": "ECOSYSTEM",
+                        "events": [
+                            {"introduced": "0"},
+                            {"fixed": "0.0.247"}
+                        ]
+                    }
+                ]
+            }
+        ],
+        "severity": [
+            {"type": "CVSS_V3", "score": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H"}
+        ]
+    }
+
+    advisory = collector._parse_item(mock_osv)
+    assert advisory.cve_id == "CVE-2023-36258"
+    assert advisory.source == "osv"
+    assert advisory.source_id == "GHSA-2qmj-7962-cjq8"
+    assert advisory.severity == "CRITICAL"
+    assert advisory.cvss_score == 9.8
+    assert "CWE-94" in advisory.cwe_ids
+    assert "langchain" in advisory.affected_packages
+    assert "0.0.247" in advisory.fixed_versions
+    assert "https://nvd.nist.gov/vuln/detail/CVE-2023-36258" in advisory.references

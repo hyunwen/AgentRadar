@@ -49,7 +49,7 @@ def seed_command(backend: Optional[str]):
 
 @cli.command("sync")
 @click.option("--full", is_flag=True, default=False, help="Run full historical sync instead of incremental.")
-@click.option("--sources", default="ghsa,nvd", help="Comma-separated data sources to query (ghsa, nvd).")
+@click.option("--sources", default="ghsa,nvd,osv", help="Comma-separated data sources to query (ghsa, nvd, osv).")
 @click.option("--limit", type=int, default=None, help="Maximum advisories to fetch per source.")
 @click.option("--keyword", "-k", default=None, help="Keyword filter for upstream queries (e.g. langchain, autogen).")
 @click.option("--backend", "-b", type=click.Choice(["qdrant", "chroma", "local"]), default=None, help="Vector database backend to use (overrides VECTOR_DB_TYPE).")
