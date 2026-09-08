@@ -334,6 +334,22 @@ def scan_command(
         console.print("[dim]Tip: You can directly provide this file to an AI security auditor to analyze vulnerability exploitability and generate defense patches.[/dim]")
 
 
+@cli.command("mcp")
+@click.option("--transport", "-t", type=click.Choice(["streamable-http", "sse", "stdio"]), default="streamable-http", help="MCP transport protocol (default: streamable-http).")
+@click.option("--host", default="127.0.0.1", help="Host to bind for HTTP/SSE server (default: 127.0.0.1).")
+@click.option("--port", "-p", default=8000, type=int, help="Port for HTTP/SSE server (default: 8000).")
+def mcp_command(transport: str, host: str, port: int):
+    """Run the AgentRadar MCP Server for IDEs (Cursor, Claude) and security agents."""
+    from .mcp.server import run_server
+
+    if transport != "stdio":
+        console.print(f"[bold cyan][MCP][/bold cyan] Launching AgentRadar MCP Server ({transport.upper()})...")
+        console.print(f"Endpoint: [bold green]http://{host}:{port}/mcp[/bold green]")
+        console.print("[dim]Connect via Claude Desktop, Cursor, or autonomous security agents.[/dim]")
+
+    run_server(transport=transport, host=host, port=port)
+
+
 def main():
     cli()
 
