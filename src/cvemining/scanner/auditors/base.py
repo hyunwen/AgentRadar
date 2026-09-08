@@ -29,10 +29,12 @@ class AuditFinding:
     llm_verdict: Optional[str] = None  # 'VULNERABLE', 'FALSE_POSITIVE', 'HARDENED'
     llm_analysis: Optional[str] = None  # Deep exploitation hypothesis
     llm_remediation: Optional[str] = None
+    rag_references: List[str] = field(default_factory=list)  # Historical CVE IDs retrieved via RAG
 
     def to_dict(self) -> Dict[str, Any]:
         """Convert finding to JSON-serializable dictionary."""
         return asdict(self)
+
 
 
 class BaseAuditor(ABC):

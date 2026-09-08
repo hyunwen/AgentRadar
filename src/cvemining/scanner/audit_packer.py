@@ -144,10 +144,14 @@ class AuditPromptPacker:
 
     @classmethod
     def generate_finding_prompt_markdown(cls, target_name: str, finding: Any) -> str:
-        """Generate a prompt pack for a modular code audit finding."""
+        """Generate a prompt pack for a modular code audit finding with RAG threat intelligence."""
+        rag_section = ""
+        if getattr(finding, "rag_references", None):
+            rag_section = f"\n**Retrieved RAG Threat Intel**: `{', '.join(finding.rag_references)}`\n"
+
         content = f"""# [Agent Security Audit] {finding.title}
 **Auditor**: `{finding.auditor_name}` | **Target**: `{target_name}` | **Severity**: `{finding.severity}`
-**Category**: `{finding.category}` | **Location**: `{finding.file_path}:{finding.line_number}`
+**Category**: `{finding.category}` | **Location**: `{finding.file_path}:{finding.line_number}`{rag_section}
 
 ---
 
@@ -166,8 +170,10 @@ class AuditPromptPacker:
 
 ## 4. Downstream AI Security Mission
 1. Verify if untrusted LLM input or user parameter flows into this code location without validation.
-2. Confirm if the issue can be exploited to achieve code execution, SSRF, or state tampering.
-3. Propose a hardened fix or wrapper.
+2. Cross-reference with similar historical Agent CVEs to confirm if the attack pattern applies.
+3. Confirm if the issue can be exploited to achieve code execution, SSRF, or state tampering.
+4. Propose a hardened fix or wrapper.
 """
         return content
+
 

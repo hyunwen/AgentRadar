@@ -165,9 +165,59 @@ class ScanReport:
 class AgentScanner:
     """Orchestrates modular security auditors across dependencies, tools, SSRF, sandboxes, and memory."""
 
-    def __init__(self, db: Optional[DatabaseManager] = None):
+    def __init__(
+        self,
+        db: Optional[DatabaseManager] = None,
+        vector_store: Optional[Any] = None,
+    ):
         self.db = db or DatabaseManager()
         self.llm_judge = LLMJudge()
+        if vector_store is not None:
+            self.vector_store = vector_store
+        else:
+            try:
+                from ..storage.vector_store import VectorStore
+
+                self.vector_store = VectorStore()
+            except Exception:
+                self.vector_store = None
+
+    def _retrieve_rag_context(self, query: str, limit: int = 2) -> List[Dict[str, Any]]:
+        """Retrieve most relevant historical Agent CVE cases from vector store or fallback database."""
+        if self.vector_store:
+            try:
+                results = self.vector_store.search(query=query, limit=limit)
+                if results:
+                    return results
+            except Exception:
+                pass
+
+        # Fallback to database keyword/title search if vector store has no results
+        try:
+            tokens = [t.lower() for t in query.split() if len(t) > 3][:3]
+            fallback_cves = []
+            for token in tokens:
+                matched = self.db.find_cves_by_package(token)
+                if matched:
+                    fallback_cves.extend(matched[:limit])
+                    break
+            if not fallback_cves:
+                fallback_cves = self.db.list_cves(limit=limit)
+
+            return [
+                {
+                    "id": c.cve_id,
+                    "metadata": {
+                        "cve_id": c.cve_id,
+                        "title": c.title,
+                        "root_cause": c.classification.root_cause_summary if c.classification else "",
+                        "attack_vector": c.classification.attack_vector if c.classification else "",
+                    },
+                }
+                for c in fallback_cves[:limit]
+            ]
+        except Exception:
+            return []
 
     def scan(
         self,
@@ -178,7 +228,7 @@ class AgentScanner:
         min_severity: Optional[str] = None,
         modules: Optional[List[str]] = None,
     ) -> ScanReport:
-        """Execute modular security audit workflow across selected auditor plugins."""
+        """Execute modular security audit workflow across selected auditor plugins with RAG enrichment."""
         if skip_llm is None:
             # Default to using LLM if OPENAI_API_KEY is configured in env
             skip_llm = not bool(settings.openai_api_key)
@@ -209,9 +259,9 @@ class AgentScanner:
                 report.vulnerable_matches = auditor.vulnerable_matches
                 report.safe_dependencies = auditor.safe_dependencies
 
-        # 3. Optional Tier 3: LLM Context Enrichment for High-Severity Findings
+        # 3. Optional Tier 3: RAG-Enhanced LLM Context Enrichment for High-Severity Findings
         if not skip_llm:
-            # Enrich reachable dependency matches
+            # Enrich reachable dependency matches with RAG threat intelligence
             for match in report.vulnerable_matches:
                 if match.status == "REACHABLE" and match.reachability:
                     finding = match.reachability.findings[0] if match.reachability.findings else None
@@ -224,6 +274,11 @@ class AgentScanner:
                     )
                     sinks = [s.symbol for s in match.reachability.dangerous_sinks_found]
 
+                    # Retrieve RAG cases
+                    rag_query = f"{match.dependency.name} {match.cve.title} {root_cause} {snippet_sample}"
+                    rag_cases = self._retrieve_rag_context(rag_query, limit=2)
+                    code_lang = "typescript" if location.endswith((".ts", ".tsx", ".js", ".mjs")) else "python"
+
                     audit_res = self.llm_judge.audit_reachability(
                         cve_id=match.cve.cve_id,
                         title=match.cve.title,
@@ -232,6 +287,8 @@ class AgentScanner:
                         location=location,
                         snippet=snippet_sample,
                         sinks=sinks,
+                        rag_context=rag_cases,
+                        code_lang=code_lang,
                     )
 
                     match.exploitation_hypothesis = audit_res.get("analysis")
@@ -244,13 +301,19 @@ class AgentScanner:
                             f.llm_verdict = match.llm_verdict
                             f.llm_analysis = match.exploitation_hypothesis
                             f.llm_remediation = match.llm_remediation
+                            f.rag_references = audit_res.get("rag_references", [])
 
-            # Enrich critical/high code-level findings (cap at 5 to conserve tokens)
+            # Enrich critical/high code-level findings across Tool, SSRF, Sandbox, Memory (cap at 5)
             enriched_count = 0
             for f in report.findings:
                 if f.auditor_name != "DependencyAuditor" and f.severity.upper() in ("CRITICAL", "HIGH"):
                     if enriched_count >= 5:
                         break
+
+                    code_lang = "typescript" if f.file_path.endswith((".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs")) else "python"
+                    rag_query = f"{f.auditor_name} {f.title} {f.category} {f.code_snippet}"
+                    rag_cases = self._retrieve_rag_context(rag_query, limit=2)
+
                     audit_res = self.llm_judge.audit_reachability(
                         cve_id=f.id,
                         title=f.title,
@@ -259,10 +322,14 @@ class AgentScanner:
                         location=f"{f.file_path}:{f.line_number}",
                         snippet=f.code_snippet,
                         sinks=[f.title],
+                        rag_context=rag_cases,
+                        code_lang=code_lang,
                     )
                     f.llm_verdict = audit_res.get("verdict")
                     f.llm_analysis = audit_res.get("analysis")
                     f.llm_remediation = audit_res.get("remediation")
+                    f.rag_references = audit_res.get("rag_references", [])
                     enriched_count += 1
 
         return report
+

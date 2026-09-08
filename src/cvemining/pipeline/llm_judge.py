@@ -62,10 +62,11 @@ Respond ONLY with a valid JSON object matching this schema:
 """
 
 REACHABILITY_SYSTEM_PROMPT = """You are an elite Application Security Auditor and AI Agent Security Researcher.
-Your mission is to audit whether a specific project code snippet actively exposes a documented vulnerability (CVE) in an LLM Agent component.
+Your mission is to audit whether a specific project code snippet actively exposes a documented vulnerability or anti-pattern in an LLM Agent component.
+Compare the code against any [Retrieved Threat Intelligence / Similar Historical Agent CVEs] provided via RAG to evaluate if this code reproduces similar bypasses or attack vectors.
 
 Analyze:
-1. Source-to-Sink Data Flow: Does untrusted user input flow into the affected component or dangerous sink?
+1. Source-to-Sink Data Flow: Does untrusted user input or prompt flow into the affected component or dangerous sink?
 2. Defensive Controls: Does the code implement validation, sandboxing, or sanitization?
 3. Real-world Exploitability: Is this a genuine reachable risk (VULNERABLE), or safe/dormant (FALSE_POSITIVE)?
 
@@ -81,17 +82,19 @@ Output strictly valid JSON matching this schema:
 
 REACHABILITY_USER_TEMPLATE = """Please audit this code finding:
 
-[Target Package]: {package} (Affected by {cve_id})
+[Target Component]: {package} (Finding ID: {cve_id})
 [Vulnerability Title]: {title}
-[Known Root Cause]: {root_cause}
+[Known Root Cause / Details]: {root_cause}
 [File Location]: {location}
 [Dangerous Sinks Detected]: {sinks}
 
+{rag_section}
 [Code Snippet]:
-```python
+```{code_lang}
 {snippet}
 ```
 """
+
 
 
 class LLMJudge:
@@ -202,22 +205,49 @@ class LLMJudge:
         location: str,
         snippet: str,
         sinks: Optional[List[str]] = None,
+        rag_context: Optional[List[Dict[str, Any]]] = None,
+        code_lang: str = "python",
     ) -> Dict[str, Any]:
-        """Evaluate whether a detected code snippet actually exposes the vulnerability."""
+        """Evaluate whether a detected code snippet actively exposes a vulnerability, enhanced by RAG threat intelligence."""
         sinks_list = sinks or []
+
+        # Format RAG threat intelligence section
+        rag_section = ""
+        rag_cves: List[str] = []
+        if rag_context:
+            rag_lines = ["[Retrieved Threat Intelligence / Similar Historical Agent CVEs (via RAG)]:"]
+            for idx, item in enumerate(rag_context, 1):
+                cid = item.get("id") or item.get("metadata", {}).get("cve_id", "CVE-UNKNOWN")
+                meta = item.get("metadata", {})
+                t = meta.get("title", "")
+                rc = meta.get("root_cause", "") or meta.get("summary", "")
+                vec = meta.get("attack_vector", "")
+                rag_cves.append(cid)
+                rag_lines.append(f"- Case {idx} ({cid}): {t}")
+                if rc:
+                    rag_lines.append(f"  * Root Cause: {rc}")
+                if vec:
+                    rag_lines.append(f"  * Attack Vector / Exploitation: {vec}")
+            rag_section = "\n".join(rag_lines) + "\n"
+
         if not self.client:
             has_sinks = len(sinks_list) > 0
+            rag_ref_str = ""
+            if rag_cves:
+                rag_ref_str = f" Historical precedents ({', '.join(rag_cves[:2])}) indicate high exploitability in similar Agent workflows."
+
             return {
-                "is_exploitable": has_sinks,
-                "confidence": 0.85 if has_sinks else 0.5,
+                "is_exploitable": has_sinks or bool(rag_context),
+                "confidence": 0.88 if (has_sinks and rag_context) else (0.80 if has_sinks else 0.60),
                 "verdict": "VULNERABLE" if has_sinks else "POTENTIAL_RISK",
                 "analysis": (
                     f"Code directly references affected '{package}' components in proximity to dangerous sinks ({', '.join(sinks_list)}). "
-                    f"Untrusted inputs reaching this execution path may trigger {cve_id}."
+                    f"Untrusted inputs reaching this execution path may trigger {cve_id}.{rag_ref_str}"
                     if has_sinks
-                    else f"Code imports or references affected '{package}' components. Verify whether untrusted inputs flow into this call."
+                    else f"Code references affected '{package}' component.{rag_ref_str} Verify whether untrusted inputs flow into this call."
                 ),
                 "remediation": f"Upgrade {package} to the latest patched version and sandbox dynamic execution.",
+                "rag_references": rag_cves,
             }
 
         user_content = REACHABILITY_USER_TEMPLATE.format(
@@ -227,6 +257,8 @@ class LLMJudge:
             root_cause=root_cause,
             location=location,
             sinks=", ".join(sinks_list) if sinks_list else "None detected",
+            rag_section=rag_section,
+            code_lang=code_lang,
             snippet=snippet,
         )
 
@@ -242,7 +274,9 @@ class LLMJudge:
             )
             raw_text = response.choices[0].message.content
             if raw_text:
-                return json.loads(raw_text)
+                res_json = json.loads(raw_text)
+                res_json["rag_references"] = rag_cves
+                return res_json
         except Exception as e:
             logger.warning(f"LLM reachability audit failed: {e}. Falling back to heuristic.")
 
@@ -252,4 +286,6 @@ class LLMJudge:
             "verdict": "VULNERABLE",
             "analysis": f"Potential risk: Code references affected {package} component under {cve_id}.",
             "remediation": "Upgrade package and apply strict input isolation.",
+            "rag_references": rag_cves,
         }
+

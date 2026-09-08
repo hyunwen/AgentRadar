@@ -353,15 +353,17 @@ def scan_command(
         console.print("\n[bold magenta][AI-AUDIT] AI Security Auditor Deep Analysis & Exploit Hypotheses:[/bold magenta]")
         for f in analyzed_findings[:5]:
             verdict_str = f.llm_verdict or "ANALYZED"
-            verdict_color = "red" if verdict_str == "VULNERABLE" else "green"
+            rag_info = f"[bold]Similar Historical CVEs (via RAG):[/bold] [cyan]{', '.join(f.rag_references)}[/cyan]\n" if f.rag_references else ""
             panel_text = (
                 f"[bold]Finding:[/bold] {f.title} ({f.id})\n"
                 f"[bold]Auditor Module:[/bold] {f.auditor_name} | [bold]Location:[/bold] {f.file_path}:{f.line_number}\n"
+                f"{rag_info}"
                 f"[bold]Verdict:[/bold] [{verdict_color}]{verdict_str}[/{verdict_color}]\n"
                 f"[bold]Exploitability Analysis:[/bold] {f.llm_analysis}\n"
                 f"[bold]Remediation Code/Advice:[/bold] {f.llm_remediation or f.remediation}"
             )
             console.print(Panel(panel_text, title=f"[bold]{f.id} - AI Deep Audit[/bold]", expand=False))
+
 
     # Export prompt pack if requested
     if export_audit_pack:
