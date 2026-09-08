@@ -87,7 +87,7 @@ AgentRadar/
 │   │   ├── claude_code/
 │   │   ├── windsurf/
 │   │   └── ...
-│   └── vector_store/                  # ChromaDB persistent vector index
+│   └── vector_store/                  # Qdrant / ChromaDB / resilient local vector index
 ├── src/
 │   └── cvemining/
 │       ├── cli.py                     # CLI entrypoint (sync, query, stats, seed, export)
@@ -134,8 +134,12 @@ Configure settings as needed:
 - `EMBEDDING_MODEL`: e.g. `text-embedding-3-small`, `bge-m3`, etc.
 - `GITHUB_TOKEN`: (Optional) Increases GitHub Advisory API rate limits to 5,000 requests/hour
 - `NVD_API_KEY`: (Optional) Increases NVD 2.0 request rate limits
+- `VECTOR_DB_TYPE`: `qdrant` (recommended), `chroma`, or `local`
+- `QDRANT_URL`: URL to your Qdrant instance (e.g. `http://localhost:6333` or deployed server)
+- `QDRANT_API_KEY`: (Optional) API key for Qdrant Cloud or protected instances
+- `QDRANT_COLLECTION_NAME`: Target Qdrant collection (default: `agent_radar_cves`)
 
-> **Note**: Even without external API keys configured, the built-in deterministic heuristic engine and offline vector indexing ensure complete functionality out of the box.
+> **Note**: Even without external API keys or vector databases configured, the built-in deterministic heuristic engine and local vector index ensure complete offline functionality out of the box.
 
 ---
 

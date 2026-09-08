@@ -8,8 +8,16 @@ import re
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
+import uuid
 from ..config import settings
 from ..models.cve import AggregatedCVE
+
+try:
+    from qdrant_client import QdrantClient
+    from qdrant_client.models import Distance, VectorParams, PointStruct, Filter, FieldCondition, MatchValue
+    HAS_QDRANT = True
+except ImportError:
+    HAS_QDRANT = False
 
 try:
     import chromadb
@@ -106,13 +114,18 @@ class SimpleLocalVectorIndex:
 
 
 class VectorStore:
-    """Hybrid Vector Store using ChromaDB when available, or SimpleLocalVectorIndex."""
+    """Multi-backend Vector Store supporting Qdrant, ChromaDB, and resilient local JSON index."""
 
-    def __init__(self, persist_dir: Optional[Path] = None):
+    def __init__(
+        self,
+        persist_dir: Optional[Path] = None,
+        qdrant_client: Optional[Any] = None
+    ):
         self.persist_dir = persist_dir or settings.vector_store_dir
         self.persist_dir.mkdir(parents=True, exist_ok=True)
-        self.collection_name = "llm_agent_cves"
+        self.backend = settings.vector_db_type.lower()
         self._openai_client = None
+        self._use_qdrant = False
         self._use_chroma = False
 
         if settings.effective_embedding_api_key and HAS_OPENAI and OpenAI is not None:
@@ -121,11 +134,29 @@ class VectorStore:
                 base_url=settings.effective_embedding_base_url
             )
 
-        if HAS_CHROMADB:
+        # Initialize Qdrant if selected or if a custom client is injected
+        if qdrant_client is not None:
+            self.qdrant_client = qdrant_client
+            self.qdrant_collection_name = settings.qdrant_collection_name
+            self._use_qdrant = True
+        elif self.backend == "qdrant" and HAS_QDRANT:
+            try:
+                self.qdrant_client = QdrantClient(
+                    url=settings.qdrant_url,
+                    api_key=settings.qdrant_api_key,
+                    timeout=5.0
+                )
+                self.qdrant_collection_name = settings.qdrant_collection_name
+                self._use_qdrant = True
+            except Exception:
+                self._use_qdrant = False
+
+        # Initialize ChromaDB if selected
+        if self.backend == "chroma" and HAS_CHROMADB:
             try:
                 self.chroma_client = chromadb.PersistentClient(path=str(self.persist_dir))
-                self.collection = self.chroma_client.get_or_create_collection(
-                    name=self.collection_name,
+                self.chroma_collection = self.chroma_client.get_or_create_collection(
+                    name=settings.chroma_collection_name,
                     metadata={"description": "LLM Agent CVE knowledge base embeddings"}
                 )
                 self._use_chroma = True
@@ -145,6 +176,19 @@ class VectorStore:
             return resp.data[0].embedding
         except Exception:
             return None
+
+    def _ensure_qdrant_collection(self, dim: int = 1536) -> bool:
+        if not self._use_qdrant or not hasattr(self, "qdrant_client") or not self.qdrant_client:
+            return False
+        try:
+            if not self.qdrant_client.collection_exists(self.qdrant_collection_name):
+                self.qdrant_client.create_collection(
+                    collection_name=self.qdrant_collection_name,
+                    vectors_config=VectorParams(size=dim, distance=Distance.COSINE)
+                )
+            return True
+        except Exception:
+            return False
 
     def _build_doc_text(self, cve: AggregatedCVE) -> str:
         parts = [
@@ -176,22 +220,44 @@ class VectorStore:
             "cvss_score": float(cve.cvss_score or 0.0),
             "category": cve.classification.vulnerability_category if cve.classification else "Unclassified",
             "published_at": cve.published_at or "",
-            "markdown_path": cve.markdown_path or ""
+            "markdown_path": cve.markdown_path or "",
+            "text": doc_text
         }
 
         dense_vec = self._get_embedding(doc_text)
 
-        if self._use_chroma:
-            kwargs: Dict[str, Any] = {
-                "ids": [cve.cve_id],
-                "documents": [doc_text],
-                "metadatas": [metadata]
-            }
-            if dense_vec:
-                kwargs["embeddings"] = [dense_vec]
-            self.collection.upsert(**kwargs)
+        # 1. Upsert into Qdrant
+        if self._use_qdrant and dense_vec:
+            try:
+                if self._ensure_qdrant_collection(dim=len(dense_vec)):
+                    point_id = str(uuid.uuid5(uuid.NAMESPACE_DNS, cve.cve_id))
+                    point = PointStruct(
+                        id=point_id,
+                        vector=dense_vec,
+                        payload=metadata
+                    )
+                    self.qdrant_client.upsert(
+                        collection_name=self.qdrant_collection_name,
+                        points=[point]
+                    )
+            except Exception:
+                pass
 
-        # Also populate fallback index for robust redundancy
+        # 2. Upsert into ChromaDB
+        if self._use_chroma:
+            try:
+                kwargs: Dict[str, Any] = {
+                    "ids": [cve.cve_id],
+                    "documents": [doc_text],
+                    "metadatas": [metadata]
+                }
+                if dense_vec:
+                    kwargs["embeddings"] = [dense_vec]
+                self.chroma_collection.upsert(**kwargs)
+            except Exception:
+                pass
+
+        # 3. Also populate fallback index for robust zero-dependency redundancy
         self.fallback_index.add(cve.cve_id, doc_text, metadata, dense_vec)
 
     def add_cves(self, cves: List[AggregatedCVE]) -> None:
@@ -206,23 +272,65 @@ class VectorStore:
         framework: Optional[str] = None
     ) -> List[Dict[str, Any]]:
         """Semantic search against CVE knowledge base."""
-        if self._use_chroma:
-            query_vec = self._get_embedding(query)
-            where_filter = {}
-            if framework:
-                where_filter = {"framework": framework}
+        dense_vec = self._get_embedding(query)
 
-            query_kwargs: Dict[str, Any] = {
-                "n_results": limit,
-                "where": where_filter if where_filter else None
-            }
-            if query_vec:
-                query_kwargs["query_embeddings"] = [query_vec]
-            else:
-                query_kwargs["query_texts"] = [query]
-
+        # 1. Try Qdrant if available and query embedding generated
+        if self._use_qdrant and dense_vec:
             try:
-                res = self.collection.query(**query_kwargs)
+                q_filter = None
+                if framework:
+                    q_filter = Filter(
+                        must=[
+                            FieldCondition(key="framework", match=MatchValue(value=framework))
+                        ]
+                    )
+
+                if hasattr(self.qdrant_client, "query_points"):
+                    res = self.qdrant_client.query_points(
+                        collection_name=self.qdrant_collection_name,
+                        query=dense_vec,
+                        limit=limit,
+                        query_filter=q_filter
+                    )
+                    points = res.points
+                else:
+                    points = self.qdrant_client.search(
+                        collection_name=self.qdrant_collection_name,
+                        query_vector=dense_vec,
+                        limit=limit,
+                        query_filter=q_filter
+                    )
+
+                if points:
+                    results = []
+                    for p in points:
+                        results.append({
+                            "id": p.payload.get("cve_id", str(p.id)),
+                            "score": round(float(p.score), 4),
+                            "text": p.payload.get("text", ""),
+                            "metadata": p.payload
+                        })
+                    return results
+            except Exception:
+                pass
+
+        # 2. Try ChromaDB if enabled
+        if self._use_chroma:
+            try:
+                where_filter = {}
+                if framework:
+                    where_filter = {"framework": framework}
+
+                query_kwargs: Dict[str, Any] = {
+                    "n_results": limit,
+                    "where": where_filter if where_filter else None
+                }
+                if dense_vec:
+                    query_kwargs["query_embeddings"] = [dense_vec]
+                else:
+                    query_kwargs["query_texts"] = [query]
+
+                res = self.chroma_collection.query(**query_kwargs)
                 results = []
                 if res and res.get("ids") and res["ids"][0]:
                     for i, doc_id in enumerate(res["ids"][0]):
@@ -240,5 +348,5 @@ class VectorStore:
             except Exception:
                 pass
 
-        # Fallback search
+        # 3. Fallback search (TF-IDF cosine similarity)
         return self.fallback_index.query(query, top_k=limit, framework=framework)

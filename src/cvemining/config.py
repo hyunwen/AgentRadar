@@ -39,6 +39,18 @@ class Settings(BaseSettings):
     def effective_embedding_base_url(self) -> str:
         return self.embedding_base_url or self.openai_base_url
 
+    # Vector Database Settings ("qdrant", "chroma", or "local")
+    vector_db_type: str = Field(default="qdrant", alias="VECTOR_DB_TYPE")
+
+    # Qdrant Settings
+    qdrant_url: Optional[str] = Field(default="http://localhost:6333", alias="QDRANT_URL")
+    qdrant_api_key: Optional[str] = Field(default=None, alias="QDRANT_API_KEY")
+    qdrant_collection_name: str = Field(default="agent_radar_cves", alias="QDRANT_COLLECTION_NAME")
+
+    # ChromaDB Settings
+    chroma_persist_dir: Optional[Path] = Field(default=None, alias="CHROMA_PERSIST_DIR")
+    chroma_collection_name: str = Field(default="llm_agent_cves", alias="CHROMA_COLLECTION_NAME")
+
     # Data Source Credentials
     github_token: Optional[str] = Field(default=None, alias="GITHUB_TOKEN")
     nvd_api_key: Optional[str] = Field(default=None, alias="NVD_API_KEY")

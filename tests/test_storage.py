@@ -115,3 +115,50 @@ def test_vector_store_fallback(tmp_path):
     results = vs.search("arbitrary code execution", limit=2)
     assert len(results) >= 1
     assert results[0]["id"] == "CVE-2023-34541"
+
+
+def test_qdrant_vector_store(tmp_path):
+    from qdrant_client import QdrantClient
+    client = QdrantClient(location=":memory:")
+    vs_dir = tmp_path / "vector_store"
+    vs = VectorStore(persist_dir=vs_dir, qdrant_client=client)
+
+    # Mock _get_embedding so it produces deterministic vectors
+    vs._get_embedding = lambda text: [0.1, 0.2, 0.3, 0.4]
+
+    cve1 = AggregatedCVE(
+        cve_id="CVE-2023-34541",
+        title="LangChain arbitrary code execution in PALChain",
+        description="PALChain allows execution of arbitrary Python code in LangChain.",
+        framework="LangChain",
+        package_name="langchain",
+        severity="CRITICAL",
+        cvss_score=9.8,
+        sources=["ghsa"]
+    )
+    cve2 = AggregatedCVE(
+        cve_id="CVE-2024-38374",
+        title="AutoGen code execution sandbox bypass",
+        description="Bypass docker sandbox in pyautogen",
+        framework="AutoGen",
+        package_name="pyautogen",
+        severity="HIGH",
+        cvss_score=8.8,
+        sources=["ghsa"]
+    )
+
+    vs.add_cve(cve1)
+    vs.add_cve(cve2)
+
+    # Search with LangChain filter
+    results_langchain = vs.search("code execution", limit=5, framework="LangChain")
+    assert len(results_langchain) == 1
+    assert results_langchain[0]["id"] == "CVE-2023-34541"
+    assert results_langchain[0]["metadata"]["framework"] == "LangChain"
+
+    # Search with AutoGen filter
+    results_autogen = vs.search("code execution", limit=5, framework="AutoGen")
+    assert len(results_autogen) == 1
+    assert results_autogen[0]["id"] == "CVE-2024-38374"
+    assert results_autogen[0]["metadata"]["framework"] == "AutoGen"
+
