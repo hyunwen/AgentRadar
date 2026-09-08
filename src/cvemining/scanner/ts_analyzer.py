@@ -920,3 +920,49 @@ class TSCodeAnalyzer:
 
         return findings
 
+    @classmethod
+    def audit_runaway_agent(cls, target_path: Path) -> List[AuditFinding]:
+        """Scan TypeScript/JavaScript files for unconstrained AgentExecutors and unbounded execution loops."""
+        findings: List[AuditFinding] = []
+        files = BaseAuditor.find_ts_files(target_path)
+        executor_regex = re.compile(
+            r"""(?:new\s+AgentExecutor\s*\(|AgentExecutor\.fromAgentAndTools\s*\()"""
+        )
+
+        for f in files:
+            try:
+                content = f.read_text(encoding="utf-8", errors="ignore")
+                lines = content.splitlines()
+
+                for line_idx, line in enumerate(lines, 1):
+                    if executor_regex.search(line):
+                        # Lookahead next 25 lines to see if maxIterations is configured
+                        sub_content = "\n".join(lines[line_idx - 1 : min(len(lines), line_idx + 25)])
+                        if "maxiterations" not in sub_content.lower() and "maxexecutiontime" not in sub_content.lower():
+                            hash_str = hashlib.md5(f"{f}:{line_idx}:ts_executor_unbounded".encode("utf-8")).hexdigest()[:8]
+                            snippet = BaseAuditor.get_code_snippet(lines, line_idx)
+                            findings.append(
+                                AuditFinding(
+                                    id=f"LOOP-TS-{hash_str}",
+                                    auditor_name="RunawayAgentAuditor",
+                                    title="Missing maxIterations in LangChain.js AgentExecutor",
+                                    severity="HIGH",
+                                    category="Uncontrolled Execution & Runaway Loops (OWASP ASI-09 / CWE-400)",
+                                    file_path=str(f),
+                                    line_number=line_idx,
+                                    code_snippet=snippet,
+                                    details=(
+                                        "AgentExecutor instantiated in TypeScript without 'maxIterations' bound. "
+                                        "Autonomous reasoning loops can spin indefinitely under unexpected prompt responses, "
+                                        "causing thread exhaustion and unexpected LLM usage charges."
+                                    ),
+                                    remediation="Configure 'maxIterations: 15' in the AgentExecutor options object.",
+                                    is_reachable=True,
+                                )
+                            )
+            except Exception:
+                continue
+
+        return findings
+
+

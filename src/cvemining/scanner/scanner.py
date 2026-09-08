@@ -258,6 +258,7 @@ class AgentScanner:
             "XSSAuditor": "Agent UI & Output XSS Vulnerabilities",
             "FileWorkspaceAuditor": "Workspace Path Traversal & File Operations",
             "CredentialLeakAuditor": "LLM API Key & Environment Secret Leak",
+            "RunawayAgentAuditor": "Autonomous Loops & Runaway Execution Bounds",
         }
 
         # 2. Run each auditor module
