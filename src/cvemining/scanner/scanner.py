@@ -1,4 +1,4 @@
-"""AgentRadar Two-Tier Security Scanner & Vulnerability Mining Engine."""
+"""AgentRadar Modular Multi-Auditor Security Scanner & Vulnerability Mining Engine."""
 
 from __future__ import annotations
 
@@ -8,11 +8,21 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 from ..config import settings
-from ..pipeline.llm_judge import LLMJudge
 from ..models.cve import AggregatedCVE
+from ..pipeline.llm_judge import LLMJudge
 from ..storage.db import DatabaseManager
 from .ast_reachability import ASTReachabilityAnalyzer, ReachabilityReport
 from .audit_packer import AuditPromptPacker
+from .auditors import (
+    AuditFinding,
+    BaseAuditor,
+    DependencyAuditor,
+    InsecureToolAuditor,
+    MemoryStateAuditor,
+    SandboxAuditor,
+    SSRFAuditor,
+    get_auditors_by_selection,
+)
 from .manifest_parser import Dependency, ManifestParser
 from .version_matcher import VersionMatcher
 
@@ -33,13 +43,15 @@ class VulnerabilityMatch:
 
 @dataclass
 class ScanReport:
-    """Complete summary of project scan results."""
+    """Complete summary of project scan results across all active auditors."""
 
     target_path: str
     scan_timestamp: str = field(default_factory=lambda: datetime.now().isoformat())
     total_dependencies: int = 0
     vulnerable_matches: List[VulnerabilityMatch] = field(default_factory=list)
     safe_dependencies: List[Dependency] = field(default_factory=list)
+    findings: List[AuditFinding] = field(default_factory=list)
+    auditors_run: List[str] = field(default_factory=list)
 
     @property
     def reachable_count(self) -> int:
@@ -49,14 +61,50 @@ class ScanReport:
     def dormant_count(self) -> int:
         return sum(1 for m in self.vulnerable_matches if m.status == "INSTALLED_ONLY")
 
+    @property
+    def total_findings_count(self) -> int:
+        return len(self.findings)
+
+    @property
+    def critical_count(self) -> int:
+        return sum(1 for f in self.findings if f.severity.upper() == "CRITICAL")
+
+    @property
+    def high_count(self) -> int:
+        return sum(1 for f in self.findings if f.severity.upper() == "HIGH")
+
+    @property
+    def medium_count(self) -> int:
+        return sum(1 for f in self.findings if f.severity.upper() == "MEDIUM")
+
+    @property
+    def low_count(self) -> int:
+        return sum(1 for f in self.findings if f.severity.upper() == "LOW")
+
+    @property
+    def findings_by_auditor(self) -> Dict[str, List[AuditFinding]]:
+        res: Dict[str, List[AuditFinding]] = {}
+        for f in self.findings:
+            res.setdefault(f.auditor_name, []).append(f)
+        return res
+
     def to_dict(self) -> Dict[str, Any]:
         """Convert report to JSON-serializable dictionary."""
         return {
             "target": self.target_path,
             "timestamp": self.scan_timestamp,
             "total_dependencies": self.total_dependencies,
-            "reachable_vulnerabilities": self.reachable_count,
-            "dormant_vulnerabilities": self.dormant_count,
+            "auditors_run": self.auditors_run,
+            "summary": {
+                "total_findings": self.total_findings_count,
+                "critical": self.critical_count,
+                "high": self.high_count,
+                "medium": self.medium_count,
+                "low": self.low_count,
+                "cve_reachable": self.reachable_count,
+                "cve_dormant": self.dormant_count,
+            },
+            "findings": [f.to_dict() for f in self.findings],
             "matches": [
                 {
                     "package": m.dependency.name,
@@ -81,10 +129,12 @@ class ScanReport:
         }
 
     def export_audit_packs(self, output_path: Path) -> None:
-        """Export all reachable vulnerability findings into a comprehensive Audit Prompt Pack."""
-        packs = []
+        """Export all reachable vulnerability findings and high-severity issues into an Audit Prompt Pack."""
+        packs: List[str] = []
+
+        # 1. Dependency matches with reachability
         for m in self.vulnerable_matches:
-            if m.reachability:
+            if m.reachability and m.reachability.is_reachable:
                 md = AuditPromptPacker.generate_prompt_markdown(
                     target_name=self.target_path,
                     dependency=m.dependency,
@@ -94,13 +144,26 @@ class ScanReport:
                 )
                 packs.append(md)
 
-        content = "\n\n" + ("=" * 80) + "\n\n".join(packs) if packs else "# No reachable vulnerabilities found to pack."
+        # 2. High and critical code-level findings from other auditors
+        for f in self.findings:
+            if f.auditor_name != "DependencyAuditor" and f.severity.upper() in ("CRITICAL", "HIGH"):
+                md = AuditPromptPacker.generate_finding_prompt_markdown(
+                    target_name=self.target_path,
+                    finding=f,
+                )
+                packs.append(md)
+
+        content = (
+            "\n\n" + ("=" * 80) + "\n\n".join(packs)
+            if packs
+            else "# No reachable or high-severity vulnerabilities found to pack."
+        )
         output_path.parent.mkdir(parents=True, exist_ok=True)
         output_path.write_text(content, encoding="utf-8")
 
 
 class AgentScanner:
-    """Orchestrates Tier 1 manifest scanning and Tier 2 AST reachability analysis."""
+    """Orchestrates modular security auditors across dependencies, tools, SSRF, sandboxes, and memory."""
 
     def __init__(self, db: Optional[DatabaseManager] = None):
         self.db = db or DatabaseManager()
@@ -113,83 +176,42 @@ class AgentScanner:
         enable_reachability: bool = True,
         skip_llm: Optional[bool] = None,
         min_severity: Optional[str] = None,
+        modules: Optional[List[str]] = None,
     ) -> ScanReport:
-        """Execute full scan workflow."""
+        """Execute modular security audit workflow across selected auditor plugins."""
         if skip_llm is None:
-            # By default, use LLM if OPENAI_API_KEY is configured in env
+            # Default to using LLM if OPENAI_API_KEY is configured in env
             skip_llm = not bool(settings.openai_api_key)
 
         target_str = str(target_path) if target_path else ("<environment>" if scan_env else ".")
         report = ScanReport(target_path=target_str)
 
-        # 1. Discover and parse dependencies
-        if scan_env:
-            deps = ManifestParser.parse_environment()
-        elif target_path:
-            deps = ManifestParser.discover_and_parse(target_path)
-        else:
-            deps = ManifestParser.discover_and_parse(Path("."))
+        # 1. Resolve and instantiate active auditors
+        auditors = get_auditors_by_selection(modules)
+        context: Dict[str, Any] = {"db": self.db}
 
-        report.total_dependencies = len(deps)
-        if not deps:
-            return report
+        # 2. Run each auditor module
+        for auditor in auditors:
+            findings = auditor.audit(
+                target_path=target_path,
+                scan_env=scan_env,
+                enable_reachability=enable_reachability,
+                min_severity=min_severity,
+                context=context,
+            )
 
-        # 2. Tier 1: Query database for CVE matches
-        cve_cache: Dict[str, List[AggregatedCVE]] = {}
-        for dep in deps:
-            pkg_key = dep.normalized_name
-            if pkg_key not in cve_cache:
-                cve_cache[pkg_key] = self.db.find_cves_by_package(dep.name)
+            report.findings.extend(findings)
+            report.auditors_run.append(auditor.name)
 
-            matched_cves = cve_cache[pkg_key]
-            if not matched_cves:
-                report.safe_dependencies.append(dep)
-                continue
+            # Sync legacy fields if DependencyAuditor ran
+            if isinstance(auditor, DependencyAuditor):
+                report.total_dependencies = len(auditor.discovered_dependencies)
+                report.vulnerable_matches = auditor.vulnerable_matches
+                report.safe_dependencies = auditor.safe_dependencies
 
-            dep_has_match = False
-            for cve in matched_cves:
-                # Severity threshold filter
-                if min_severity and cve.severity.upper() != min_severity.upper():
-                    continue
-
-                is_affected, reason = VersionMatcher.is_affected(
-                    installed_version=dep.version,
-                    affected_versions=cve.affected_versions,
-                    fixed_versions=cve.fixed_versions,
-                )
-
-                if is_affected:
-                    dep_has_match = True
-                    match = VulnerabilityMatch(
-                        dependency=dep,
-                        cve=cve,
-                        version_match_reason=reason,
-                        status="INSTALLED_ONLY",
-                    )
-                    report.vulnerable_matches.append(match)
-
-            if not dep_has_match:
-                report.safe_dependencies.append(dep)
-
-        # 3. Tier 2: Source Code AST Reachability Analysis
-        if enable_reachability and target_path and target_path.exists():
-            # Analyze each unique vulnerable package across project source files
-            analyzed_pkgs: Dict[str, ReachabilityReport] = {}
-            for match in report.vulnerable_matches:
-                pkg_name = match.dependency.name
-                if pkg_name not in analyzed_pkgs:
-                    analyzed_pkgs[pkg_name] = ASTReachabilityAnalyzer.analyze(target_path, pkg_name)
-
-                reachability_res = analyzed_pkgs[pkg_name]
-                match.reachability = reachability_res
-
-                if reachability_res.is_reachable:
-                    match.status = "REACHABLE"
-                else:
-                    match.status = "INSTALLED_ONLY"
-
-        # 4. Optional Tier 3: LLM Context Enrichment for Reachable CVEs
+        # 3. Optional Tier 3: LLM Context Enrichment for High-Severity Findings
         if not skip_llm:
+            # Enrich reachable dependency matches
             for match in report.vulnerable_matches:
                 if match.status == "REACHABLE" and match.reachability:
                     finding = match.reachability.findings[0] if match.reachability.findings else None
@@ -215,5 +237,32 @@ class AgentScanner:
                     match.exploitation_hypothesis = audit_res.get("analysis")
                     match.llm_verdict = audit_res.get("verdict")
                     match.llm_remediation = audit_res.get("remediation")
+
+                    # Also update corresponding AuditFinding
+                    for f in report.findings:
+                        if f.cve_id == match.cve.cve_id:
+                            f.llm_verdict = match.llm_verdict
+                            f.llm_analysis = match.exploitation_hypothesis
+                            f.llm_remediation = match.llm_remediation
+
+            # Enrich critical/high code-level findings (cap at 5 to conserve tokens)
+            enriched_count = 0
+            for f in report.findings:
+                if f.auditor_name != "DependencyAuditor" and f.severity.upper() in ("CRITICAL", "HIGH"):
+                    if enriched_count >= 5:
+                        break
+                    audit_res = self.llm_judge.audit_reachability(
+                        cve_id=f.id,
+                        title=f.title,
+                        root_cause=f.details,
+                        package=f.auditor_name,
+                        location=f"{f.file_path}:{f.line_number}",
+                        snippet=f.code_snippet,
+                        sinks=[f.title],
+                    )
+                    f.llm_verdict = audit_res.get("verdict")
+                    f.llm_analysis = audit_res.get("analysis")
+                    f.llm_remediation = audit_res.get("remediation")
+                    enriched_count += 1
 
         return report

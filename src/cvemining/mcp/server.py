@@ -53,26 +53,28 @@ def create_mcp_server() -> MCPServer:
         """
         return get_cve_details_impl(cve_id=cve_id)
 
-    @server.tool(name="scan_project", description="Scan project dependencies and run AST code reachability analysis.")
+    @server.tool(name="scan_project", description="Scan a project across 5 modular auditors (dependencies, custom tools, SSRF, sandbox, memory).")
     def scan_project(
         project_path: Optional[str] = None,
         scan_env: bool = False,
         enable_reachability: bool = True,
         min_severity: Optional[str] = None,
+        modules: Optional[List[str]] = None,
     ) -> Dict[str, Any]:
         """
-        Perform a two-tier scan of project manifests and Python code for Agent vulnerabilities.
-        Args:
-            project_path: Path to the target project directory or manifest file (default: current directory)
-            scan_env: If True, inspect packages installed in the currently running Python environment
-            enable_reachability: If True, inspect project Python source files to check if vulnerable components are actively called
-            min_severity: Optional filter for minimum severity (LOW, MEDIUM, HIGH, CRITICAL)
+        Scan an AI Agent codebase across 5 security dimensions:
+        - dependency: Known CVE database matching and AST reachability
+        - tool: Insecure @tool / BaseTool command injection & dynamic sinks
+        - ssrf: Unrestricted web fetching & private network/metadata access
+        - sandbox: Bare host REPL / code interpreters without containerization
+        - memory: Insecure pickle deserialization & SQL injection in memory
         """
         return scan_project_impl(
             project_path=project_path,
             scan_env=scan_env,
             enable_reachability=enable_reachability,
             min_severity=min_severity,
+            modules=modules,
         )
 
     @server.tool(name="audit_code_snippet", description="Audit a Python code snippet with AST to detect dangerous sinks and Agent anti-patterns.")

@@ -1,0 +1,74 @@
+"""Auditor modules and registry for AgentRadar security scanning."""
+
+from __future__ import annotations
+
+from typing import Dict, List, Optional, Type
+
+from .base import AuditFinding, BaseAuditor
+from .dependency_auditor import DependencyAuditor
+from .insecure_tool_auditor import InsecureToolAuditor
+from .memory_state_auditor import MemoryStateAuditor
+from .sandbox_auditor import SandboxAuditor
+from .ssrf_auditor import SSRFAuditor
+
+AUDITOR_REGISTRY: Dict[str, Type[BaseAuditor]] = {
+    "dependency": DependencyAuditor,
+    "tool": InsecureToolAuditor,
+    "ssrf": SSRFAuditor,
+    "sandbox": SandboxAuditor,
+    "memory": MemoryStateAuditor,
+}
+
+
+def get_all_auditors() -> List[BaseAuditor]:
+    """Instantiate all registered auditors in standard execution order."""
+    return [
+        DependencyAuditor(),
+        InsecureToolAuditor(),
+        SSRFAuditor(),
+        SandboxAuditor(),
+        MemoryStateAuditor(),
+    ]
+
+
+def get_auditors_by_selection(modules: Optional[List[str]] = None) -> List[BaseAuditor]:
+    """
+    Retrieve and instantiate auditors based on code names or shortcuts.
+    Supported codes: 'dependency', 'tool', 'ssrf', 'sandbox', 'memory', or 'all'.
+    """
+    if not modules or "all" in [m.lower() for m in modules]:
+        return get_all_auditors()
+
+    auditors: List[BaseAuditor] = []
+    for mod in modules:
+        mod_clean = mod.strip().lower()
+        if mod_clean in AUDITOR_REGISTRY:
+            auditors.append(AUDITOR_REGISTRY[mod_clean]())
+        else:
+            # Check for partial or friendly name match
+            matched = False
+            for code_key, cls in AUDITOR_REGISTRY.items():
+                if mod_clean in code_key or mod_clean in cls.name.lower():
+                    auditors.append(cls())
+                    matched = True
+                    break
+            if not matched:
+                raise ValueError(
+                    f"Unknown auditor module '{mod}'. Available modules: {list(AUDITOR_REGISTRY.keys()) + ['all']}"
+                )
+
+    return auditors
+
+
+__all__ = [
+    "AuditFinding",
+    "BaseAuditor",
+    "DependencyAuditor",
+    "InsecureToolAuditor",
+    "SSRFAuditor",
+    "SandboxAuditor",
+    "MemoryStateAuditor",
+    "AUDITOR_REGISTRY",
+    "get_all_auditors",
+    "get_auditors_by_selection",
+]

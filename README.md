@@ -170,21 +170,34 @@ agentradar sync
 agentradar sync --full --sources osv,ghsa,nvd
 ```
 
-### 3. Scan Project for Vulnerabilities & Reachability (`scan`)
-The two-tier scanner checks both dependency versions and actual source code AST execution:
+### 3. Modular Security & Reachability Scan (`scan`)
+AgentRadar features a pluggable **Modular Multi-Auditor Architecture** tailored for AI Agent codebases, covering 5 independent vulnerability dimensions:
+- **`dependency`** (`DependencyAuditor`): Scans manifests (`requirements.txt`, `pyproject.toml`, `package.json`) against 1,000+ known CVEs and verifies AST source code reachability.
+- **`tool`** (`InsecureToolAuditor`): Audits custom `@tool` functions and `BaseTool` implementations for command injection (`os.system`, `subprocess.run(shell=True)`, `eval`, `exec`).
+- **`ssrf`** (`SSRFAuditor`): Audits network retrieval and document fetching tools for unvalidated internal URL access, private RFC 1918 subnets, and cloud metadata endpoints (`169.254.169.254`).
+- **`sandbox`** (`SandboxAuditor`): Detects code execution runners (`PythonREPL`, `ShellTool`) running directly on the bare host OS without containerization (Docker, gVisor, E2B).
+- **`memory`** (`MemoryStateAuditor`): Audits Agent session memory and persistent state loading for insecure deserialization (`pickle.loads`, unsafe YAML) and dynamic SQL concatenation.
+
 ```bash
-# Scan a project directory (scans requirements.txt / pyproject.toml and *.py source files)
+# Full-spectrum scan across all 5 auditor modules
 agentradar scan ./my_agent_project/
+
+# Run targeted auditor modules (e.g. only custom tools and SSRF)
+agentradar scan ./my_agent_project/ -m tool,ssrf
 
 # Scan the currently active Python virtual environment
 agentradar scan --env
 
+# Force offline AST-only mode (skip LLM API calls)
+agentradar scan ./my_agent_project/ --skip-llm
+
 # Export Audit Prompt Pack for downstream AI security auditing agents
 agentradar scan ./my_agent_project/ --export-audit-pack audit_pack.md
 
-# Output JSON for CI/CD integration
+# Output JSON for CI/CD DevSecOps pipelines
 agentradar scan ./my_agent_project/ --format json
 ```
+
 
 ### 4. Run the Model Context Protocol (MCP) Server (`mcp`)
 Expose AgentRadar as an MCP Server to AI IDEs and autonomous agents:

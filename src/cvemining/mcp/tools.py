@@ -103,11 +103,12 @@ def scan_project_impl(
     enable_reachability: bool = True,
     skip_llm: Optional[bool] = None,
     min_severity: Optional[str] = None,
+    modules: Optional[List[str]] = None,
     db: Optional[DatabaseManager] = None,
 ) -> Dict[str, Any]:
     """
-    Scan a project directory or active Python environment for vulnerable LLM Agent dependencies.
-    Performs Tier 1 version matching, Tier 2 AST reachability code analysis, and optional Tier 3 LLM code audit.
+    Scan a project directory or active Python environment across modular security auditors.
+    Audits dependencies, custom tools, SSRF, bare sandboxes, and memory persistence.
     """
     scanner = AgentScanner(db=db)
     target = Path(project_path).resolve() if project_path else None
@@ -117,8 +118,10 @@ def scan_project_impl(
         enable_reachability=enable_reachability,
         skip_llm=skip_llm,
         min_severity=min_severity,
+        modules=modules,
     )
     return report.to_dict()
+
 
 
 def audit_code_snippet_impl(

@@ -237,6 +237,7 @@ def export_command(fmt: str, output: Optional[str]):
 @cli.command("scan")
 @click.argument("target", required=False, default=None)
 @click.option("--env", is_flag=True, default=False, help="Scan packages installed in currently active Python environment.")
+@click.option("--modules", "-m", default=None, help="Comma-separated auditor modules to run: dependency,tool,ssrf,sandbox,memory, or all.")
 @click.option("--reachability/--no-reachability", default=True, help="Enable/disable Tier 2 AST source code reachability analysis.")
 @click.option("--skip-llm", is_flag=True, default=False, help="Skip calling external LLM API (force offline AST-only mode).")
 @click.option("--export-audit-pack", "-e", default=None, help="Export comprehensive Audit Prompt Pack markdown file for AI security agents.")
@@ -245,17 +246,21 @@ def export_command(fmt: str, output: Optional[str]):
 def scan_command(
     target: Optional[str],
     env: bool,
+    modules: Optional[str],
     reachability: bool,
     skip_llm: bool,
     export_audit_pack: Optional[str],
     output_format: str,
     min_severity: Optional[str],
 ):
-    """Scan project dependencies and code for LLM Agent vulnerabilities & reachability."""
+    """Scan project dependencies and code for LLM Agent vulnerabilities across 5 modular auditors."""
     from .scanner import AgentScanner
 
     target_path = Path(target).resolve() if target else (None if env else Path(".").resolve())
     scanner = AgentScanner()
+
+    # Parse modules list
+    mod_list = [m.strip() for m in modules.split(",") if m.strip()] if modules else None
 
     # Automatically use LLM configured in .env by default
     has_env_llm = bool(settings.openai_api_key)
@@ -266,11 +271,15 @@ def scan_command(
             mode_tag = f"[bold magenta]Tier 1+2+3 (LLM Code Audit: {settings.llm_model})[/bold magenta]"
         else:
             mode_tag = "[dim]Tier 1+2 (Fast Offline AST)[/dim]"
-        console.print(f"[bold cyan][SCAN][/bold cyan] Starting AgentRadar Security & Reachability Scan ({mode_tag})")
+        console.print(f"[bold cyan][SCAN][/bold cyan] Starting AgentRadar Modular Security & Reachability Scan ({mode_tag})")
         if env:
             console.print("Target: [bold yellow]<Active Python Environment>[/bold yellow]")
         else:
             console.print(f"Target: [bold yellow]{target_path}[/bold yellow]")
+        if mod_list:
+            console.print(f"Active Modules: [bold green]{', '.join(mod_list)}[/bold green]")
+        else:
+            console.print("Active Modules: [bold green]all (dependency, tool, ssrf, sandbox, memory)[/bold green]")
 
     report = scanner.scan(
         target_path=target_path,
@@ -278,77 +287,81 @@ def scan_command(
         enable_reachability=reachability,
         skip_llm=should_skip_llm,
         min_severity=min_severity,
+        modules=mod_list,
     )
 
     if output_format == "json":
         click.echo(json.dumps(report.to_dict(), indent=2, ensure_ascii=False))
         return
 
-    # Render Terminal Table
-    console.print(f"\n[bold]Scan Overview:[/bold] Discovered [cyan]{report.total_dependencies}[/cyan] dependencies.")
+    # Render Terminal Summary
+    if report.total_dependencies > 0:
+        console.print(f"\n[bold]Dependencies Overview:[/bold] Discovered [cyan]{report.total_dependencies}[/cyan] dependencies.")
 
-    if not report.vulnerable_matches:
-        console.print("[bold green][+] Clean! No known Agent CVEs detected in this target.[/bold green]")
+    if not report.findings:
+        console.print("[bold green][+] Clean! No security vulnerabilities detected by active auditors.[/bold green]")
         return
 
     # Summary bar
     console.print(
-        f"Vulnerabilities Found: "
-        f"[bold red][!] {report.reachable_count} Reachable in Code[/bold red] | "
-        f"[bold yellow][*] {report.dormant_count} Installed Only[/bold yellow]\n"
+        f"\n[bold]Total Findings: {report.total_findings_count}[/bold] | "
+        f"[bold red][!] {report.critical_count} CRITICAL[/bold red] | "
+        f"[bold yellow][*] {report.high_count} HIGH[/bold yellow] | "
+        f"[cyan]{report.medium_count} MEDIUM[/cyan] | "
+        f"[dim]{report.low_count} LOW[/dim]"
     )
+    if report.vulnerable_matches:
+        console.print(
+            f"Known CVEs Breakdown: [bold red]{report.reachable_count} Reachable[/bold red] | "
+            f"[bold yellow]{report.dormant_count} Installed Only[/bold yellow]"
+        )
 
-    table = Table(title=f"Security & Reachability Findings ({len(report.vulnerable_matches)} matches)")
-    table.add_column("Status", justify="center")
-    table.add_column("Package / Installed", style="bold")
-    table.add_column("CVE ID / Severity", style="cyan")
-    table.add_column("Category", style="yellow")
-    table.add_column("Code Location & Sinks", style="white", max_width=40)
-    table.add_column("Fixed Version", style="green")
+    # Master Findings Table
+    table = Table(title=f"\nAgentRadar Security Findings ({report.total_findings_count} total issues)")
+    table.add_column("Severity", justify="center", style="bold")
+    table.add_column("Auditor / Category", style="cyan")
+    table.add_column("Finding / Title", style="white", max_width=40)
+    table.add_column("Location", style="yellow")
+    table.add_column("Remediation / Details", style="green", max_width=45)
 
-    for m in report.vulnerable_matches:
-        if m.status == "REACHABLE":
-            status_badge = "[bold red]REACHABLE[/bold red]"
+    for f in report.findings:
+        sev = f.severity.upper()
+        if sev == "CRITICAL":
+            sev_badge = "[bold red]CRITICAL[/bold red]"
+        elif sev == "HIGH":
+            sev_badge = "[bold yellow]HIGH[/bold yellow]"
+        elif sev == "MEDIUM":
+            sev_badge = "[cyan]MEDIUM[/cyan]"
         else:
-            status_badge = "[bold yellow]INSTALLED[/bold yellow]"
+            sev_badge = "[dim]LOW[/dim]"
 
-        pkg_str = f"{m.dependency.name}\n[dim]({m.dependency.version or m.dependency.raw_spec})[/dim]"
-        cve_str = f"[bold]{m.cve.cve_id}[/bold]\n[{'red' if m.cve.severity == 'CRITICAL' else 'yellow'}]{m.cve.severity}[/] (CVSS {m.cve.cvss_score or 'N/A'})"
-        cat = m.cve.classification.vulnerability_category if m.cve.classification else "Unknown"
+        aud_str = f"[bold]{f.auditor_name}[/bold]\n[dim]({f.category})[/dim]"
+        title_str = f"[bold]{f.title}[/bold]\n[dim]ID: {f.id}[/dim]"
 
-        # Format locations
-        loc_lines = []
-        if m.reachability and m.reachability.findings:
-            for f in m.reachability.findings[:2]:
-                file_rel = Path(f.file_path).name
-                loc_lines.append(f"{file_rel}:{f.line_number} ({f.symbol})")
-            if m.reachability.dangerous_sinks_found:
-                sink_names = {s.symbol for s in m.reachability.dangerous_sinks_found}
-                loc_lines.append(f"[bold red]Sink: {', '.join(sink_names)}[/bold red]")
-        else:
-            loc_lines.append("[dim]Not called in scanned code[/dim]")
+        loc_file = Path(f.file_path).name if f.file_path != "manifest" else "manifest"
+        loc_str = f"{loc_file}:{f.line_number}" if f.line_number > 0 else loc_file
 
-        loc_str = "\n".join(loc_lines)
-        fixed_str = m.cve.fixed_versions or "None / Unpatched"
+        rem_str = f.remediation[:80] + "..." if len(f.remediation) > 80 else f.remediation
 
-        table.add_row(status_badge, pkg_str, cve_str, cat, loc_str, fixed_str)
+        table.add_row(sev_badge, aud_str, title_str, loc_str, rem_str)
 
     console.print(table)
 
-    # If LLM audit was enabled and reachable findings exist, print AI Auditor Verdicts
-    if not should_skip_llm and report.reachable_count > 0:
-        console.print("\n[bold magenta][AI-AUDIT] AI Security Auditor Verdicts & Exploitability Analysis:[/bold magenta]")
-        for m in report.vulnerable_matches:
-            if m.status == "REACHABLE" and m.exploitation_hypothesis:
-                verdict_str = m.llm_verdict or "ANALYZED"
-                verdict_color = "red" if verdict_str == "VULNERABLE" else "green"
-                panel_text = (
-                    f"[bold]Target Package:[/bold] {m.dependency.name} ({m.dependency.version or m.dependency.raw_spec})\n"
-                    f"[bold]Verdict:[/bold] [{verdict_color}]{verdict_str}[/{verdict_color}]\n"
-                    f"[bold]Exploitability Analysis:[/bold] {m.exploitation_hypothesis}\n"
-                    f"[bold]Hardening Advice:[/bold] {m.llm_remediation or 'N/A'}"
-                )
-                console.print(Panel(panel_text, title=f"[bold]{m.cve.cve_id} - AI Code Audit[/bold]", expand=False))
+    # If LLM audit was enabled and enriched findings exist, print AI Auditor Verdicts
+    analyzed_findings = [f for f in report.findings if f.llm_analysis]
+    if not should_skip_llm and analyzed_findings:
+        console.print("\n[bold magenta][AI-AUDIT] AI Security Auditor Deep Analysis & Exploit Hypotheses:[/bold magenta]")
+        for f in analyzed_findings[:5]:
+            verdict_str = f.llm_verdict or "ANALYZED"
+            verdict_color = "red" if verdict_str == "VULNERABLE" else "green"
+            panel_text = (
+                f"[bold]Finding:[/bold] {f.title} ({f.id})\n"
+                f"[bold]Auditor Module:[/bold] {f.auditor_name} | [bold]Location:[/bold] {f.file_path}:{f.line_number}\n"
+                f"[bold]Verdict:[/bold] [{verdict_color}]{verdict_str}[/{verdict_color}]\n"
+                f"[bold]Exploitability Analysis:[/bold] {f.llm_analysis}\n"
+                f"[bold]Remediation Code/Advice:[/bold] {f.llm_remediation or f.remediation}"
+            )
+            console.print(Panel(panel_text, title=f"[bold]{f.id} - AI Deep Audit[/bold]", expand=False))
 
     # Export prompt pack if requested
     if export_audit_pack:

@@ -141,3 +141,33 @@ class AuditPromptPacker:
                 "dangerous_sinks": [asdict(s) for s in reachability.dangerous_sinks_found],
             },
         }
+
+    @classmethod
+    def generate_finding_prompt_markdown(cls, target_name: str, finding: Any) -> str:
+        """Generate a prompt pack for a modular code audit finding."""
+        content = f"""# [Agent Security Audit] {finding.title}
+**Auditor**: `{finding.auditor_name}` | **Target**: `{target_name}` | **Severity**: `{finding.severity}`
+**Category**: `{finding.category}` | **Location**: `{finding.file_path}:{finding.line_number}`
+
+---
+
+## 1. Vulnerability Details
+{finding.details}
+
+## 2. Code Snippet
+```python
+{finding.code_snippet}
+```
+
+## 3. Recommended Remediation
+{finding.remediation}
+
+---
+
+## 4. Downstream AI Security Mission
+1. Verify if untrusted LLM input or user parameter flows into this code location without validation.
+2. Confirm if the issue can be exploited to achieve code execution, SSRF, or state tampering.
+3. Propose a hardened fix or wrapper.
+"""
+        return content
+
