@@ -251,6 +251,25 @@ class ASTReachabilityAnalyzer:
             except Exception:
                 continue
 
+        # Check TypeScript / JavaScript files
+        try:
+            from .ts_analyzer import TSCodeAnalyzer
+            ts_matches = TSCodeAnalyzer.check_package_reachability(target_dir, package_name)
+            for tm in ts_matches:
+                report.findings.append(
+                    ReachabilityFinding(
+                        file_path=tm.file_path,
+                        line_number=tm.line_number,
+                        symbol=tm.symbol,
+                        usage_type="import",
+                        code_snippet=tm.code_snippet,
+                        details=tm.details,
+                    )
+                )
+                report.imported_modules.add(tm.symbol)
+        except Exception:
+            pass
+
         # Evaluate reachability score
         # Call > Import alone. Presence of dangerous sink elevates risk score.
         has_calls = any(f.usage_type == "call" for f in report.findings)
@@ -268,3 +287,4 @@ class ASTReachabilityAnalyzer:
             report.confidence_score = 0.0
 
         return report
+

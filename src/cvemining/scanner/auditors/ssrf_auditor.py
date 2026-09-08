@@ -250,4 +250,15 @@ class SSRFAuditor(BaseAuditor):
             except Exception:
                 continue
 
+        # 2. Audit TypeScript and JavaScript files
+        try:
+            from ..ts_analyzer import TSCodeAnalyzer
+            ts_findings = TSCodeAnalyzer.audit_ssrf(target_path)
+            for finding in ts_findings:
+                if severity_rank.get(finding.severity.upper(), 1) >= min_rank:
+                    all_findings.append(finding)
+        except Exception:
+            pass
+
         return all_findings
+

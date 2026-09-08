@@ -171,12 +171,13 @@ agentradar sync --full --sources osv,ghsa,nvd
 ```
 
 ### 3. Modular Security & Reachability Scan (`scan`)
-AgentRadar features a pluggable **Modular Multi-Auditor Architecture** tailored for AI Agent codebases, covering 5 independent vulnerability dimensions:
-- **`dependency`** (`DependencyAuditor`): Scans manifests (`requirements.txt`, `pyproject.toml`, `package.json`) against 1,000+ known CVEs and verifies AST source code reachability.
-- **`tool`** (`InsecureToolAuditor`): Audits custom `@tool` functions and `BaseTool` implementations for command injection (`os.system`, `subprocess.run(shell=True)`, `eval`, `exec`).
-- **`ssrf`** (`SSRFAuditor`): Audits network retrieval and document fetching tools for unvalidated internal URL access, private RFC 1918 subnets, and cloud metadata endpoints (`169.254.169.254`).
-- **`sandbox`** (`SandboxAuditor`): Detects code execution runners (`PythonREPL`, `ShellTool`) running directly on the bare host OS without containerization (Docker, gVisor, E2B).
-- **`memory`** (`MemoryStateAuditor`): Audits Agent session memory and persistent state loading for insecure deserialization (`pickle.loads`, unsafe YAML) and dynamic SQL concatenation.
+AgentRadar features a pluggable **Modular Multi-Auditor Architecture** supporting both **Python (`.py`)** and **TypeScript / JavaScript (`.ts`, `.tsx`, `.js`, `.jsx`, `.mjs`)** Agent codebases, covering 5 independent vulnerability dimensions:
+- **`dependency`** (`DependencyAuditor`): Scans manifests (`requirements.txt`, `pyproject.toml`, `package.json`) against 1,000+ known CVEs and verifies AST source code reachability across Python & TypeScript imports.
+- **`tool`** (`InsecureToolAuditor`): Audits custom Python `@tool` and TypeScript `tool(...)` / `DynamicTool` implementations for command injection (`os.system`, `subprocess.run(shell=True)`, `child_process.exec`, `execSync`, `eval`).
+- **`ssrf`** (`SSRFAuditor`): Audits network retrieval tools (`requests`, `httpx`, `fetch()`, `axios`, `got`) for unvalidated internal URL access, RFC 1918 subnets, and cloud metadata endpoints (`169.254.169.254`).
+- **`sandbox`** (`SandboxAuditor`): Detects code execution runners (`PythonREPL`, `ShellTool`, Node.js `vm`, `vm2`) running directly on the bare host OS without containerization (Docker, gVisor, E2B).
+- **`memory`** (`MemoryStateAuditor`): Audits Agent session memory for insecure deserialization (`pickle.loads`, `node-serialize.unserialize()`) and dynamic SQL concatenation / template literal injection.
+
 
 ```bash
 # Full-spectrum scan across all 5 auditor modules

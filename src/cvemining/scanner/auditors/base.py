@@ -56,34 +56,55 @@ class BaseAuditor(ABC):
         pass
 
     @staticmethod
-    def find_python_files(target_path: Optional[Path]) -> List[Path]:
-        """Discover Python files within target directory, filtering out venvs and cache dirs."""
+    def find_source_files(
+        target_path: Optional[Path],
+        extensions: Optional[List[str]] = None,
+    ) -> List[Path]:
+        """Discover source files with given extensions, filtering out venvs, node_modules, and cache dirs."""
         if not target_path or not target_path.exists():
             return []
 
-        if target_path.is_file():
-            return [target_path] if target_path.name.endswith(".py") else []
+        ext_set = {e.lower() for e in (extensions or [".py", ".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs"])}
 
-        py_files: List[Path] = []
-        for p in target_path.rglob("*.py"):
-            path_str = p.as_posix().lower()
-            if any(
-                x in path_str
-                for x in [
-                    "/.venv/",
-                    "/venv/",
-                    "/env/",
-                    "/.git/",
-                    "/__pycache__/",
-                    "/node_modules/",
-                    "/build/",
-                    "/dist/",
-                    "/.tox/",
-                ]
-            ):
+        if target_path.is_file():
+            return [target_path] if target_path.suffix.lower() in ext_set else []
+
+        ignored_patterns = [
+            "/.venv/",
+            "/venv/",
+            "/env/",
+            "/.git/",
+            "/__pycache__/",
+            "/node_modules/",
+            "/build/",
+            "/dist/",
+            "/.tox/",
+            "/.next/",
+            "/coverage/",
+        ]
+
+        found_files: List[Path] = []
+        for p in target_path.rglob("*"):
+            if not p.is_file():
                 continue
-            py_files.append(p)
-        return py_files
+            if p.suffix.lower() not in ext_set:
+                continue
+            path_str = p.as_posix().lower()
+            if any(x in path_str for x in ignored_patterns):
+                continue
+            found_files.append(p)
+        return found_files
+
+    @classmethod
+    def find_python_files(cls, target_path: Optional[Path]) -> List[Path]:
+        """Discover Python files within target directory."""
+        return cls.find_source_files(target_path, [".py"])
+
+    @classmethod
+    def find_ts_files(cls, target_path: Optional[Path]) -> List[Path]:
+        """Discover TypeScript and JavaScript files within target directory."""
+        return cls.find_source_files(target_path, [".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs"])
+
 
     @staticmethod
     def get_code_snippet(source_lines: List[str], line_no: int, context_lines: int = 2) -> str:

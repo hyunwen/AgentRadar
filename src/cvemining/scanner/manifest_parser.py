@@ -217,17 +217,44 @@ class ManifestParser:
             else:
                 return cls.parse_requirements_txt(content, str(target_path))
 
-        # Target is a directory: search recursively for manifest files
+        # Target is a directory: search for manifest files
         all_deps: List[Dependency] = []
         seen_packages = set()
 
-        manifest_files = list(target_path.glob("requirements*.txt"))
+        manifest_files: List[Path] = []
+        # 1. Check root directory first
+        manifest_files.extend(target_path.glob("requirements*.txt"))
         manifest_files.extend(target_path.glob("pyproject.toml"))
         manifest_files.extend(target_path.glob("package.json"))
+
+        # 2. Discover subproject manifests (e.g. backend/, server/, agent/)
+        ignored_dirs = [
+            "/.venv/",
+            "/venv/",
+            "/env/",
+            "/.git/",
+            "/node_modules/",
+            "/build/",
+            "/dist/",
+            "/__pycache__/",
+        ]
+        for p in target_path.rglob("*"):
+            if not p.is_file():
+                continue
+            path_str = p.as_posix().lower()
+            if any(x in path_str for x in ignored_dirs):
+                continue
+            name_lower = p.name.lower()
+            if p not in manifest_files and (
+                ("requirements" in name_lower and name_lower.endswith(".txt"))
+                or name_lower in ("pyproject.toml", "package.json")
+            ):
+                manifest_files.append(p)
 
         for mf in manifest_files:
             try:
                 content = mf.read_text(encoding="utf-8", errors="ignore")
+
                 file_lower = mf.name.lower()
                 if "requirements" in file_lower or file_lower.endswith(".txt"):
                     parsed = cls.parse_requirements_txt(content, str(mf))
