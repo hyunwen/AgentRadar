@@ -108,3 +108,37 @@ class TestCLIScanCommand:
             assert "FINDING-2" in res_lim.output
             # FINDING-3 should not be in AI deep audit panels
             assert "FINDING-3 - AI Deep Audit" not in res_lim.output
+
+    def test_scan_export_with_include_false_positives(self, tmp_path: Path):
+        """Test that CLI --include-false-positives correctly controls whether FP findings are written."""
+        runner = CliRunner()
+        pack_file = tmp_path / "cli_pack.md"
+
+        fp_finding = AuditFinding(
+            id="FINDING-FP-01",
+            auditor_name="SSRFAuditor",
+            title="Localhost call",
+            severity="HIGH",
+            category="SSRF",
+            file_path="client.py",
+            line_number=5,
+            code_snippet="requests.get('http://127.0.0.1:8080/health')",
+            details="Internal health check",
+            remediation="None needed",
+            llm_verdict="FALSE_POSITIVE",
+        )
+
+        mock_report = ScanReport(target_path=str(tmp_path))
+        mock_report.findings.append(fp_finding)
+
+        with patch("cvemining.scanner.AgentScanner.scan", return_value=mock_report):
+            # 1. Without flag: should filter FP out
+            res_default = runner.invoke(cli, ["scan", str(tmp_path), "-e", str(pack_file), "--skip-llm"])
+            assert res_default.exit_code == 0
+            assert "FINDING-FP-01" not in pack_file.read_text(encoding="utf-8")
+
+            # 2. With flag: should include FP
+            res_with_fp = runner.invoke(cli, ["scan", str(tmp_path), "-e", str(pack_file), "--skip-llm", "--include-false-positives"])
+            assert res_with_fp.exit_code == 0
+            assert "FINDING-FP-01" in pack_file.read_text(encoding="utf-8")
+

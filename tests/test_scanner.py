@@ -230,3 +230,59 @@ def calc():
         descs = [e[0] for e in events]
         assert any("Auditing" in d for d in descs)
         assert any("Compiling" in d for d in descs)
+
+    def test_audit_pack_false_positive_filtering(self, tmp_path: Path):
+        """Test Scheme B: Audit pack filters FALSE_POSITIVE findings by default, unless --include-false-positives is enabled."""
+        from cvemining.scanner.auditors.base import AuditFinding
+        from cvemining.scanner.scanner import ScanReport
+
+        real_finding = AuditFinding(
+            id="FINDING-REAL",
+            auditor_name="InsecureToolAuditor",
+            title="Command Injection via subprocess",
+            severity="CRITICAL",
+            category="Insecure Tool Calling",
+            file_path="tools.py",
+            line_number=10,
+            code_snippet="subprocess.run(cmd, shell=True)",
+            details="Untrusted command executed",
+            remediation="Use shlex.split and shell=False",
+            llm_verdict="VULNERABLE",
+            llm_analysis="Input flows directly to shell without check.",
+        )
+
+        fp_finding = AuditFinding(
+            id="FINDING-FP",
+            auditor_name="SSRFAuditor",
+            title="HTTP request in tool",
+            severity="HIGH",
+            category="SSRF",
+            file_path="fetch.py",
+            line_number=15,
+            code_snippet="requests.get('https://api.github.com')",
+            details="Target is hardcoded public API",
+            remediation="Ensure target cannot be controlled",
+            llm_verdict="FALSE_POSITIVE",
+            llm_analysis="Static public URL, no SSRF possible.",
+        )
+
+        report = ScanReport(target_path=str(tmp_path))
+        report.findings.extend([real_finding, fp_finding])
+
+        # 1. Default: include_false_positives=False -> FP finding should be omitted
+        pack_default = tmp_path / "default_pack.md"
+        report.export_audit_packs(pack_default, include_false_positives=False)
+        content_default = pack_default.read_text(encoding="utf-8")
+
+        assert "FINDING-REAL" in content_default
+        assert "FINDING-FP" not in content_default
+        assert "**AI Audit Verdict**: `🔴 VULNERABLE`" in content_default
+
+        # 2. include_false_positives=True -> FP finding should be included with badge
+        pack_full = tmp_path / "full_pack.md"
+        report.export_audit_packs(pack_full, include_false_positives=True)
+        content_full = pack_full.read_text(encoding="utf-8")
+
+        assert "FINDING-REAL" in content_full
+        assert "FINDING-FP" in content_full
+        assert "**AI Audit Verdict**: `🟢 FALSE_POSITIVE" in content_full

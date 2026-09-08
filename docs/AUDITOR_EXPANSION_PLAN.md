@@ -166,3 +166,41 @@
   ```
 - 更新 `scanner.py` 中的 `auditor_labels` 映射。
 - 更新 `cli.py` 的 `--modules` 命令行选项帮助与描述，全面支持十大多维审计器按需组合。
+
+---
+
+## 6. Audit Prompt Pack 误报过滤与信噪比优化设计 (False Positive Handling)
+
+### 6.1 现状机制与问题痛点
+- **现状实现**：在 [`ScanReport.export_audit_packs()`](file:///d:/llm/repo/cvemining/src/cvemining/scanner/scanner.py) 中，依赖项仅判断 `reachability.is_reachable`，代码审计项仅判断 `severity in ("CRITICAL", "HIGH")`。
+- **问题分析**：
+  - 即使 Tier 3 AI 审计已高置信度判定某漏洞为 `FALSE_POSITIVE`（误报）或 `HARDENED`（已加固），当前仍会被打包导出到 `audit_pack.md`。
+  - Audit Prompt Pack 的核心目的是作为任务 Prompt 喂给下游的**自主安全 Agent（如 Auto-Pentest / Code Fix Agent）**或安全团队进行深度漏洞利用尝试与代码修复。包含已裁定的误报会导致下游 Agent 进行无谓的重复分析，浪费大量 LLM Token 与审计时间。
+
+### 6.2 目标实施方案
+
+#### 方案规则设计：
+1. **默认高信噪比导出 (Smart Filtering)**：
+   - 默认仅打包 `llm_verdict` 为 `VULNERABLE` 或尚未进行 AI 审计（`llm_verdict is None`，如开启 `--skip-llm`）的真实漏洞与可达依赖。
+   - 自动剔除已被 AI 判定为 `FALSE_POSITIVE` 或 `HARDENED` 的项。
+   ```python
+   # 导出逻辑优化：
+   for m in self.vulnerable_matches:
+       if m.reachability and m.reachability.is_reachable:
+           if not include_false_positives and m.llm_verdict in ("FALSE_POSITIVE", "HARDENED"):
+               continue
+           packs.append(...)
+
+   for f in self.findings:
+       if f.auditor_name != "DependencyAuditor" and f.severity.upper() in ("CRITICAL", "HIGH"):
+           if not include_false_positives and f.llm_verdict in ("FALSE_POSITIVE", "HARDENED"):
+               continue
+           packs.append(...)
+   ```
+
+2. **支持人工复核开关 (`--include-false-positives`)**：
+   - CLI 增加 `--include-false-positives` 选项。
+   - 当安全分析师需要专门复核 AI 的裁决时，可带上此参数强制导出全量项。
+
+3. **Markdown 抬头注入 AI 裁决与 RAG 前例**：
+   - 在生成的 Markdown Prompt 中显式呈现 `AI Verdict: 🔴 VULNERABLE` 或 `AI Verdict: 🟢 FALSE_POSITIVE` 及其推理假设 `llm_analysis`，当下游 Agent 接手时可直接基于已有结论做更高级的判定。

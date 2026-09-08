@@ -128,25 +128,33 @@ class ScanReport:
             "safe_packages": [d.name for d in self.safe_dependencies],
         }
 
-    def export_audit_packs(self, output_path: Path) -> None:
-        """Export all reachable vulnerability findings and high-severity issues into an Audit Prompt Pack."""
+    def export_audit_packs(self, output_path: Path, include_false_positives: bool = False) -> None:
+        """
+        Export reachable vulnerability findings and high-severity issues into an Audit Prompt Pack.
+        By default (include_false_positives=False), filters out findings deemed FALSE_POSITIVE or HARDENED by AI.
+        """
         packs: List[str] = []
 
         # 1. Dependency matches with reachability
         for m in self.vulnerable_matches:
             if m.reachability and m.reachability.is_reachable:
+                if not include_false_positives and m.llm_verdict in ("FALSE_POSITIVE", "HARDENED"):
+                    continue
                 md = AuditPromptPacker.generate_prompt_markdown(
                     target_name=self.target_path,
                     dependency=m.dependency,
                     cve=m.cve,
                     reachability=m.reachability,
                     hypothesis=m.exploitation_hypothesis,
+                    verdict=m.llm_verdict,
                 )
                 packs.append(md)
 
         # 2. High and critical code-level findings from other auditors
         for f in self.findings:
             if f.auditor_name != "DependencyAuditor" and f.severity.upper() in ("CRITICAL", "HIGH"):
+                if not include_false_positives and f.llm_verdict in ("FALSE_POSITIVE", "HARDENED"):
+                    continue
                 md = AuditPromptPacker.generate_finding_prompt_markdown(
                     target_name=self.target_path,
                     finding=f,

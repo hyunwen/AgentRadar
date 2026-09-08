@@ -252,6 +252,7 @@ def export_command(fmt: str, output: Optional[str]):
 @click.option("--format", "-f", "output_format", type=click.Choice(["table", "json"]), default="table", help="Output format.")
 @click.option("--min-severity", type=click.Choice(["LOW", "MEDIUM", "HIGH", "CRITICAL"], case_sensitive=False), default=None, help="Minimum vulnerability severity.")
 @click.option("--ai-limit", type=int, default=None, help="Maximum number of findings to deeply audit with AI/RAG (default: all).")
+@click.option("--include-false-positives", is_flag=True, default=False, help="Include findings flagged as FALSE_POSITIVE or HARDENED by AI in exported audit pack.")
 def scan_command(
     target: Optional[str],
     env: bool,
@@ -262,6 +263,7 @@ def scan_command(
     output_format: str,
     min_severity: Optional[str],
     ai_limit: Optional[int],
+    include_false_positives: bool,
 ):
     """Scan project dependencies and code for LLM Agent vulnerabilities across 6 modular auditors."""
     from .scanner import AgentScanner
@@ -420,7 +422,7 @@ def scan_command(
     # Export prompt pack if requested
     if export_audit_pack:
         pack_path = Path(export_audit_pack).resolve()
-        report.export_audit_packs(pack_path)
+        report.export_audit_packs(pack_path, include_false_positives=include_false_positives)
         console.print(f"\n[bold green][+] Exported Audit Prompt Pack to:[/bold green] [bold cyan]{pack_path}[/bold cyan]")
         console.print("[dim]Tip: You can directly provide this file to an AI security auditor to analyze vulnerability exploitability and generate defense patches.[/dim]")
 
