@@ -243,6 +243,7 @@ def export_command(fmt: str, output: Optional[str]):
 @click.option("--export-audit-pack", "-e", default=None, help="Export comprehensive Audit Prompt Pack markdown file for AI security agents.")
 @click.option("--format", "-f", "output_format", type=click.Choice(["table", "json"]), default="table", help="Output format.")
 @click.option("--min-severity", type=click.Choice(["LOW", "MEDIUM", "HIGH", "CRITICAL"], case_sensitive=False), default=None, help="Minimum vulnerability severity.")
+@click.option("--ai-limit", type=int, default=None, help="Maximum number of findings to deeply audit with AI/RAG (default: all).")
 def scan_command(
     target: Optional[str],
     env: bool,
@@ -252,6 +253,7 @@ def scan_command(
     export_audit_pack: Optional[str],
     output_format: str,
     min_severity: Optional[str],
+    ai_limit: Optional[int],
 ):
     """Scan project dependencies and code for LLM Agent vulnerabilities across 5 modular auditors."""
     from .scanner import AgentScanner
@@ -290,6 +292,7 @@ def scan_command(
         skip_llm=should_skip_llm,
         min_severity=min_severity,
         modules=mod_list,
+        ai_limit=ai_limit,
     )
 
     if output_format == "json":
@@ -349,11 +352,11 @@ def scan_command(
 
     console.print(table)
 
-    # If LLM audit was enabled and enriched findings exist, print AI Auditor Verdicts
     analyzed_findings = [f for f in report.findings if f.llm_analysis]
     if not should_skip_llm and analyzed_findings:
-        console.print("\n[bold magenta][AI-AUDIT] AI Security Auditor Deep Analysis & Exploit Hypotheses:[/bold magenta]")
-        for f in analyzed_findings[:5]:
+        display_findings = analyzed_findings if ai_limit is None else analyzed_findings[:ai_limit]
+        console.print(f"\n[bold magenta][AI-AUDIT] AI Security Auditor Deep Analysis & Exploit Hypotheses ({len(display_findings)} issues analyzed):[/bold magenta]")
+        for f in display_findings:
             verdict_str = f.llm_verdict or "ANALYZED"
             v_upper = verdict_str.upper()
             if any(k in v_upper for k in ("VULN", "EXPLOIT", "CRITICAL")):

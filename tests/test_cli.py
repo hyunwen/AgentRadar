@@ -72,3 +72,39 @@ class TestCLIScanCommand:
             assert result.exit_code == 0
             assert "Exported Audit Prompt Pack" in result.output
             assert pack_file.exists()
+
+    def test_scan_with_ai_limit(self, tmp_path: Path):
+        """Test that --ai-limit correctly restricts the number of displayed AI audit panels."""
+        runner = CliRunner()
+        mock_report = ScanReport(target_path=str(tmp_path))
+        for i in range(8):
+            mock_report.findings.append(
+                AuditFinding(
+                    id=f"FINDING-{i}",
+                    auditor_name="SSRFAuditor",
+                    title=f"SSRF {i}",
+                    severity="HIGH",
+                    category="SSRF",
+                    file_path=f"fetch_{i}.py",
+                    line_number=10,
+                    code_snippet="requests.get(url)",
+                    details="Unvalidated fetch",
+                    remediation="Validate IP",
+                    llm_analysis=f"Analysis {i}",
+                    llm_verdict="VULNERABLE",
+                )
+            )
+
+        with patch("cvemining.scanner.AgentScanner.scan", return_value=mock_report):
+            # Test default: all 8 should be displayed
+            res_all = runner.invoke(cli, ["scan", str(tmp_path)])
+            assert res_all.exit_code == 0
+            assert "FINDING-7" in res_all.output
+
+            # Test limit=3: only first 3 should be displayed
+            res_lim = runner.invoke(cli, ["scan", str(tmp_path), "--ai-limit", "3"])
+            assert res_lim.exit_code == 0
+            assert "FINDING-0" in res_lim.output
+            assert "FINDING-2" in res_lim.output
+            # FINDING-3 should not be in AI deep audit panels
+            assert "FINDING-3 - AI Deep Audit" not in res_lim.output

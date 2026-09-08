@@ -227,6 +227,7 @@ class AgentScanner:
         skip_llm: Optional[bool] = None,
         min_severity: Optional[str] = None,
         modules: Optional[List[str]] = None,
+        ai_limit: Optional[int] = None,
     ) -> ScanReport:
         if skip_llm is None:
             skip_llm = False
@@ -301,11 +302,11 @@ class AgentScanner:
                             f.llm_remediation = match.llm_remediation
                             f.rag_references = audit_res.get("rag_references", [])
 
-            # Enrich code-level findings across Tool, SSRF, Sandbox, Memory (cap at 5)
+            # Enrich code-level findings across Tool, SSRF, Sandbox, Memory
             enriched_count = 0
             for f in report.findings:
                 if f.auditor_name != "DependencyAuditor" and f.severity.upper() in ("CRITICAL", "HIGH", "MEDIUM"):
-                    if enriched_count >= 5:
+                    if ai_limit is not None and enriched_count >= ai_limit:
                         break
 
                     code_lang = "typescript" if f.file_path.endswith((".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs")) else "python"
