@@ -237,7 +237,8 @@ def export_command(fmt: str, output: Optional[str]):
 @click.argument("target", required=False, default=None)
 @click.option("--env", is_flag=True, default=False, help="Scan packages installed in currently active Python environment.")
 @click.option("--reachability/--no-reachability", default=True, help="Enable/disable Tier 2 AST source code reachability analysis.")
-@click.option("--skip-llm", is_flag=True, default=True, help="Skip calling external LLM API (run purely offline).")
+@click.option("--with-llm", is_flag=True, default=False, help="Enable Tier 3 LLM semantic code audit for reachable vulnerabilities.")
+@click.option("--skip-llm", is_flag=True, default=False, help="Force skip calling external LLM API (run purely offline).")
 @click.option("--export-audit-pack", "-e", default=None, help="Export comprehensive Audit Prompt Pack markdown file for AI security agents.")
 @click.option("--format", "-f", "output_format", type=click.Choice(["table", "json"]), default="table", help="Output format.")
 @click.option("--min-severity", type=click.Choice(["LOW", "MEDIUM", "HIGH", "CRITICAL"], case_sensitive=False), default=None, help="Minimum vulnerability severity.")
@@ -245,6 +246,7 @@ def scan_command(
     target: Optional[str],
     env: bool,
     reachability: bool,
+    with_llm: bool,
     skip_llm: bool,
     export_audit_pack: Optional[str],
     output_format: str,
@@ -255,9 +257,11 @@ def scan_command(
 
     target_path = Path(target).resolve() if target else (None if env else Path(".").resolve())
     scanner = AgentScanner()
+    should_skip_llm = skip_llm or not with_llm
 
     if output_format == "table":
-        console.print(f"[bold cyan][SCAN][/bold cyan] Starting AgentRadar Security & Reachability Scan")
+        mode_tag = "[bold magenta]Tier 1+2+3 (with LLM Code Audit)[/bold magenta]" if not should_skip_llm else "[dim]Tier 1+2 (Fast Offline AST)[/dim]"
+        console.print(f"[bold cyan][SCAN][/bold cyan] Starting AgentRadar Security & Reachability Scan ({mode_tag})")
         if env:
             console.print("Target: [bold yellow]<Active Python Environment>[/bold yellow]")
         else:
@@ -267,7 +271,7 @@ def scan_command(
         target_path=target_path,
         scan_env=env,
         enable_reachability=reachability,
-        skip_llm=skip_llm,
+        skip_llm=should_skip_llm,
         min_severity=min_severity,
     )
 
@@ -325,6 +329,21 @@ def scan_command(
         table.add_row(status_badge, pkg_str, cve_str, cat, loc_str, fixed_str)
 
     console.print(table)
+
+    # If LLM audit was enabled and reachable findings exist, print AI Auditor Verdicts
+    if not should_skip_llm and report.reachable_count > 0:
+        console.print("\n[bold magenta][AI-AUDIT] AI Security Auditor Verdicts & Exploitability Analysis:[/bold magenta]")
+        for m in report.vulnerable_matches:
+            if m.status == "REACHABLE" and m.exploitation_hypothesis:
+                verdict_str = m.llm_verdict or "ANALYZED"
+                verdict_color = "red" if verdict_str == "VULNERABLE" else "green"
+                panel_text = (
+                    f"[bold]Target Package:[/bold] {m.dependency.name} ({m.dependency.version or m.dependency.raw_spec})\n"
+                    f"[bold]Verdict:[/bold] [{verdict_color}]{verdict_str}[/{verdict_color}]\n"
+                    f"[bold]Exploitability Analysis:[/bold] {m.exploitation_hypothesis}\n"
+                    f"[bold]Hardening Advice:[/bold] {m.llm_remediation or 'N/A'}"
+                )
+                console.print(Panel(panel_text, title=f"[bold]{m.cve.cve_id} - AI Code Audit[/bold]", expand=False))
 
     # Export prompt pack if requested
     if export_audit_pack:

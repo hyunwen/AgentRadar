@@ -26,6 +26,8 @@ class VulnerabilityMatch:
     reachability: Optional[ReachabilityReport] = None
     status: str = "INSTALLED_ONLY"  # 'REACHABLE' (🔴), 'INSTALLED_ONLY' (🟡), 'SAFE' (🟢)
     exploitation_hypothesis: Optional[str] = None
+    llm_verdict: Optional[str] = None
+    llm_remediation: Optional[str] = None
 
 
 @dataclass
@@ -69,6 +71,8 @@ class ScanReport:
                     "is_reachable": m.reachability.is_reachable if m.reachability else False,
                     "reachable_files": [f.file_path for f in m.reachability.findings] if m.reachability else [],
                     "hypothesis": m.exploitation_hypothesis,
+                    "llm_verdict": m.llm_verdict,
+                    "llm_remediation": m.llm_remediation,
                 }
                 for m in self.vulnerable_matches
             ],
@@ -183,21 +187,28 @@ class AgentScanner:
         if not skip_llm:
             for match in report.vulnerable_matches:
                 if match.status == "REACHABLE" and match.reachability:
-                    # Formulate a fast context prompt for LLM judge
-                    snippet_sample = (
-                        match.reachability.findings[0].code_snippet
-                        if match.reachability.findings
-                        else ""
-                    )
+                    finding = match.reachability.findings[0] if match.reachability.findings else None
+                    snippet_sample = finding.code_snippet if finding else ""
+                    location = f"{finding.file_path}:{finding.line_number}" if finding else "Unknown"
                     root_cause = (
                         match.cve.classification.root_cause_summary
                         if match.cve.classification
                         else match.cve.title
                     )
-                    match.exploitation_hypothesis = (
-                        f"Potentially reachable: The project imports '{match.dependency.name}' "
-                        f"which is affected by {match.cve.cve_id} ({root_cause}). "
-                        f"Verify whether caller inputs flow directly into the affected class."
+                    sinks = [s.symbol for s in match.reachability.dangerous_sinks_found]
+
+                    audit_res = self.llm_judge.audit_reachability(
+                        cve_id=match.cve.cve_id,
+                        title=match.cve.title,
+                        root_cause=root_cause,
+                        package=match.dependency.name,
+                        location=location,
+                        snippet=snippet_sample,
+                        sinks=sinks,
                     )
+
+                    match.exploitation_hypothesis = audit_res.get("analysis")
+                    match.llm_verdict = audit_res.get("verdict")
+                    match.llm_remediation = audit_res.get("remediation")
 
         return report

@@ -61,6 +61,38 @@ Respond ONLY with a valid JSON object matching this schema:
 }}
 """
 
+REACHABILITY_SYSTEM_PROMPT = """You are an elite Application Security Auditor and AI Agent Security Researcher.
+Your mission is to audit whether a specific project code snippet actively exposes a documented vulnerability (CVE) in an LLM Agent component.
+
+Analyze:
+1. Source-to-Sink Data Flow: Does untrusted user input flow into the affected component or dangerous sink?
+2. Defensive Controls: Does the code implement validation, sandboxing, or sanitization?
+3. Real-world Exploitability: Is this a genuine reachable risk (VULNERABLE), or safe/dormant (FALSE_POSITIVE)?
+
+Output strictly valid JSON matching this schema:
+{
+  "is_exploitable": true/false,
+  "confidence": 0.0 - 1.0,
+  "verdict": "VULNERABLE" | "FALSE_POSITIVE" | "HARDENED",
+  "analysis": "1-3 concise sentences analyzing the data flow and exploitability",
+  "remediation": "Specific code modification or mitigation advice"
+}
+"""
+
+REACHABILITY_USER_TEMPLATE = """Please audit this code finding:
+
+[Target Package]: {package} (Affected by {cve_id})
+[Vulnerability Title]: {title}
+[Known Root Cause]: {root_cause}
+[File Location]: {location}
+[Dangerous Sinks Detected]: {sinks}
+
+[Code Snippet]:
+```python
+{snippet}
+```
+"""
+
 
 class LLMJudge:
     """Evaluates vulnerabilities via an OpenAI-compatible endpoint or heuristic fallback."""
@@ -160,3 +192,64 @@ class LLMJudge:
             logger.warning(f"LLM Judge call failed: {e}. Falling back to heuristic classifier.")
 
         return self._heuristic_fallback(advisory, framework_hint)
+
+    def audit_reachability(
+        self,
+        cve_id: str,
+        title: str,
+        root_cause: str,
+        package: str,
+        location: str,
+        snippet: str,
+        sinks: Optional[List[str]] = None,
+    ) -> Dict[str, Any]:
+        """Evaluate whether a detected code snippet actually exposes the vulnerability."""
+        sinks_list = sinks or []
+        if not self.client:
+            has_sinks = len(sinks_list) > 0
+            return {
+                "is_exploitable": has_sinks,
+                "confidence": 0.85 if has_sinks else 0.5,
+                "verdict": "VULNERABLE" if has_sinks else "POTENTIAL_RISK",
+                "analysis": (
+                    f"Code directly references affected '{package}' components in proximity to dangerous sinks ({', '.join(sinks_list)}). "
+                    f"Untrusted inputs reaching this execution path may trigger {cve_id}."
+                    if has_sinks
+                    else f"Code imports or references affected '{package}' components. Verify whether untrusted inputs flow into this call."
+                ),
+                "remediation": f"Upgrade {package} to the latest patched version and sandbox dynamic execution.",
+            }
+
+        user_content = REACHABILITY_USER_TEMPLATE.format(
+            package=package,
+            cve_id=cve_id,
+            title=title,
+            root_cause=root_cause,
+            location=location,
+            sinks=", ".join(sinks_list) if sinks_list else "None detected",
+            snippet=snippet,
+        )
+
+        try:
+            response = self.client.chat.completions.create(
+                model=settings.llm_model,
+                temperature=0.0,
+                response_format={"type": "json_object"},
+                messages=[
+                    {"role": "system", "content": REACHABILITY_SYSTEM_PROMPT},
+                    {"role": "user", "content": user_content},
+                ],
+            )
+            raw_text = response.choices[0].message.content
+            if raw_text:
+                return json.loads(raw_text)
+        except Exception as e:
+            logger.warning(f"LLM reachability audit failed: {e}. Falling back to heuristic.")
+
+        return {
+            "is_exploitable": True,
+            "confidence": 0.7,
+            "verdict": "VULNERABLE",
+            "analysis": f"Potential risk: Code references affected {package} component under {cve_id}.",
+            "remediation": "Upgrade package and apply strict input isolation.",
+        }
