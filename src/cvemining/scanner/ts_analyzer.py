@@ -105,6 +105,52 @@ class TSCodeAnalyzer:
         re.MULTILINE | re.DOTALL,
     )
 
+    # UI / Frontend XSS sinks:
+    # 1. React dangerouslySetInnerHTML: dangerouslySetInnerHTML={{ __html: ... }}
+    REACT_DANGEROUS_HTML_REGEX = re.compile(
+        r"""dangerouslySetInnerHTML\s*=\s*\{\s*\{\s*__html\s*:\s*(?P<expr>[^}]+)\}""",
+        re.MULTILINE,
+    )
+
+    # 2. Svelte raw HTML: {@html expr} (Open WebUI CVE-2025-46719)
+    SVELTE_RAW_HTML_REGEX = re.compile(
+        r"""\{@html\s+(?P<expr>[^}]+)\}""",
+        re.MULTILINE,
+    )
+
+    # 3. Vue/Alpine HTML directives: v-html="..." or x-html="..."
+    VUE_HTML_DIRECTIVE_REGEX = re.compile(
+        r"""\b(?P<dir>v-html|x-html)\s*=\s*["'](?P<expr>[^"']+)["']""",
+        re.MULTILINE,
+    )
+
+    # 4. DOM innerHTML / outerHTML / document.write
+    DOM_SINK_REGEX = re.compile(
+        r"""(?P<sink>(?:[a-zA-Z0-9_$.]+\s*\.\s*(?:innerHTML|outerHTML)\s*=\s*)|(?:document\s*\.\s*(?:write|writeln)\s*\())(?P<expr>[^;\n]+)""",
+        re.MULTILINE,
+    )
+
+    # 5. Insecure iframe sandbox: allow-same-origin + allow-scripts (Open WebUI CVE-2026-70486)
+    IFRAME_SANDBOX_REGEX = re.compile(
+        r"""<iframe\b[^>]*\bsandbox\s*=\s*["'](?P<sandbox>[^"']+)["'][^>]*>""",
+        re.IGNORECASE,
+    )
+
+    XSS_SANITIZER_PATTERNS = {
+        "dompurify",
+        "sanitizehtml",
+        "sanitize_html",
+        "escapehtml",
+        "escape_html",
+        "he.encode",
+        "encodeuri",
+        "encodeuricomponent",
+        "html.escape",
+        "striptags",
+        "purify",
+        "sanitize",
+    }
+
     SQL_KEYWORDS = {"select", "insert", "update", "delete", "from", "where", "drop", "table"}
 
     IP_GUARD_PATTERNS = {
@@ -425,6 +471,239 @@ class TSCodeAnalyzer:
                                 title="SQL Injection via Template Literal in TypeScript Persistence",
                                 severity="HIGH",
                                 category="Memory & State Deserialization / Injection",
+                                file_path=str(f),
+                                line_number=line_idx,
+                                code_snippet=snippet,
+                                details=details,
+                                remediation=remediation,
+                                is_reachable=True,
+                            )
+                        )
+            except Exception:
+                continue
+
+        return findings
+
+    @classmethod
+    def audit_xss(cls, target_path: Path) -> List[AuditFinding]:
+        """Audit TypeScript/JavaScript/Svelte/Vue/HTML frontend files for Cross-Site Scripting (XSS)."""
+        ui_files = BaseAuditor.find_ui_files(target_path)
+        findings: List[AuditFinding] = []
+
+        category = "Improper Output Handling & Cross-Site Scripting (OWASP LLM05)"
+
+        for f in ui_files:
+            try:
+                content = f.read_text(encoding="utf-8", errors="ignore")
+                lines = content.splitlines()
+
+                def has_sanitizer(text: str) -> bool:
+                    text_l = text.lower()
+                    return any(pat in text_l for pat in cls.XSS_SANITIZER_PATTERNS)
+
+                # 1. React dangerouslySetInnerHTML
+                for m in cls.REACT_DANGEROUS_HTML_REGEX.finditer(content):
+                    expr = m.group("expr").strip()
+                    if has_sanitizer(expr):
+                        continue
+
+                    line_idx = content[: m.start()].count("\n") + 1
+                    line = lines[line_idx - 1] if 0 <= line_idx - 1 < len(lines) else ""
+                    if line.strip().startswith("//") or line.strip().startswith("/*"):
+                        continue
+
+                    neighbor_window = "\n".join(lines[max(0, line_idx - 4): min(len(lines), line_idx + 2)])
+                    if has_sanitizer(neighbor_window):
+                        continue
+
+                    is_llm_ctx = any(k in expr.lower() for k in ["message", "content", "prompt", "token", "markdown", "chat", "response", "data", "text", "html", "output"])
+                    severity = "CRITICAL" if is_llm_ctx else "HIGH"
+                    hash_str = hashlib.md5(f"{f}:{line_idx}:dangerouslySetInnerHTML".encode("utf-8")).hexdigest()[:8]
+                    snippet = BaseAuditor.get_code_snippet(lines, line_idx)
+
+                    details = (
+                        f"Unsanitized HTML rendering via 'dangerouslySetInnerHTML' with expression '{expr}'. "
+                        "If this content originates from untrusted LLM output or user input, an attacker can execute arbitrary JavaScript in the user's browser session."
+                    )
+                    remediation = (
+                        "Pass unescaped HTML through DOMPurify.sanitize() before rendering, "
+                        "or use a secure markdown renderer (e.g., react-markdown with rehype-sanitize)."
+                    )
+
+                    findings.append(
+                        AuditFinding(
+                            id=f"XSS-REACT-{hash_str}",
+                            auditor_name="XSSAuditor",
+                            title="Unsafe dangerouslySetInnerHTML in Agent UI",
+                            severity=severity,
+                            category=category,
+                            file_path=str(f),
+                            line_number=line_idx,
+                            code_snippet=snippet,
+                            details=details,
+                            remediation=remediation,
+                            is_reachable=True,
+                        )
+                    )
+
+                # 2. Svelte {@html ...} (Open WebUI CVE-2025-46719 in MarkdownTokens.svelte)
+                for m in cls.SVELTE_RAW_HTML_REGEX.finditer(content):
+                    expr = m.group("expr").strip()
+                    if has_sanitizer(expr):
+                        continue
+
+                    line_idx = content[: m.start()].count("\n") + 1
+                    line = lines[line_idx - 1] if 0 <= line_idx - 1 < len(lines) else ""
+                    if line.strip().startswith("//") or line.strip().startswith("<!--"):
+                        continue
+
+                    neighbor_window = "\n".join(lines[max(0, line_idx - 4): min(len(lines), line_idx + 2)])
+                    if has_sanitizer(neighbor_window):
+                        continue
+
+                    hash_str = hashlib.md5(f"{f}:{line_idx}:svelte_raw_html".encode("utf-8")).hexdigest()[:8]
+                    snippet = BaseAuditor.get_code_snippet(lines, line_idx)
+
+                    details = (
+                        f"Raw unescaped HTML tag '{{@html {expr}}}' rendered in Svelte template (similar to Open WebUI CVE-2025-46719). "
+                        "Direct injection of unvalidated AI Agent tokens or user markdown causes Stored Cross-Site Scripting (XSS)."
+                    )
+                    remediation = (
+                        "Sanitize the HTML expression using DOMPurify.sanitize() or sanitize-html before passing it to {@html}, "
+                        "or use html-escaped components."
+                    )
+
+                    findings.append(
+                        AuditFinding(
+                            id=f"XSS-SVELTE-{hash_str}",
+                            auditor_name="XSSAuditor",
+                            title="Unsafe {@html} Raw HTML Tag in Svelte Agent UI",
+                            severity="CRITICAL",
+                            category=category,
+                            file_path=str(f),
+                            line_number=line_idx,
+                            code_snippet=snippet,
+                            details=details,
+                            remediation=remediation,
+                            is_reachable=True,
+                        )
+                    )
+
+                # 3. Vue / Alpine v-html / x-html
+                for m in cls.VUE_HTML_DIRECTIVE_REGEX.finditer(content):
+                    directive = m.group("dir")
+                    expr = m.group("expr").strip()
+                    if has_sanitizer(expr):
+                        continue
+
+                    line_idx = content[: m.start()].count("\n") + 1
+                    line = lines[line_idx - 1] if 0 <= line_idx - 1 < len(lines) else ""
+                    if line.strip().startswith("//") or line.strip().startswith("<!--"):
+                        continue
+
+                    neighbor_window = "\n".join(lines[max(0, line_idx - 4): min(len(lines), line_idx + 2)])
+                    if has_sanitizer(neighbor_window):
+                        continue
+
+                    hash_str = hashlib.md5(f"{f}:{line_idx}:{directive}".encode("utf-8")).hexdigest()[:8]
+                    snippet = BaseAuditor.get_code_snippet(lines, line_idx)
+
+                    details = (
+                        f"Directive '{directive}=\"{expr}\"' renders unescaped HTML in UI template without sanitization. "
+                        "Untrusted Agent output rendered here can execute malicious scripts in the victim's session."
+                    )
+                    remediation = (
+                        f"Wrap '{expr}' with DOMPurify.sanitize() before binding to {directive}, "
+                        "or use standard text interpolation ({{ ... }} / v-text) instead."
+                    )
+
+                    findings.append(
+                        AuditFinding(
+                            id=f"XSS-VUE-{hash_str}",
+                            auditor_name="XSSAuditor",
+                            title=f"Unsafe HTML Directive ({directive}) in Agent UI",
+                            severity="HIGH",
+                            category=category,
+                            file_path=str(f),
+                            line_number=line_idx,
+                            code_snippet=snippet,
+                            details=details,
+                            remediation=remediation,
+                            is_reachable=True,
+                        )
+                    )
+
+                # 4. Direct DOM innerHTML / outerHTML / document.write
+                for line_idx, line in enumerate(lines, 1):
+                    line_clean = line.strip()
+                    if line_clean.startswith("//") or line_clean.startswith("/*") or line_clean.startswith("*"):
+                        continue
+
+                    m = cls.DOM_SINK_REGEX.search(line)
+                    if m:
+                        sink_str = m.group("sink").strip()
+                        expr = m.group("expr").strip().strip(";").strip()
+                        if expr in ['""', "''", "``", "null"]:
+                            continue
+                        if has_sanitizer(expr) or has_sanitizer(line):
+                            continue
+
+                        neighbor_window = "\n".join(lines[max(0, line_idx - 3): min(len(lines), line_idx + 2)])
+                        if has_sanitizer(neighbor_window):
+                            continue
+
+                        hash_str = hashlib.md5(f"{f}:{line_idx}:{sink_str}".encode("utf-8")).hexdigest()[:8]
+                        snippet = BaseAuditor.get_code_snippet(lines, line_idx)
+
+                        details = (
+                            f"Direct DOM sink '{sink_str}' assigned dynamic expression '{expr}'. "
+                            "Direct assignment without sanitization leads to DOM-based XSS."
+                        )
+                        remediation = (
+                            "Use element.textContent instead of innerHTML, or sanitize content with DOMPurify.sanitize() before assignment."
+                        )
+
+                        findings.append(
+                            AuditFinding(
+                                id=f"XSS-DOM-{hash_str}",
+                                auditor_name="XSSAuditor",
+                                title=f"Direct DOM HTML Sink: {sink_str.rstrip('=').strip()}",
+                                severity="HIGH",
+                                category=category,
+                                file_path=str(f),
+                                line_number=line_idx,
+                                code_snippet=snippet,
+                                details=details,
+                                remediation=remediation,
+                                is_reachable=True,
+                            )
+                        )
+
+                # 5. Insecure Iframe Sandboxing (CVE-2026-70486)
+                for m in cls.IFRAME_SANDBOX_REGEX.finditer(content):
+                    sandbox_val = m.group("sandbox").lower()
+                    if "allow-same-origin" in sandbox_val and "allow-scripts" in sandbox_val:
+                        line_idx = content[: m.start()].count("\n") + 1
+                        hash_str = hashlib.md5(f"{f}:{line_idx}:iframe_sandbox".encode("utf-8")).hexdigest()[:8]
+                        snippet = BaseAuditor.get_code_snippet(lines, line_idx)
+
+                        details = (
+                            "Iframe sandbox combines both 'allow-same-origin' and 'allow-scripts' (similar to Open WebUI CVE-2026-70486). "
+                            "This permits untrusted rendered previews or agent artifacts to execute scripts and access the host origin's "
+                            "cookies, session tokens, and localStorage."
+                        )
+                        remediation = (
+                            "Never combine 'allow-same-origin' and 'allow-scripts' on untrusted content previews. "
+                            "Serve untrusted previews from a distinct sandbox domain or omit 'allow-same-origin'."
+                        )
+
+                        findings.append(
+                            AuditFinding(
+                                id=f"XSS-IFRAME-{hash_str}",
+                                auditor_name="XSSAuditor",
+                                title="Insecure Iframe Sandbox: allow-same-origin + allow-scripts",
+                                severity="CRITICAL",
+                                category=category,
                                 file_path=str(f),
                                 line_number=line_idx,
                                 code_snippet=snippet,

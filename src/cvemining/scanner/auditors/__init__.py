@@ -10,6 +10,7 @@ from .insecure_tool_auditor import InsecureToolAuditor
 from .memory_state_auditor import MemoryStateAuditor
 from .sandbox_auditor import SandboxAuditor
 from .ssrf_auditor import SSRFAuditor
+from .xss_auditor import XSSAuditor
 
 AUDITOR_REGISTRY: Dict[str, Type[BaseAuditor]] = {
     "dependency": DependencyAuditor,
@@ -17,6 +18,7 @@ AUDITOR_REGISTRY: Dict[str, Type[BaseAuditor]] = {
     "ssrf": SSRFAuditor,
     "sandbox": SandboxAuditor,
     "memory": MemoryStateAuditor,
+    "xss": XSSAuditor,
 }
 
 
@@ -28,13 +30,14 @@ def get_all_auditors() -> List[BaseAuditor]:
         SSRFAuditor(),
         SandboxAuditor(),
         MemoryStateAuditor(),
+        XSSAuditor(),
     ]
 
 
 def get_auditors_by_selection(modules: Optional[List[str]] = None) -> List[BaseAuditor]:
     """
     Retrieve and instantiate auditors based on code names or shortcuts.
-    Supported codes: 'dependency', 'tool', 'ssrf', 'sandbox', 'memory', or 'all'.
+    Supported codes: 'dependency', 'tool', 'ssrf', 'sandbox', 'memory', 'xss', or 'all'.
     """
     if not modules or "all" in [m.lower() for m in modules]:
         return get_all_auditors()
@@ -68,6 +71,7 @@ __all__ = [
     "SSRFAuditor",
     "SandboxAuditor",
     "MemoryStateAuditor",
+    "XSSAuditor",
     "AUDITOR_REGISTRY",
     "get_all_auditors",
     "get_auditors_by_selection",

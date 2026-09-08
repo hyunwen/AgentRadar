@@ -107,6 +107,11 @@ class BaseAuditor(ABC):
         """Discover TypeScript and JavaScript files within target directory."""
         return cls.find_source_files(target_path, [".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs"])
 
+    @classmethod
+    def find_ui_files(cls, target_path: Optional[Path]) -> List[Path]:
+        """Discover UI template and frontend files (TS/JS/Svelte/Vue/HTML)."""
+        return cls.find_source_files(target_path, [".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".svelte", ".vue", ".html", ".htm"])
+
 
     @staticmethod
     def get_code_snippet(source_lines: List[str], line_no: int, context_lines: int = 2) -> str:

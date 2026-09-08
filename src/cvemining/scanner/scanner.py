@@ -247,6 +247,7 @@ class AgentScanner:
             "SSRFAuditor": "HTTP Retrieval & SSRF Protection",
             "SandboxAuditor": "Sandbox Isolation & Host REPL",
             "MemoryStateAuditor": "Memory Storage & Deserialization",
+            "XSSAuditor": "Agent UI & Output XSS Vulnerabilities",
         }
 
         # 2. Run each auditor module
