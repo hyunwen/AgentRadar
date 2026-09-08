@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Callable, Dict, List, Optional
 
 from ..config import settings
 from ..models.cve import AggregatedCVE
@@ -228,6 +228,7 @@ class AgentScanner:
         min_severity: Optional[str] = None,
         modules: Optional[List[str]] = None,
         ai_limit: Optional[int] = None,
+        progress_callback: Optional[Callable[[str, Optional[int], Optional[int]], None]] = None,
     ) -> ScanReport:
         if skip_llm is None:
             skip_llm = False
@@ -238,9 +239,22 @@ class AgentScanner:
         # 1. Resolve and instantiate active auditors
         auditors = get_auditors_by_selection(modules)
         context: Dict[str, Any] = {"db": self.db}
+        total_auditors = len(auditors)
+
+        auditor_labels = {
+            "DependencyAuditor": "Dependencies & AST Reachability",
+            "InsecureToolAuditor": "Agent Tools & Dynamic Command Sinks",
+            "SSRFAuditor": "HTTP Retrieval & SSRF Protection",
+            "SandboxAuditor": "Sandbox Isolation & Host REPL",
+            "MemoryStateAuditor": "Memory Storage & Deserialization",
+        }
 
         # 2. Run each auditor module
-        for auditor in auditors:
+        for idx, auditor in enumerate(auditors, 1):
+            lbl = auditor_labels.get(auditor.name, auditor.name)
+            if progress_callback:
+                progress_callback(f"Auditing {lbl} [{idx}/{total_auditors}]", idx, total_auditors)
+
             findings = auditor.audit(
                 target_path=target_path,
                 scan_env=scan_env,
@@ -260,75 +274,102 @@ class AgentScanner:
 
         # 3. Optional Tier 3: RAG-Enhanced LLM Context Enrichment for High-Severity Findings
         if not skip_llm:
+            dep_matches = [
+                m for m in report.vulnerable_matches
+                if m.status == "REACHABLE" and m.reachability
+            ]
+            code_findings = [
+                f for f in report.findings
+                if f.auditor_name != "DependencyAuditor" and f.severity.upper() in ("CRITICAL", "HIGH", "MEDIUM")
+            ]
+            if ai_limit is not None:
+                code_findings = code_findings[:ai_limit]
+
+            total_ai = len(dep_matches) + len(code_findings)
+            ai_step = 0
+            grand_total = total_auditors + total_ai
+
             # Enrich reachable dependency matches with RAG threat intelligence
-            for match in report.vulnerable_matches:
-                if match.status == "REACHABLE" and match.reachability:
-                    finding = match.reachability.findings[0] if match.reachability.findings else None
-                    snippet_sample = finding.code_snippet if finding else ""
-                    location = f"{finding.file_path}:{finding.line_number}" if finding else "Unknown"
-                    root_cause = (
-                        match.cve.classification.root_cause_summary
-                        if match.cve.classification
-                        else match.cve.title
-                    )
-                    sinks = [s.symbol for s in match.reachability.dangerous_sinks_found]
-
-                    # Retrieve RAG cases
-                    rag_query = f"{match.dependency.name} {match.cve.title} {root_cause} {snippet_sample}"
-                    rag_cases = self._retrieve_rag_context(rag_query, limit=5)
-                    code_lang = "typescript" if location.endswith((".ts", ".tsx", ".js", ".mjs")) else "python"
-
-                    audit_res = self.llm_judge.audit_reachability(
-                        cve_id=match.cve.cve_id,
-                        title=match.cve.title,
-                        root_cause=root_cause,
-                        package=match.dependency.name,
-                        location=location,
-                        snippet=snippet_sample,
-                        sinks=sinks,
-                        rag_context=rag_cases,
-                        code_lang=code_lang,
+            for match in dep_matches:
+                ai_step += 1
+                if progress_callback:
+                    progress_callback(
+                        f"AI Deep Audit [RAG+LLM]: {match.dependency.name} ({match.cve.cve_id}) [{ai_step}/{total_ai}]",
+                        total_auditors + ai_step,
+                        grand_total,
                     )
 
-                    match.exploitation_hypothesis = audit_res.get("analysis")
-                    match.llm_verdict = audit_res.get("verdict")
-                    match.llm_remediation = audit_res.get("remediation")
+                finding = match.reachability.findings[0] if match.reachability.findings else None
+                snippet_sample = finding.code_snippet if finding else ""
+                location = f"{finding.file_path}:{finding.line_number}" if finding else "Unknown"
+                root_cause = (
+                    match.cve.classification.root_cause_summary
+                    if match.cve.classification
+                    else match.cve.title
+                )
+                sinks = [s.symbol for s in match.reachability.dangerous_sinks_found]
 
-                    # Also update corresponding AuditFinding
-                    for f in report.findings:
-                        if f.cve_id == match.cve.cve_id:
-                            f.llm_verdict = match.llm_verdict
-                            f.llm_analysis = match.exploitation_hypothesis
-                            f.llm_remediation = match.llm_remediation
-                            f.rag_references = audit_res.get("rag_references", [])
+                # Retrieve RAG cases
+                rag_query = f"{match.dependency.name} {match.cve.title} {root_cause} {snippet_sample}"
+                rag_cases = self._retrieve_rag_context(rag_query, limit=5)
+                code_lang = "typescript" if location.endswith((".ts", ".tsx", ".js", ".mjs")) else "python"
+
+                audit_res = self.llm_judge.audit_reachability(
+                    cve_id=match.cve.cve_id,
+                    title=match.cve.title,
+                    root_cause=root_cause,
+                    package=match.dependency.name,
+                    location=location,
+                    snippet=snippet_sample,
+                    sinks=sinks,
+                    rag_context=rag_cases,
+                    code_lang=code_lang,
+                )
+
+                match.exploitation_hypothesis = audit_res.get("analysis")
+                match.llm_verdict = audit_res.get("verdict")
+                match.llm_remediation = audit_res.get("remediation")
+
+                # Also update corresponding AuditFinding
+                for f in report.findings:
+                    if f.cve_id == match.cve.cve_id:
+                        f.llm_verdict = match.llm_verdict
+                        f.llm_analysis = match.exploitation_hypothesis
+                        f.llm_remediation = match.llm_remediation
+                        f.rag_references = audit_res.get("rag_references", [])
 
             # Enrich code-level findings across Tool, SSRF, Sandbox, Memory
-            enriched_count = 0
-            for f in report.findings:
-                if f.auditor_name != "DependencyAuditor" and f.severity.upper() in ("CRITICAL", "HIGH", "MEDIUM"):
-                    if ai_limit is not None and enriched_count >= ai_limit:
-                        break
-
-                    code_lang = "typescript" if f.file_path.endswith((".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs")) else "python"
-                    rag_query = f"{f.auditor_name} {f.title} {f.category} {f.code_snippet}"
-                    rag_cases = self._retrieve_rag_context(rag_query, limit=5)
-
-                    audit_res = self.llm_judge.audit_reachability(
-                        cve_id=f.id,
-                        title=f.title,
-                        root_cause=f.details,
-                        package=f.auditor_name,
-                        location=f"{f.file_path}:{f.line_number}",
-                        snippet=f.code_snippet,
-                        sinks=[f.title],
-                        rag_context=rag_cases,
-                        code_lang=code_lang,
+            for f in code_findings:
+                ai_step += 1
+                if progress_callback:
+                    progress_callback(
+                        f"AI Deep Audit [RAG+LLM]: {f.auditor_name} ({f.id}) [{ai_step}/{total_ai}]",
+                        total_auditors + ai_step,
+                        grand_total,
                     )
-                    f.llm_verdict = audit_res.get("verdict")
-                    f.llm_analysis = audit_res.get("analysis")
-                    f.llm_remediation = audit_res.get("remediation")
-                    f.rag_references = audit_res.get("rag_references", [])
-                    enriched_count += 1
+
+                code_lang = "typescript" if f.file_path.endswith((".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs")) else "python"
+                rag_query = f"{f.auditor_name} {f.title} {f.category} {f.code_snippet}"
+                rag_cases = self._retrieve_rag_context(rag_query, limit=5)
+
+                audit_res = self.llm_judge.audit_reachability(
+                    cve_id=f.id,
+                    title=f.title,
+                    root_cause=f.details,
+                    package=f.auditor_name,
+                    location=f"{f.file_path}:{f.line_number}",
+                    snippet=f.code_snippet,
+                    sinks=[f.title],
+                    rag_context=rag_cases,
+                    code_lang=code_lang,
+                )
+                f.llm_verdict = audit_res.get("verdict")
+                f.llm_analysis = audit_res.get("analysis")
+                f.llm_remediation = audit_res.get("remediation")
+                f.rag_references = audit_res.get("rag_references", [])
+
+        if progress_callback:
+            progress_callback("Compiling security scan report...", None, None)
 
         return report
 

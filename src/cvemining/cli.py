@@ -10,6 +10,14 @@ import click
 from rich.console import Console
 from rich.table import Table
 from rich.panel import Panel
+from rich.progress import (
+    Progress,
+    SpinnerColumn,
+    TextColumn,
+    BarColumn,
+    TaskProgressColumn,
+    TimeElapsedColumn,
+)
 
 from .pipeline.runner import PipelineRunner
 from .storage.db import DatabaseManager
@@ -285,15 +293,44 @@ def scan_command(
         else:
             console.print("Active Modules: [bold green]all (dependency, tool, ssrf, sandbox, memory)[/bold green]")
 
-    report = scanner.scan(
-        target_path=target_path,
-        scan_env=env,
-        enable_reachability=reachability,
-        skip_llm=should_skip_llm,
-        min_severity=min_severity,
-        modules=mod_list,
-        ai_limit=ai_limit,
-    )
+    if output_format == "table":
+        with Progress(
+            SpinnerColumn(spinner_name="dots"),
+            TextColumn("[bold cyan]{task.description}"),
+            BarColumn(bar_width=25, complete_style="green", finished_style="bold green"),
+            TaskProgressColumn(),
+            TimeElapsedColumn(),
+            console=console,
+            transient=True,
+        ) as progress:
+            task_id = progress.add_task("[bold cyan]Initializing Security Audit...", total=10)
+
+            def update_progress(desc: str, current: Optional[int] = None, total: Optional[int] = None):
+                if current is not None and total is not None and total > 0:
+                    progress.update(task_id, description=f"[bold cyan]{desc}", total=total, completed=current)
+                else:
+                    progress.update(task_id, description=f"[bold cyan]{desc}")
+
+            report = scanner.scan(
+                target_path=target_path,
+                scan_env=env,
+                enable_reachability=reachability,
+                skip_llm=should_skip_llm,
+                min_severity=min_severity,
+                modules=mod_list,
+                ai_limit=ai_limit,
+                progress_callback=update_progress,
+            )
+    else:
+        report = scanner.scan(
+            target_path=target_path,
+            scan_env=env,
+            enable_reachability=reachability,
+            skip_llm=should_skip_llm,
+            min_severity=min_severity,
+            modules=mod_list,
+            ai_limit=ai_limit,
+        )
 
     if output_format == "json":
         click.echo(json.dumps(report.to_dict(), indent=2, ensure_ascii=False))

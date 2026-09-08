@@ -213,3 +213,20 @@ def calc():
         report.export_audit_packs(export_pack)
         assert export_pack.exists()
         assert "CVE-2023-29374" in export_pack.read_text(encoding="utf-8")
+
+    def test_scan_progress_callback(self, tmp_path: Path):
+        """Test that scan invokes progress_callback with descriptions and step tracking."""
+        tool_file = tmp_path / "my_tool.py"
+        tool_file.write_text("import os\ndef run(cmd): os.system(cmd)", encoding="utf-8")
+
+        events = []
+        def callback(desc, cur, tot):
+            events.append((desc, cur, tot))
+
+        scanner = AgentScanner()
+        report = scanner.scan(tmp_path, modules=["tool", "ssrf"], progress_callback=callback)
+        assert len(events) >= 3
+        # Check that auditor names and steps were reported
+        descs = [e[0] for e in events]
+        assert any("Auditing" in d for d in descs)
+        assert any("Compiling" in d for d in descs)
