@@ -1,0 +1,39 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cvemining"
+version = "0.1.0"
+description = "A comprehensive mining, filtering and knowledge base pipeline for LLM Agent CVEs."
+readme = "README.md"
+requires-python = ">=3.10"
+authors = [
+    { name = "cvemining team" }
+]
+dependencies = [
+    "pydantic>=2.0.0",
+    "pydantic-settings>=2.0.0",
+    "httpx>=0.25.0",
+    "openai>=1.0.0",
+    "click>=8.0.0",
+    "jinja2>=3.1.0",
+    "python-dotenv>=1.0.0",
+    "rich>=13.0.0"
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.0.0",
+    "pytest-asyncio>=0.20.0"
+]
+vector = [
+    "chromadb>=0.4.0"
+]
+
+[project.scripts]
+agentradar = "cvemining.cli:main"
+cvemining = "cvemining.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]

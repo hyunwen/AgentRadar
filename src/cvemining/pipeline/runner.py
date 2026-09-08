@@ -1,0 +1,165 @@
+"""Pipeline Runner - Coordinates ingestion, filtering, enrichment, and storage."""
+
+from __future__ import annotations
+
+from collections import defaultdict
+from datetime import datetime, timezone
+import logging
+from typing import Dict, List, Optional
+
+from rich.console import Console
+from rich.table import Table
+
+from ..config import settings
+from ..collectors.github_advisory import GitHubAdvisoryCollector
+from ..collectors.nvd import NVDCollector
+from ..collectors.huntr import HuntrCollector
+from ..models.cve import RawAdvisory, AggregatedCVE
+from ..storage.db import DatabaseManager
+from ..storage.markdown_generator import MarkdownGenerator
+from ..storage.vector_store import VectorStore
+from .filter import AdvisoryFilter
+from .llm_judge import LLMJudge
+from .fusion import AdvisoryFusion
+
+logger = logging.getLogger(__name__)
+console = Console()
+
+
+class PipelineRunner:
+    """End-to-end sync runner for LLM Agent CVE mining."""
+
+    def __init__(self):
+        self.db = DatabaseManager()
+        self.md_gen = MarkdownGenerator()
+        self.vector_store = VectorStore()
+        self.filter = AdvisoryFilter()
+        self.llm_judge = LLMJudge()
+
+        # Collectors
+        self.ghsa_collector = GitHubAdvisoryCollector()
+        self.nvd_collector = NVDCollector()
+        self.huntr_collector = HuntrCollector()
+
+    def run_sync(
+        self,
+        full_sync: bool = False,
+        limit_per_source: Optional[int] = None,
+        sources: Optional[List[str]] = None
+    ) -> Dict[str, int]:
+        """Execute synchronization, filtering, and knowledge base update."""
+        sources = sources or ["ghsa", "nvd", "huntr"]
+        start_time = datetime.now(timezone.utc).isoformat()
+
+        console.print(f"[bold green]Starting CVE Mining Pipeline[/bold green] (Mode: {'FULL BACKFILL' if full_sync else 'INCREMENTAL'})")
+        console.print(f"Target Sources: {', '.join(sources)}")
+
+        raw_advisories: List[RawAdvisory] = []
+
+        # 1. Fetch from GHSA
+        if "ghsa" in sources:
+            since = None if full_sync else self.db.get_watermark("ghsa")
+            console.print(f"Fetching GHSA advisories (Watermark: {since or 'Beginning'})...")
+            ghsa_items = self.ghsa_collector.fetch_since(since=since, limit=limit_per_source)
+            console.print(f"  Fetched {len(ghsa_items)} advisories from GHSA.")
+            raw_advisories.extend(ghsa_items)
+
+        # 2. Fetch from NVD
+        if "nvd" in sources:
+            since = None if full_sync else self.db.get_watermark("nvd")
+            console.print(f"Fetching NVD advisories (Watermark: {since or 'Beginning'})...")
+            nvd_items = self.nvd_collector.fetch_since(since=since, limit=limit_per_source)
+            console.print(f"  Fetched {len(nvd_items)} advisories from NVD.")
+            raw_advisories.extend(nvd_items)
+
+        # 3. Fetch from Huntr
+        if "huntr" in sources:
+            since = None if full_sync else self.db.get_watermark("huntr")
+            console.print(f"Fetching Huntr advisories (Watermark: {since or 'Beginning'})...")
+            huntr_items = self.huntr_collector.fetch_since(since=since, limit=limit_per_source)
+            console.print(f"  Fetched {len(huntr_items)} advisories from Huntr.")
+            raw_advisories.extend(huntr_items)
+
+        if not raw_advisories:
+            console.print("[yellow]No new advisories found across configured sources.[/yellow]")
+            return {"fetched": 0, "processed": 0, "added_agent_cves": 0}
+
+        # 4. Group by CVE ID
+        cve_groups: Dict[str, List[RawAdvisory]] = defaultdict(list)
+        for adv in raw_advisories:
+            key = adv.cve_id or adv.source_id
+            cve_groups[key].append(adv)
+
+        console.print(f"Grouped into [bold]{len(cve_groups)}[/bold] distinct CVE / Advisory candidates.")
+
+        # 5. Process each candidate group through 3-tier filter
+        passed_cves: List[AggregatedCVE] = []
+        rejected_count = 0
+
+        for key, adv_list in cve_groups.items():
+            # Run L1 / L2 Filter across items in the group
+            passed_filter = False
+            matched_stage = ""
+            matched_fw = None
+            matched_pkg = None
+
+            for adv in adv_list:
+                eval_res = self.filter.evaluate(adv)
+                if eval_res.passed:
+                    passed_filter = True
+                    matched_stage = eval_res.stage
+                    matched_fw = eval_res.framework
+                    matched_pkg = eval_res.package_name
+                    break
+
+            if not passed_filter:
+                rejected_count += 1
+                continue
+
+            # Layer 3: LLM Judge
+            representative_adv = adv_list[0]
+            judge_res = self.llm_judge.judge(representative_adv, framework_hint=matched_fw)
+
+            if not judge_res.is_llm_agent_related:
+                rejected_count += 1
+                continue
+
+            # Multi-source Fusion
+            fused_cve = AdvisoryFusion.fuse(
+                advisories=adv_list,
+                classification=judge_res,
+                framework_hint=matched_fw
+            )
+            if not fused_cve:
+                continue
+
+            # Generate Markdown Knowledge Card
+            card_path = self.md_gen.generate(fused_cve)
+
+            # Store in SQLite
+            self.db.upsert_cve(fused_cve)
+
+            # Store in Vector Store
+            self.vector_store.add_cve(fused_cve)
+
+            passed_cves.append(fused_cve)
+
+        # 6. Update Watermarks
+        for src in sources:
+            self.db.set_watermark(src, start_time)
+
+        # 7. Refresh knowledge base index README
+        stats = self.db.get_stats()
+        self.md_gen.generate_index(stats)
+
+        # Summary output
+        console.print(f"[bold green]Sync Completed successfully![/bold green]")
+        console.print(f"- Total raw advisories fetched: {len(raw_advisories)}")
+        console.print(f"- Rejected as noise / non-agent: {rejected_count}")
+        console.print(f"- [bold cyan]Added / Updated LLM Agent CVEs: {len(passed_cves)}[/bold cyan]")
+
+        return {
+            "fetched": len(raw_advisories),
+            "rejected": rejected_count,
+            "added_agent_cves": len(passed_cves)
+        }

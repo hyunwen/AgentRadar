@@ -1,0 +1,195 @@
+"""Command Line Interface (CLI) for cvemining."""
+
+from __future__ import annotations
+
+import csv
+import json
+from pathlib import Path
+from typing import Optional
+import click
+from rich.console import Console
+from rich.table import Table
+from rich.panel import Panel
+
+from .pipeline.runner import PipelineRunner
+from .storage.db import DatabaseManager
+from .storage.markdown_generator import MarkdownGenerator
+from .storage.vector_store import VectorStore
+from .seed_data import CANONICAL_AGENT_CVES
+
+console = Console()
+
+
+@click.group()
+def cli():
+    """LLM Agents CVE Mining & Knowledge Base CLI."""
+    pass
+
+
+@cli.command("seed")
+def seed_command():
+    """Bootstrap knowledge base with canonical real-world LLM Agent CVEs."""
+    db = DatabaseManager()
+    md_gen = MarkdownGenerator()
+    vector_store = VectorStore()
+
+    console.print(f"[bold cyan]Bootstrapping knowledge base with {len(CANONICAL_AGENT_CVES)} canonical CVEs...[/bold cyan]")
+    for cve in CANONICAL_AGENT_CVES:
+        md_gen.generate(cve)
+        db.upsert_cve(cve)
+        vector_store.add_cve(cve)
+
+    stats = db.get_stats()
+    md_gen.generate_index(stats)
+    console.print(f"[bold green]Successfully seeded {len(CANONICAL_AGENT_CVES)} LLM Agent CVEs into knowledge base and vector store![/bold green]")
+
+
+
+@cli.command("sync")
+@click.option("--full", is_flag=True, default=False, help="Run full historical sync instead of incremental.")
+@click.option("--sources", default="ghsa,nvd,huntr", help="Comma-separated data sources to query (ghsa, nvd, huntr).")
+@click.option("--limit", type=int, default=None, help="Maximum advisories to fetch per source.")
+def sync_command(full: bool, sources: str, limit: Optional[int]):
+    """Synchronize, filter, and enrich LLM Agent CVEs."""
+    source_list = [s.strip().lower() for s in sources.split(",") if s.strip()]
+    runner = PipelineRunner()
+    runner.run_sync(full_sync=full, limit_per_source=limit, sources=source_list)
+
+
+@cli.command("query")
+@click.argument("search_text")
+@click.option("--framework", default=None, help="Filter by specific agent framework (e.g. langchain, autogen).")
+@click.option("--limit", default=5, type=int, help="Number of results to return.")
+def query_command(search_text: str, framework: Optional[str], limit: int):
+    """Semantic vector search across LLM Agent CVE knowledge base."""
+    vector_store = VectorStore()
+    results = vector_store.search(query=search_text, limit=limit, framework=framework)
+
+    if not results:
+        console.print(f"[yellow]No matching CVEs found for query: '{search_text}'[/yellow]")
+        return
+
+    console.print(f"[bold green]Search Results for:[/bold green] '{search_text}'")
+    for r in results:
+        meta = r.get("metadata", {})
+        score = r.get("score", 0.0)
+        cve_id = r.get("id")
+        title = meta.get("title", "")
+        fw = meta.get("framework", "")
+        sev = meta.get("severity", "")
+        category = meta.get("category", "")
+        card_path = meta.get("markdown_path", "")
+
+        panel_content = (
+            f"[bold cyan]Framework:[/bold cyan] {fw} | "
+            f"[bold red]Severity:[/bold red] {sev} | "
+            f"[bold yellow]Category:[/bold yellow] {category} | "
+            f"[dim]Score: {score}[/dim]\n"
+            f"[bold]Title:[/bold] {title}\n"
+            f"[blue]Knowledge Card:[/blue] {card_path or 'N/A'}"
+        )
+        console.print(Panel(panel_content, title=f"[bold]{cve_id}[/bold]", expand=False))
+
+
+@cli.command("stats")
+def stats_command():
+    """Display knowledge base statistics."""
+    db = DatabaseManager()
+    stats = db.get_stats()
+
+    console.print(f"[bold cyan]LLM Agent CVE Knowledge Base Statistics[/bold cyan]")
+    console.print(f"Total Agent CVEs: [bold green]{stats['total_agent_cves']}[/bold green]\n")
+
+    # By Framework
+    table_fw = Table(title="By Framework / Ecosystem")
+    table_fw.add_column("Framework", style="cyan")
+    table_fw.add_column("CVE Count", style="green", justify="right")
+    for fw, cnt in stats["by_framework"].items():
+        table_fw.add_row(fw, str(cnt))
+    console.print(table_fw)
+
+    # By Category
+    table_cat = Table(title="By Vulnerability Category")
+    table_cat.add_column("Category", style="yellow")
+    table_cat.add_column("CVE Count", style="green", justify="right")
+    for cat, cnt in stats["by_category"].items():
+        table_cat.add_row(cat, str(cnt))
+    console.print(table_cat)
+
+    # By Severity
+    table_sev = Table(title="By Severity")
+    table_sev.add_column("Severity", style="red")
+    table_sev.add_column("CVE Count", style="green", justify="right")
+    for sev, cnt in stats["by_severity"].items():
+        table_sev.add_row(sev, str(cnt))
+    console.print(table_sev)
+
+
+@cli.command("list")
+@click.option("--framework", default=None, help="Filter by framework.")
+@click.option("--category", default=None, help="Filter by vulnerability category.")
+@click.option("--severity", default=None, help="Filter by severity.")
+@click.option("--limit", default=20, type=int, help="Maximum entries to list.")
+def list_command(framework: Optional[str], category: Optional[str], severity: Optional[str], limit: int):
+    """List stored CVEs with optional filters."""
+    db = DatabaseManager()
+    cves = db.list_cves(framework=framework, category=category, severity=severity, limit=limit)
+
+    if not cves:
+        console.print("[yellow]No CVE records match the specified filters.[/yellow]")
+        return
+
+    table = Table(title=f"LLM Agent CVEs (Total showing: {len(cves)})")
+    table.add_column("CVE ID", style="bold cyan")
+    table.add_column("Framework", style="magenta")
+    table.add_column("Severity", style="red")
+    table.add_column("Category", style="yellow")
+    table.add_column("Title", style="white", max_width=50)
+
+    for cve in cves:
+        cat = cve.classification.vulnerability_category if cve.classification else "Unclassified"
+        table.add_row(
+            cve.cve_id,
+            cve.framework,
+            cve.severity,
+            cat,
+            cve.title[:50] + "..." if len(cve.title) > 50 else cve.title
+        )
+    console.print(table)
+
+
+@cli.command("export")
+@click.option("--format", "fmt", type=click.Choice(["json", "csv"]), default="json", help="Export format.")
+@click.option("--output", "-o", default=None, help="Output file path.")
+def export_command(fmt: str, output: Optional[str]):
+    """Export all LLM Agent CVEs to JSON or CSV."""
+    db = DatabaseManager()
+    cves = db.list_cves(limit=100000)
+
+    default_filename = f"llm_agent_cves.{fmt}"
+    out_path = Path(output) if output else Path(default_filename)
+
+    if fmt == "json":
+        data = [cve.model_dump() for cve in cves]
+        with open(out_path, "w", encoding="utf-8") as f:
+            json.dump(data, f, ensure_ascii=False, indent=2)
+    elif fmt == "csv":
+        with open(out_path, "w", encoding="utf-8", newline="") as f:
+            writer = csv.writer(f)
+            writer.writerow(["cve_id", "framework", "package", "severity", "cvss_score", "category", "title", "published_at", "markdown_path"])
+            for c in cves:
+                cat = c.classification.vulnerability_category if c.classification else ""
+                writer.writerow([
+                    c.cve_id, c.framework, c.package_name, c.severity,
+                    c.cvss_score or "", cat, c.title, c.published_at or "", c.markdown_path or ""
+                ])
+
+    console.print(f"[bold green]Successfully exported {len(cves)} CVEs to {out_path}[/bold green]")
+
+
+def main():
+    cli()
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,418 @@
+{
+  "frameworks": [
+    {
+      "name": "LangChain",
+      "ecosystems": ["pypi", "npm"],
+      "packages": [
+        "langchain",
+        "langchain-core",
+        "langchain-community",
+        "langchain-experimental",
+        "@langchain/core",
+        "@langchain/community"
+      ],
+      "repos": [
+        "langchain-ai/langchain",
+        "hwchase17/langchain"
+      ]
+    },
+    {
+      "name": "AutoGen",
+      "ecosystems": ["pypi"],
+      "packages": [
+        "pyautogen",
+        "autogen",
+        "ag2",
+        "autogen-agentchat",
+        "autogen-core"
+      ],
+      "repos": [
+        "microsoft/autogen",
+        "ag2ai/ag2"
+      ]
+    },
+    {
+      "name": "CrewAI",
+      "ecosystems": ["pypi"],
+      "packages": [
+        "crewai",
+        "crewai-tools"
+      ],
+      "repos": [
+        "crewAIInc/crewAI",
+        "joaomdmoura/crewAI"
+      ]
+    },
+    {
+      "name": "MetaGPT",
+      "ecosystems": ["pypi"],
+      "packages": [
+        "metagpt"
+      ],
+      "repos": [
+        "geekan/MetaGPT"
+      ]
+    },
+    {
+      "name": "Semantic Kernel",
+      "ecosystems": ["pypi", "nuget"],
+      "packages": [
+        "semantic-kernel",
+        "Microsoft.SemanticKernel"
+      ],
+      "repos": [
+        "microsoft/semantic-kernel"
+      ]
+    },
+    {
+      "name": "OpenHands",
+      "ecosystems": ["pypi"],
+      "packages": [
+        "openhands",
+        "opendevin",
+        "openhands-ai"
+      ],
+      "repos": [
+        "All-Hands-AI/OpenHands",
+        "OpenDevin/OpenDevin"
+      ]
+    },
+    {
+      "name": "Open Interpreter",
+      "ecosystems": ["pypi"],
+      "packages": [
+        "open-interpreter",
+        "interpreter"
+      ],
+      "repos": [
+        "OpenInterpreter/open-interpreter"
+      ]
+    },
+    {
+      "name": "AutoGPT",
+      "ecosystems": ["pypi"],
+      "packages": [
+        "autogpt",
+        "auto-gpt",
+        "forge"
+      ],
+      "repos": [
+        "Significant-Gravitas/AutoGPT"
+      ]
+    },
+    {
+      "name": "ChatDev",
+      "ecosystems": ["pypi"],
+      "packages": [
+        "chatdev"
+      ],
+      "repos": [
+        "OpenBMB/ChatDev"
+      ]
+    },
+    {
+      "name": "BabyAGI",
+      "ecosystems": ["pypi"],
+      "packages": [
+        "babyagi",
+        "superagi"
+      ],
+      "repos": [
+        "yoheinakajima/babyagi",
+        "TransformerOptimus/SuperAGI"
+      ]
+    }
+  ],
+  "platforms": [
+    {
+      "name": "Dify",
+      "ecosystems": ["pypi", "npm", "docker"],
+      "packages": [
+        "dify-client"
+      ],
+      "repos": [
+        "langgenius/dify"
+      ]
+    },
+    {
+      "name": "Flowise",
+      "ecosystems": ["npm"],
+      "packages": [
+        "flowise",
+        "flowise-components",
+        "flowise-ui"
+      ],
+      "repos": [
+        "FlowiseAI/Flowise"
+      ]
+    },
+    {
+      "name": "FastGPT",
+      "ecosystems": ["npm", "docker"],
+      "packages": [],
+      "repos": [
+        "labring/FastGPT"
+      ]
+    },
+    {
+      "name": "RAGFlow",
+      "ecosystems": ["pypi", "docker"],
+      "packages": [
+        "ragflow"
+      ],
+      "repos": [
+        "infiniflow/ragflow"
+      ]
+    },
+    {
+      "name": "AnythingLLM",
+      "ecosystems": ["npm", "docker"],
+      "packages": [
+        "anything-llm"
+      ],
+      "repos": [
+        "Mintplex-Labs/anything-llm"
+      ]
+    },
+    {
+      "name": "Open WebUI",
+      "ecosystems": ["pypi", "docker"],
+      "packages": [
+        "open-webui"
+      ],
+      "repos": [
+        "open-webui/open-webui"
+      ]
+    }
+  ],
+  "orchestration_and_rag": [
+    {
+      "name": "LlamaIndex",
+      "ecosystems": ["pypi", "npm"],
+      "packages": [
+        "llama-index",
+        "llama-index-core",
+        "llamaindex"
+      ],
+      "repos": [
+        "run-llama/llama_index"
+      ]
+    },
+    {
+      "name": "LiteLLM",
+      "ecosystems": ["pypi"],
+      "packages": [
+        "litellm"
+      ],
+      "repos": [
+        "BerriAI/litellm"
+      ]
+    },
+    {
+      "name": "vLLM",
+      "ecosystems": ["pypi"],
+      "packages": [
+        "vllm"
+      ],
+      "repos": [
+        "vllm-project/vllm"
+      ]
+    },
+    {
+      "name": "Ollama",
+      "ecosystems": ["go", "docker", "pypi"],
+      "packages": [
+        "ollama"
+      ],
+      "repos": [
+        "ollama/ollama"
+      ]
+    },
+    {
+      "name": "Chroma",
+      "ecosystems": ["pypi", "npm"],
+      "packages": [
+        "chromadb"
+      ],
+      "repos": [
+        "chroma-core/chroma"
+      ]
+    },
+    {
+      "name": "Qdrant",
+      "ecosystems": ["pypi", "cargo", "docker"],
+      "packages": [
+        "qdrant-client"
+      ],
+      "repos": [
+        "qdrant/qdrant"
+      ]
+    },
+    {
+      "name": "Weaviate",
+      "ecosystems": ["pypi", "go", "docker"],
+      "packages": [
+        "weaviate-client"
+      ],
+      "repos": [
+        "weaviate/weaviate"
+      ]
+    },
+    {
+      "name": "Milvus",
+      "ecosystems": ["pypi", "go", "docker"],
+      "packages": [
+        "pymilvus"
+      ],
+      "repos": [
+        "milvus-io/milvus"
+      ]
+    }
+  ],
+  "coding_and_developer_agents": [
+    {
+      "name": "Claude Code",
+      "ecosystems": ["npm", "pypi"],
+      "packages": [
+        "@anthropic-ai/claude-code",
+        "claude-code"
+      ],
+      "repos": [
+        "anthropics/claude-code",
+        "anthropic/claude-code"
+      ]
+    },
+    {
+      "name": "OpenCode",
+      "ecosystems": ["pypi", "npm"],
+      "packages": [
+        "opencode",
+        "opencode-interpreter",
+        "opencode-ai"
+      ],
+      "repos": [
+        "opencode/opencode",
+        "open-code-interpreter",
+        "opencode-ai"
+      ]
+    },
+    {
+      "name": "Hermes Agent",
+      "ecosystems": ["pypi"],
+      "packages": [
+        "hermes-agent",
+        "hermes-function-calling",
+        "nous-hermes"
+      ],
+      "repos": [
+        "NousResearch/Hermes",
+        "NousResearch/Nous-Hermes"
+      ]
+    },
+    {
+      "name": "OpenClaw",
+      "ecosystems": ["pypi", "npm"],
+      "packages": [
+        "openclaw",
+        "open-claw"
+      ],
+      "repos": [
+        "openclaw/openclaw"
+      ]
+    },
+    {
+      "name": "Antigravity",
+      "ecosystems": ["pypi", "npm"],
+      "packages": [
+        "antigravity",
+        "agy",
+        "@google/antigravity"
+      ],
+      "repos": [
+        "google/antigravity",
+        "google-deepmind/antigravity"
+      ]
+    },
+    {
+      "name": "OpenAI Codex",
+      "ecosystems": ["pypi", "npm"],
+      "packages": [
+        "openai-codex",
+        "@openai/codex",
+        "codex-cli",
+        "codex"
+      ],
+      "repos": [
+        "openai/codex"
+      ]
+    },
+    {
+      "name": "Tare",
+      "ecosystems": ["pypi", "npm"],
+      "packages": [
+        "tare",
+        "tare-ai"
+      ],
+      "repos": [
+        "tare-ai/tare",
+        "tare/tare"
+      ]
+    },
+    {
+      "name": "Windsurf",
+      "ecosystems": ["npm", "pypi", "binary"],
+      "packages": [
+        "windsurf",
+        "codeium",
+        "codeium-windsurf"
+      ],
+      "repos": [
+        "Exafunction/codeium",
+        "codeium/windsurf"
+      ]
+    },
+    {
+      "name": "Aider",
+      "ecosystems": ["pypi"],
+      "packages": [
+        "aider-chat",
+        "aider"
+      ],
+      "repos": [
+        "Aider-AI/aider"
+      ]
+    },
+    {
+      "name": "SWE-agent",
+      "ecosystems": ["pypi"],
+      "packages": [
+        "swe-agent",
+        "sweagent"
+      ],
+      "repos": [
+        "princeton-nlp/SWE-agent"
+      ]
+    },
+    {
+      "name": "Cursor",
+      "ecosystems": ["binary", "npm"],
+      "packages": [
+        "cursor",
+        "cursor-ide"
+      ],
+      "repos": [
+        "getcursor/cursor"
+      ]
+    },
+    {
+      "name": "Plandex",
+      "ecosystems": ["go", "binary"],
+      "packages": [
+        "plandex"
+      ],
+      "repos": [
+        "plandex-ai/plandex"
+      ]
+    }
+  ]
+}
