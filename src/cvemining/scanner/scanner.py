@@ -182,7 +182,7 @@ class AgentScanner:
             except Exception:
                 self.vector_store = None
 
-    def _retrieve_rag_context(self, query: str, limit: int = 2) -> List[Dict[str, Any]]:
+    def _retrieve_rag_context(self, query: str, limit: int = 5) -> List[Dict[str, Any]]:
         """Retrieve most relevant historical Agent CVE cases from vector store or fallback database."""
         if self.vector_store:
             try:
@@ -276,7 +276,7 @@ class AgentScanner:
 
                     # Retrieve RAG cases
                     rag_query = f"{match.dependency.name} {match.cve.title} {root_cause} {snippet_sample}"
-                    rag_cases = self._retrieve_rag_context(rag_query, limit=2)
+                    rag_cases = self._retrieve_rag_context(rag_query, limit=5)
                     code_lang = "typescript" if location.endswith((".ts", ".tsx", ".js", ".mjs")) else "python"
 
                     audit_res = self.llm_judge.audit_reachability(
@@ -312,7 +312,7 @@ class AgentScanner:
 
                     code_lang = "typescript" if f.file_path.endswith((".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs")) else "python"
                     rag_query = f"{f.auditor_name} {f.title} {f.category} {f.code_snippet}"
-                    rag_cases = self._retrieve_rag_context(rag_query, limit=2)
+                    rag_cases = self._retrieve_rag_context(rag_query, limit=5)
 
                     audit_res = self.llm_judge.audit_reachability(
                         cve_id=f.id,

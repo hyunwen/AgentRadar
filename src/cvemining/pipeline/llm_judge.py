@@ -234,7 +234,7 @@ class LLMJudge:
             has_sinks = len(sinks_list) > 0
             rag_ref_str = ""
             if rag_cves:
-                rag_ref_str = f" Historical precedents ({', '.join(rag_cves[:2])}) indicate high exploitability in similar Agent workflows."
+                rag_ref_str = f" Historical precedents ({', '.join(rag_cves[:5])}) indicate high exploitability in similar Agent workflows."
 
             return {
                 "is_exploitable": has_sinks or bool(rag_context),

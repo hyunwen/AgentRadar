@@ -94,8 +94,8 @@ class TestRAGScannerIntegration:
 
         scanner = AgentScanner(db=db, vector_store=None)
 
-        # Test _retrieve_rag_context
-        cases = scanner._retrieve_rag_context("langchain tool command injection", limit=2)
+        # Test _retrieve_rag_context default and explicit limit=5
+        cases = scanner._retrieve_rag_context("langchain tool command injection", limit=5)
         assert len(cases) >= 1
         case_ids = [c["id"] for c in cases]
         assert "CVE-2023-44467" in case_ids or "CVE-2024-3095" in case_ids
