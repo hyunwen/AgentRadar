@@ -167,6 +167,63 @@ export const ChatMessage = ({ message }: { message: { content: string } }) => {
         assert any("CVE-2026-70486" in f.details for f in findings)
         assert any(f.severity == "CRITICAL" for f in findings)
 
+    def test_detect_solidjs_jsx_inner_html_opencode_pattern(self, tmp_path: Path):
+        code_file = tmp_path / "content-markdown.tsx"
+        code_file.write_text("""
+import { markedWithShiki } from './markdown';
+
+export function ContentMarkdown(props) {
+    const html = () => markedWithShiki.parse(props.text);
+    return (
+        <div data-slot="markdown" innerHTML={html()} />
+    );
+}
+""", encoding="utf-8")
+
+        auditor = XSSAuditor()
+        findings = auditor.audit(target_path=tmp_path)
+
+        assert len(findings) >= 1
+        assert any("Unsafe JSX/SolidJS innerHTML" in f.title for f in findings)
+        assert any("CVE-2026-22813" in f.details for f in findings)
+        assert any(f.severity == "CRITICAL" for f in findings)
+
+    def test_safe_solidjs_jsx_with_dompurify(self, tmp_path: Path):
+        code_file = tmp_path / "SafeMarkdown.tsx"
+        code_file.write_text("""
+import DOMPurify from 'dompurify';
+import { marked } from 'marked';
+
+export function SafeMarkdown(props) {
+    const html = () => DOMPurify.sanitize(marked.parse(props.text));
+    return (
+        <div innerHTML={html()} />
+    );
+}
+""", encoding="utf-8")
+
+        auditor = XSSAuditor()
+        findings = auditor.audit(target_path=tmp_path)
+        assert len(findings) == 0
+
+    def test_detect_unsanitized_markdown_parser_pipeline(self, tmp_path: Path):
+        code_file = tmp_path / "parser.ts"
+        code_file.write_text("""
+import { marked } from 'marked';
+
+export function renderMarkdown(raw: string) {
+    return marked.parse(raw);
+}
+""", encoding="utf-8")
+
+        auditor = XSSAuditor()
+        findings = auditor.audit(target_path=tmp_path)
+
+        assert len(findings) >= 1
+        assert any("Unsanitized Markdown Parser Output" in f.title for f in findings)
+        assert any("marked.parse" in f.title for f in findings)
+
+
 
 class TestXSSAuditorScannerIntegration:
     def test_registry_and_selection(self):

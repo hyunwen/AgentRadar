@@ -161,11 +161,16 @@ class ScanReport:
                 )
                 packs.append(md)
 
-        content = (
-            "\n\n" + ("=" * 80) + "\n\n".join(packs)
-            if packs
-            else "# No reachable or high-severity vulnerabilities found to pack."
-        )
+        if not packs:
+            content = "# No reachable or high-severity vulnerabilities found to pack."
+        else:
+            dossier = AuditPromptPacker.generate_attack_chain_dossier(
+                target_name=self.target_path,
+                findings=self.findings,
+                vulnerable_matches=self.vulnerable_matches,
+            )
+            content = f"{dossier}\n\n---\n\n" + "\n\n---\n\n".join(packs)
+
         output_path.parent.mkdir(parents=True, exist_ok=True)
         output_path.write_text(content, encoding="utf-8")
 

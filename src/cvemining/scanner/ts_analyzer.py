@@ -136,6 +136,19 @@ class TSCodeAnalyzer:
         re.IGNORECASE,
     )
 
+    # 6. SolidJS / Preact / JSX innerHTML / outerHTML attribute: innerHTML={expr} or outerHTML={expr}
+    JSX_INNER_HTML_REGEX = re.compile(
+        r"""\b(?P<attr>innerHTML|outerHTML)\s*=\s*\{(?P<expr>[^}]+)\}""",
+        re.MULTILINE,
+    )
+
+    # 7. Unsanitized Markdown parser output in TS/JS:
+    # marked.parse(...), markedWithShiki.parse(...), markdownit.render(...), md.render(...)
+    MARKDOWN_PARSER_REGEX = re.compile(
+        r"""\b(?P<caller>[a-zA-Z0-9_$]*(?:marked|markdown|md)[a-zA-Z0-9_$]*)\s*\.\s*(?P<method>parse|render)\s*\(\s*(?P<arg>[^,\)]+)""",
+        re.IGNORECASE,
+    )
+
     XSS_SANITIZER_PATTERNS = {
         "dompurify",
         "sanitizehtml",
@@ -149,6 +162,8 @@ class TSCodeAnalyzer:
         "striptags",
         "purify",
         "sanitize",
+        "rehypesanitize",
+        "rehype-sanitize",
     }
 
     SQL_KEYWORDS = {"select", "insert", "update", "delete", "from", "where", "drop", "table"}
@@ -737,6 +752,96 @@ class TSCodeAnalyzer:
                                 auditor_name="XSSAuditor",
                                 title="Insecure Iframe Sandbox: allow-same-origin + allow-scripts",
                                 severity="CRITICAL",
+                                category=category,
+                                file_path=str(f),
+                                line_number=line_idx,
+                                code_snippet=snippet,
+                                details=details,
+                                remediation=remediation,
+                                is_reachable=True,
+                            )
+                        )
+
+                # 6. SolidJS / Preact / JSX innerHTML={expr} (OpenCode CVE-2026-22813 Pattern)
+                for m in cls.JSX_INNER_HTML_REGEX.finditer(content):
+                    attr = m.group("attr")
+                    expr = m.group("expr").strip()
+                    if expr in ['""', "''", "``", "null", "undefined"]:
+                        continue
+                    if has_sanitizer(expr):
+                        continue
+
+                    line_idx = content[: m.start()].count("\n") + 1
+                    line = lines[line_idx - 1] if 0 <= line_idx - 1 < len(lines) else ""
+                    if line.strip().startswith("//") or line.strip().startswith("<!--") or line.strip().startswith("/*"):
+                        continue
+
+                    neighbor_window = "\n".join(lines[max(0, line_idx - 4): min(len(lines), line_idx + 2)])
+                    if has_sanitizer(neighbor_window):
+                        continue
+
+                    is_llm_ctx = any(k in expr.lower() for k in ["message", "content", "prompt", "token", "markdown", "chat", "response", "data", "text", "html", "output", "props"])
+                    has_md_parser = bool(cls.MARKDOWN_PARSER_REGEX.search(content))
+                    severity = "CRITICAL" if (is_llm_ctx or has_md_parser) else "HIGH"
+
+                    hash_str = hashlib.md5(f"{f}:{line_idx}:{attr}".encode("utf-8")).hexdigest()[:8]
+                    snippet = BaseAuditor.get_code_snippet(lines, line_idx)
+
+                    details = (
+                        f"Unsanitized JSX/SolidJS/Preact attribute '{attr}={{{expr}}}' rendered directly in UI template (similar to OpenCode CVE-2026-22813). "
+                        "If this content originates from untrusted LLM markdown, chat messages, or external user input without DOMPurify sanitization, "
+                        "an attacker can trigger Stored Cross-Site Scripting (XSS) and pivot to local CLI/PTY execution."
+                    )
+                    remediation = (
+                        f"Wrap the rendered HTML with DOMPurify.sanitize({expr}) before passing to {attr}, "
+                        "or ensure the markdown parser pipeline utilizes a sanitization filter (e.g. DOMPurify or rehype-sanitize)."
+                    )
+
+                    findings.append(
+                        AuditFinding(
+                            id=f"XSS-JSX-{hash_str}",
+                            auditor_name="XSSAuditor",
+                            title=f"Unsafe JSX/SolidJS {attr} in Agent UI",
+                            severity=severity,
+                            category=category,
+                            file_path=str(f),
+                            line_number=line_idx,
+                            code_snippet=snippet,
+                            details=details,
+                            remediation=remediation,
+                            is_reachable=True,
+                        )
+                    )
+
+                # 7. Unsanitized Markdown parser output pipeline (OpenCode CVE-2026-22813 Pattern)
+                if not has_sanitizer(content):
+                    for m in cls.MARKDOWN_PARSER_REGEX.finditer(content):
+                        caller = m.group("caller")
+                        method = m.group("method")
+                        arg = m.group("arg").strip()
+                        line_idx = content[: m.start()].count("\n") + 1
+                        line = lines[line_idx - 1] if 0 <= line_idx - 1 < len(lines) else ""
+                        if line.strip().startswith("//") or line.strip().startswith("/*"):
+                            continue
+
+                        hash_str = hashlib.md5(f"{f}:{line_idx}:{caller}_{method}".encode("utf-8")).hexdigest()[:8]
+                        snippet = BaseAuditor.get_code_snippet(lines, line_idx)
+
+                        details = (
+                            f"Markdown parser '{caller}.{method}({arg})' converts markdown to raw HTML without DOMPurify or HTML sanitization in this module. "
+                            "Untrusted Agent messages or user markdown containing malicious HTML/XSS payloads (e.g., `<img src=x onerror=...>`, `<svg onload=...>`) "
+                            "will be emitted as unescaped raw HTML."
+                        )
+                        remediation = (
+                            f"Feed the output through DOMPurify.sanitize({caller}.{method}(...)) or configure a sanitize plugin before rendering in the DOM."
+                        )
+
+                        findings.append(
+                            AuditFinding(
+                                id=f"XSS-MARKDOWN-{hash_str}",
+                                auditor_name="XSSAuditor",
+                                title=f"Unsanitized Markdown Parser Output: {caller}.{method}()",
+                                severity="HIGH",
                                 category=category,
                                 file_path=str(f),
                                 line_number=line_idx,

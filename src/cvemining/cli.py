@@ -245,7 +245,7 @@ def export_command(fmt: str, output: Optional[str]):
 @cli.command("scan")
 @click.argument("target", required=False, default=None)
 @click.option("--env", is_flag=True, default=False, help="Scan packages installed in currently active Python environment.")
-@click.option("--modules", "-m", default=None, help="Comma-separated auditor modules to run: dependency,tool,ssrf,sandbox,memory,xss,file,secret,loop,auth, or all.")
+@click.option("--modules", "-m", default=None, help="Comma-separated auditor modules to run: dependency,tool,ssrf,sandbox,memory,xss,file,secret,loop,auth,parity, or all.")
 @click.option("--reachability/--no-reachability", default=True, help="Enable/disable Tier 2 AST source code reachability analysis.")
 @click.option("--skip-llm", is_flag=True, default=False, help="Skip calling external LLM API (force offline AST-only mode).")
 @click.option("--export-audit-pack", "-e", default=None, help="Export comprehensive Audit Prompt Pack markdown file for AI security agents.")
