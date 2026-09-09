@@ -147,3 +147,20 @@ def execute_terminal(cmd: str):
         pack_text = pack_path.read_text(encoding="utf-8")
         assert "Retrieved RAG Threat Intel" in pack_text
         assert "CVE-2023-44467" in pack_text
+
+    def test_scanner_rag_retrieval_no_dump_on_irrelevant_query(self, tmp_path: Path):
+        db = DatabaseManager(db_path=tmp_path / "test_rag_clean.db")
+        cve = AggregatedCVE(
+            cve_id="CVE-2023-44467",
+            title="LangChain Command Injection",
+            framework="LangChain",
+            package_name="langchain",
+            severity="CRITICAL",
+        )
+        db.upsert_cve(cve)
+        scanner = AgentScanner(db=db, vector_store=None)
+
+        # Generic code query with no matching package should return empty list, NOT random CVEs
+        cases = scanner._retrieve_rag_context("InsecureToolAuditor Insecure Shell Execution subprocess.run", limit=5)
+        assert len(cases) == 0
+

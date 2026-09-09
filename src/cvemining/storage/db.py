@@ -278,17 +278,36 @@ class DatabaseManager:
         dup_filter = "" if include_duplicates else " AND (duplicate_of IS NULL OR duplicate_of = '')"
         agent_filter = " AND is_llm_agent_related = 1" if agent_only else ""
 
-        query = f"""
-            SELECT full_data FROM cve_records
-            WHERE (
-                REPLACE(LOWER(package_name), '-', '_') = ?
-                OR REPLACE(LOWER(framework), '-', '_') = ?
-                OR REPLACE(LOWER(package_name), '-', '_') LIKE ?
-            )
-            {agent_filter}{dup_filter}
-            ORDER BY cvss_score DESC
-        """
-        params = [norm_pkg, norm_pkg, f"%{norm_pkg}%"]
+        # Avoid matching generic keywords as substrings of unrelated packages
+        GENERIC_KEYWORDS = {
+            "app", "core", "client", "server", "web", "tool", "api", "cli", "sdk",
+            "agent", "base", "main", "test", "common", "utils", "util", "lib", "node"
+        }
+
+        if norm_pkg in GENERIC_KEYWORDS or len(norm_pkg) < 4:
+            query = f"""
+                SELECT full_data FROM cve_records
+                WHERE (
+                    REPLACE(LOWER(package_name), '-', '_') = ?
+                    OR REPLACE(LOWER(framework), '-', '_') = ?
+                )
+                {agent_filter}{dup_filter}
+                ORDER BY cvss_score DESC
+            """
+            params = [norm_pkg, norm_pkg]
+        else:
+            query = f"""
+                SELECT full_data FROM cve_records
+                WHERE (
+                    REPLACE(LOWER(package_name), '-', '_') = ?
+                    OR REPLACE(LOWER(framework), '-', '_') = ?
+                    OR REPLACE(LOWER(package_name), '-', '_') LIKE ?
+                    OR REPLACE(LOWER(package_name), '-', '_') LIKE ?
+                )
+                {agent_filter}{dup_filter}
+                ORDER BY cvss_score DESC
+            """
+            params = [norm_pkg, norm_pkg, f"{norm_pkg}_%", f"%/{norm_pkg}"]
 
         with self._get_connection() as conn:
             cursor = conn.cursor()

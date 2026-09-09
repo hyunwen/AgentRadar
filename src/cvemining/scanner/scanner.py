@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
@@ -195,27 +196,42 @@ class AgentScanner:
             except Exception:
                 self.vector_store = None
 
-    def _retrieve_rag_context(self, query: str, limit: int = 5) -> List[Dict[str, Any]]:
-        """Retrieve most relevant historical Agent CVE cases from vector store or fallback database."""
+    def _retrieve_rag_context(self, query: str, limit: int = 3, min_score: float = 0.5) -> List[Dict[str, Any]]:
+        """Retrieve most relevant historical Agent CVE cases from vector store or exact keyword search."""
         if self.vector_store:
             try:
-                results = self.vector_store.search(query=query, limit=limit)
+                results = self.vector_store.search(query=query, limit=limit, min_score=min_score)
                 if results:
                     return results
             except Exception:
                 pass
 
-        # Fallback to database keyword/title search if vector store has no results
+        # Stopwords to prevent generic auditor names and code tokens from triggering false CVE matches
+        GENERIC_STOPWORDS = {
+            "insecuretoolauditor", "ssrefauditor", "ssrf", "xssauditor", "dependencyauditor",
+            "fileworkspaceauditor", "credentialleakauditor", "runawayagentauditor",
+            "agentauthauditor", "paritygapdetector", "auditor", "insecure", "tool",
+            "shell", "execution", "python", "typescript", "javascript", "code",
+            "file", "path", "memory", "state", "server", "client", "test", "tests",
+            "agent", "agents", "model", "prompt", "chat", "token", "response",
+            "request", "requests", "http", "https", "url", "api", "data", "input",
+            "output", "user", "call", "func", "function", "module", "package", "app", "core",
+            "leak", "secret", "cross", "site", "scripting", "traversal", "auth", "rbac"
+        }
+
         try:
-            tokens = [t.lower() for t in query.split() if len(t) > 3][:3]
+            raw_tokens = [t.lower().strip() for t in re.findall(r"\b[a-zA-Z0-9_\-\.]{3,}\b", query)]
+            tokens = [t for t in raw_tokens if t not in GENERIC_STOPWORDS]
             fallback_cves = []
             for token in tokens:
                 matched = self.db.find_cves_by_package(token)
                 if matched:
                     fallback_cves.extend(matched[:limit])
                     break
+
+            # STRICT FIX: NEVER return random CVEs if no genuine matches exist!
             if not fallback_cves:
-                fallback_cves = self.db.list_cves(limit=limit)
+                return []
 
             return [
                 {
@@ -367,7 +383,18 @@ class AgentScanner:
                     )
 
                 code_lang = "typescript" if f.file_path.endswith((".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs")) else "python"
-                rag_query = f"{f.auditor_name} {f.title} {f.category} {f.code_snippet}"
+                file_context = ""
+                try:
+                    fpath = Path(f.file_path)
+                    if fpath.is_file():
+                        content_head = fpath.read_text(encoding="utf-8", errors="ignore")[:600]
+                        import_tokens = re.findall(r"(?:import|from)\s+([a-zA-Z0-9_-]+)", content_head)
+                        if import_tokens:
+                            file_context = " ".join(import_tokens)
+                except Exception:
+                    pass
+
+                rag_query = f"{file_context} {f.auditor_name} {f.title} {f.category} {f.code_snippet}"
                 rag_cases = self._retrieve_rag_context(rag_query, limit=5)
 
                 audit_res = self.llm_judge.audit_reachability(

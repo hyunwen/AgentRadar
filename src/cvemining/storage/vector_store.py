@@ -90,7 +90,7 @@ class SimpleLocalVectorIndex:
         if auto_save:
             self._save()
 
-    def query(self, query_text: str, top_k: int = 5, framework: Optional[str] = None) -> List[Dict[str, Any]]:
+    def query(self, query_text: str, top_k: int = 5, framework: Optional[str] = None, min_score: float = 0.1) -> List[Dict[str, Any]]:
         query_vec = self._compute_vector(query_text)
         scores: List[Tuple[float, str, Dict[str, Any]]] = []
 
@@ -99,7 +99,7 @@ class SimpleLocalVectorIndex:
             if framework and meta.get("framework", "").lower() != framework.lower():
                 continue
             sim = self._cosine_sim(query_vec, doc.get("tf_vector", {}))
-            if sim > 0:
+            if sim >= min_score:
                 scores.append((sim, doc_id, doc))
 
         scores.sort(key=lambda x: x[0], reverse=True)
@@ -288,7 +288,8 @@ class VectorStore:
         self,
         query: str,
         limit: int = 5,
-        framework: Optional[str] = None
+        framework: Optional[str] = None,
+        min_score: float = 0.1
     ) -> List[Dict[str, Any]]:
         """Semantic search against CVE knowledge base."""
         dense_vec = self._get_embedding(query)
@@ -323,12 +324,14 @@ class VectorStore:
                 if points:
                     results = []
                     for p in points:
-                        results.append({
-                            "id": p.payload.get("cve_id", str(p.id)),
-                            "score": round(float(p.score), 4),
-                            "text": p.payload.get("text", ""),
-                            "metadata": p.payload
-                        })
+                        score = round(float(p.score), 4)
+                        if score >= min_score:
+                            results.append({
+                                "id": p.payload.get("cve_id", str(p.id)),
+                                "score": score,
+                                "text": p.payload.get("text", ""),
+                                "metadata": p.payload
+                            })
                     return results
             except Exception:
                 pass
@@ -353,19 +356,20 @@ class VectorStore:
                 results = []
                 if res and res.get("ids") and res["ids"][0]:
                     for i, doc_id in enumerate(res["ids"][0]):
-                        meta = res["metadatas"][0][i] if res.get("metadatas") else {}
-                        doc = res["documents"][0][i] if res.get("documents") else ""
                         dist = res["distances"][0][i] if res.get("distances") else 0.0
                         score = round(1.0 - (dist if dist <= 1.0 else 1.0), 4)
-                        results.append({
-                            "id": doc_id,
-                            "score": score,
-                            "text": doc,
-                            "metadata": meta
-                        })
+                        if score >= min_score:
+                            meta = res["metadatas"][0][i] if res.get("metadatas") else {}
+                            doc = res["documents"][0][i] if res.get("documents") else ""
+                            results.append({
+                                "id": doc_id,
+                                "score": score,
+                                "text": doc,
+                                "metadata": meta
+                            })
                     return results
             except Exception:
                 pass
 
         # 3. Fallback search (TF-IDF cosine similarity)
-        return self.fallback_index.query(query, top_k=limit, framework=framework)
+        return self.fallback_index.query(query, top_k=limit, framework=framework, min_score=min_score)
