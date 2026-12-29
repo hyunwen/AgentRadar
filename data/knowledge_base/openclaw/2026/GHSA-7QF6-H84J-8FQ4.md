@@ -5,7 +5,7 @@ framework: "OpenClaw"
 package: "openclaw"
 severity: LOW
 cvss_vector: "CVSS:4.0/AV:N/AC:H/AT:P/PR:L/UI:N/VC:N/VI:N/VA:N/SC:L/SI:N/SA:N"
-category: "Remote Code Execution (RCE) / Sandbox Escape"
+category: "SSRF / Unrestricted Network Access"
 affected_versions: "Unknown"
 fixed_versions: "2026.2.26"
 published_date: "2026-03-03T22:21:59Z"
@@ -15,7 +15,7 @@ sources: ["osv"]
 
 # GHSA-7qf6-h84j-8fq4: OpenClaw: Microsoft Teams media fetch paths bypass shared SSRF guard model
 
-> **Severity**: `LOW`  | **Framework**: `OpenClaw` | **Category**: `Remote Code Execution (RCE) / Sandbox Escape`
+> **Severity**: `LOW`  | **Framework**: `OpenClaw` | **Category**: `SSRF / Unrestricted Network Access`
 
 
 
@@ -50,20 +50,20 @@ OpenClaw thanks @tdjackey for reporting.
 
 ## 3. Root Cause Analysis
 
-Agent code interpreter or tool execution environment lacks effective sandbox isolation, allowing host command execution.
+Agent network request tools do not restrict private intranet IP ranges or cloud metadata services.
 
 
 ## 4. Attack Vector & Exploitation Scenario
 
-- **Attack Vector**: Crafted expressions or code trigger interpreter execution
+- **Attack Vector**: Inducing agent web fetching or retrieval tools to access internal network addresses
 
 
-- **Context Analysis**: Classified via deterministic heuristic engine (Framework: OpenClaw, Category: Remote Code Execution (RCE) / Sandbox Escape).
+- **Context Analysis**: Classified via deterministic heuristic engine (Framework: OpenClaw, Category: SSRF / Unrestricted Network Access).
 
 
 ## 5. Remediation & Mitigation
 
-Isolate code interpreters inside containerized sandboxes (e.g., Docker, gVisor) with non-root privileges.
+Deploy outbound network firewalls and block private IP ranges (127.0.0.1, 10.0.0.0/8, 169.254.0.0/16).
 
 
 ## 6. Associated CWE & Security Attributes

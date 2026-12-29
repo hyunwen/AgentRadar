@@ -5,7 +5,7 @@ framework: "OpenClaw"
 package: "openclaw"
 severity: MEDIUM
 cvss_vector: "CVSS:4.0/AV:L/AC:L/AT:N/PR:N/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N"
-category: "Remote Code Execution (RCE) / Sandbox Escape"
+category: "Other Agent Vulnerability"
 affected_versions: "Unknown"
 fixed_versions: "2026.2.22"
 published_date: "2026-03-04T19:02:59Z"
@@ -15,7 +15,7 @@ sources: ["osv"]
 
 # GHSA-9mph-4f7v-fmvh: OpenClaw has agent avatar symlink traversal in gateway session metadata
 
-> **Severity**: `MEDIUM`  | **Framework**: `OpenClaw` | **Category**: `Remote Code Execution (RCE) / Sandbox Escape`
+> **Severity**: `MEDIUM`  | **Framework**: `OpenClaw` | **Category**: `Other Agent Vulnerability`
 
 
 
@@ -55,20 +55,20 @@ OpenClaw thanks @aether-ai-agent for reporting.
 
 ## 3. Root Cause Analysis
 
-Agent code interpreter or tool execution environment lacks effective sandbox isolation, allowing host command execution.
+Potential security flaw caused by insufficient input or execution context validation.
 
 
 ## 4. Attack Vector & Exploitation Scenario
 
-- **Attack Vector**: Crafted expressions or code trigger interpreter execution
+- **Attack Vector**: Attacker crafts malicious input
 
 
-- **Context Analysis**: Classified via deterministic heuristic engine (Framework: OpenClaw, Category: Remote Code Execution (RCE) / Sandbox Escape).
+- **Context Analysis**: Classified via deterministic heuristic engine (Framework: OpenClaw, Category: Other Agent Vulnerability).
 
 
 ## 5. Remediation & Mitigation
 
-Isolate code interpreters inside containerized sandboxes (e.g., Docker, gVisor) with non-root privileges.
+Upgrade to the latest patched release, enforce strict input validation, and restrict component permissions.
 
 
 ## 6. Associated CWE & Security Attributes

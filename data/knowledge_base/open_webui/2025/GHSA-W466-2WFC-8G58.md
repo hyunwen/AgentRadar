@@ -6,7 +6,7 @@ package: "open-webui"
 severity: HIGH
 cvss_score: 7.5
 cvss_vector: "CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H"
-category: "Remote Code Execution (RCE) / Sandbox Escape"
+category: "Denial of Service (Resource Exhaustion)"
 affected_versions: "0.1.124; 0.1.125; 0.2.0; 0.2.1; 0.2.2"
 fixed_versions: "0.5.8"
 published_date: "2025-03-20T12:32:44Z"
@@ -16,7 +16,7 @@ sources: ["osv"]
 
 # GHSA-w466-2wfc-8g58: Open WebUI has vulnerable dependency on starlette via fastapi
 
-> **Severity**: `HIGH` (CVSS 7.5) | **Framework**: `Open WebUI` | **Category**: `Remote Code Execution (RCE) / Sandbox Escape`
+> **Severity**: `HIGH` (CVSS 7.5) | **Framework**: `Open WebUI` | **Category**: `Denial of Service (Resource Exhaustion)`
 
 
 
@@ -31,20 +31,20 @@ In version 0.3.32 of open-webui, the application uses a vulnerable version of th
 
 ## 3. Root Cause Analysis
 
-Agent code interpreter or tool execution environment lacks effective sandbox isolation, allowing host command execution.
+Missing resource budgets, input size caps, or iteration limits allow service disruption.
 
 
 ## 4. Attack Vector & Exploitation Scenario
 
-- **Attack Vector**: Crafted expressions or code trigger interpreter execution
+- **Attack Vector**: Crafted requests trigger excessive CPU, memory, or crash conditions
 
 
-- **Context Analysis**: Classified via deterministic heuristic engine (Framework: Open WebUI, Category: Remote Code Execution (RCE) / Sandbox Escape).
+- **Context Analysis**: Classified via deterministic heuristic engine (Framework: Open WebUI, Category: Denial of Service (Resource Exhaustion)).
 
 
 ## 5. Remediation & Mitigation
 
-Isolate code interpreters inside containerized sandboxes (e.g., Docker, gVisor) with non-root privileges.
+Enforce strict request size limits, timeouts, and input validation.
 
 
 ## 6. Associated CWE & Security Attributes

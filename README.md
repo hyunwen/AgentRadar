@@ -29,7 +29,7 @@ AgentRadar provides an end-to-end security framework to discover, evaluate, cata
    - Supports **Streamable HTTP** (`streamable-http`), **Server-Sent Events** (`sse`), and standard **stdio** transports.
    - Exposes 6 specialized tools, dynamic `cve://` resources, and audit prompt templates.
 6. **Dual-Mode Knowledge Base**:
-   - **Human-Readable**: Standardized 7-section Markdown knowledge cards per CVE (`data/knowledge_base/**/*.md`, **1,253 cards across 28 frameworks**, 2023–2026).
+   - **Human-Readable**: Standardized 7-section Markdown knowledge cards per CVE (`data/knowledge_base/**/*.md`, **1,253 cards across 27 frameworks**, 2023–2026).
    - **Machine-Queryable**: Vector search (**Qdrant** / **ChromaDB** / local fallback) + SQLite relational metadata store (`data/cve.db`).
 
 ---
@@ -101,7 +101,7 @@ AgentRadar/
 │   ├── scanner/                   # 12 modular auditors, AST/TS analyzers, parity detector & hypothesis packer
 │   ├── mcp/                       # Model Context Protocol server (tools, resources, prompts)
 │   └── storage/                   # SQLite, Markdown card renderer, and Vector Store
-├── tests/                         # Automated test suite (138 tests)
+├── tests/                         # Automated test suite (140 tests)
 ├── .env.example                   # Environment variables template
 ├── pyproject.toml                 # Package metadata and dependencies
 └── README.md
@@ -296,7 +296,7 @@ When connected via MCP, AgentRadar exposes:
 
 ## 🧪 Testing
 
-Run the full automated test suite (138 tests covering collectors, filters, fusion, storage, all 12 auditors, parity detector, audit packer, and MCP):
+Run the full automated test suite (140 tests covering collectors, filters, fusion, storage, all 12 auditors, parity detector, audit packer, and MCP):
 ```bash
 pytest -v
 ```

@@ -29,7 +29,7 @@ AgentRadar 提供端到端的安全能力，用于发现、评估、归档和检
    - 支持 **Streamable HTTP**（`streamable-http`）、**Server-Sent Events**（`sse`）和 **stdio** 三种传输协议。
    - 暴露 6 个专业工具（Tools）、动态 `cve://` 资源（Resources）以及审计提示模板（Prompts）。
 6. **双模知识库**：
-   - **人类可读**：每条 CVE 对应标准化 7 段式 Markdown 知识卡片（`data/knowledge_base/**/*.md`，**1,253 张卡片，覆盖 28 个框架，2023–2026**）。
+   - **人类可读**：每条 CVE 对应标准化 7 段式 Markdown 知识卡片（`data/knowledge_base/**/*.md`，**1,253 张卡片，覆盖 27 个框架，2023–2026**）。
    - **机器可检索**：向量检索（**Qdrant** / **ChromaDB** / 本地回退索引）+ SQLite 关系型元数据存储（`data/cve.db`）。
 
 ---
@@ -102,7 +102,7 @@ AgentRadar/
 │   ├── scanner/                   # 12 大模块化审计器、AST/TS 分析器、基线反差探测器与假说打包器
 │   ├── mcp/                       # Model Context Protocol 服务 (tools, resources, prompts)
 │   └── storage/                   # SQLite、Markdown 卡片渲染与向量存储
-├── tests/                         # 自动化测试套件（138 个测试用例）
+├── tests/                         # 自动化测试套件（140 个测试用例）
 ├── .env.example                   # 环境变量模板
 ├── pyproject.toml                 # 包元数据与依赖
 ├── README.md                      # 英文文档（默认）
@@ -296,7 +296,7 @@ agentradar export --format csv -o data/llm_agent_cves.csv
 
 ## 🧪 测试
 
-运行完整自动化测试套件（共 138 个测试用例，覆盖采集器、过滤器、融合去重、存储、12 大审计器、基线反差探测、假说打包器及 MCP）：
+运行完整自动化测试套件（共 140 个测试用例，覆盖采集器、过滤器、融合去重、存储、12 大审计器、基线反差探测、假说打包器及 MCP）：
 ```bash
 pytest -v
 ```

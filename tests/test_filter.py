@@ -130,3 +130,76 @@ def test_user_agent_exclusion(filter_engine):
     result = filter_engine.evaluate(adv)
     assert result.passed is False
     assert result.stage == "REJECTED"
+
+
+def test_heuristic_classifier_priority_and_normalization():
+    from cvemining.models.classification import VulnerabilityCategory
+    from cvemining.pipeline.llm_judge import LLMJudge
+
+    judge = LLMJudge(api_key=None)
+
+    dos_adv = RawAdvisory(
+        source="nvd", source_id="CVE-2026-1", cve_id="CVE-2026-1",
+        title="SGLang Denial of Service via unbounded memory allocation",
+        description="Remote attackers can cause DoS and crash.",
+        affected_packages=["sglang"],
+    )
+    assert judge._heuristic_fallback(dos_adv).vulnerability_category == VulnerabilityCategory.DOS.value
+
+    auth_adv = RawAdvisory(
+        source="osv", source_id="CVE-2026-2", cve_id="CVE-2026-2",
+        title="Flowise Authorization Bypass via Spoofed Header",
+        description="Missing authorization allows admin access.",
+        affected_packages=["flowise"],
+    )
+    assert judge._heuristic_fallback(auth_adv).vulnerability_category == VulnerabilityCategory.AUTHORIZATION_BYPASS.value
+
+    ssrf_adv = RawAdvisory(
+        source="osv", source_id="CVE-2026-3", cve_id="CVE-2026-3",
+        title="LangChain SSRF via image_url token counting",
+        description="Allows server-side request forgery to internal services.",
+        affected_packages=["langchain-core"],
+    )
+    assert judge._heuristic_fallback(ssrf_adv).vulnerability_category == VulnerabilityCategory.SSRF.value
+
+    webui_adv = RawAdvisory(
+        source="osv", source_id="CVE-2024-42475", cve_id="CVE-2024-42475",
+        title="Open-WebUI Remote Code Execution via Malicious Functions",
+        description="Arbitrary code execution in Open-WebUI.",
+        affected_packages=["open-webui"],
+    )
+    res_webui = judge._heuristic_fallback(webui_adv, framework_hint="Open-WebUI")
+    assert res_webui.agent_framework == "Open WebUI"
+    assert res_webui.vulnerability_category == VulnerabilityCategory.RCE_SANDBOX_ESCAPE.value
+
+
+def test_nvd_default_guardrail_sets_pub_start_date(monkeypatch):
+    from unittest.mock import MagicMock
+    from cvemining.collectors.nvd import NVDCollector
+
+    captured_params = {}
+
+    class FakeResp:
+        status_code = 200
+        def raise_for_status(self):
+            pass
+        def json(self):
+            return {"vulnerabilities": [], "totalResults": 0}
+
+    class FakeClient:
+        def __init__(self, *args, **kwargs):
+            pass
+        def __enter__(self):
+            return self
+        def __exit__(self, *args):
+            pass
+        def get(self, url, params=None):
+            captured_params.update(params or {})
+            return FakeResp()
+
+    monkeypatch.setattr("cvemining.collectors.nvd.httpx.Client", FakeClient)
+    NVDCollector().fetch_since(since=None, keyword=None)
+    assert "pubStartDate" in captured_params
+    assert "pubEndDate" in captured_params
+    assert "lastModStartDate" not in captured_params
+

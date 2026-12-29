@@ -115,23 +115,23 @@ This repository systematically documents, categorizes, and tracks security vulne
 ### By Framework / Ecosystem
 | Framework / Component | CVE Count | Knowledge Directory |
 | :--- | :--- | :--- |
-{% for fw, cnt in stats.by_framework.items() %}
-| **{{ fw }}** | {{ cnt }} | [View Directory](./{{ fw | lower | replace(' ', '_') }}/) |
-{% endfor %}
+{%- for fw, cnt in stats.by_framework.items() %}
+| **{{ fw }}** | {{ cnt }} | [View Directory](./{{ fw | lower | replace(' ', '_') | replace('-', '_') }}/) |
+{%- endfor %}
 
 ### By Vulnerability Category
 | Vulnerability Category | Count |
 | :--- | :--- |
-{% for cat, cnt in stats.by_category.items() %}
+{%- for cat, cnt in stats.by_category.items() %}
 | `{{ cat }}` | {{ cnt }} |
-{% endfor %}
+{%- endfor %}
 
 ### By Severity
 | Severity | Count |
 | :--- | :--- |
-{% for sev, cnt in stats.by_severity.items() %}
+{%- for sev, cnt in stats.by_severity.items() %}
 | `{{ sev }}` | {{ cnt }} |
-{% endfor %}
+{%- endfor %}
 """
 
 
@@ -144,8 +144,8 @@ class MarkdownGenerator:
         self.index_template = Template(INDEX_README_TEMPLATE)
 
     def _slugify(self, text: str) -> str:
-        text = text.lower().strip()
-        text = re.sub(r"[^\w\-_]", "_", text)
+        text = text.lower().strip().replace("-", "_")
+        text = re.sub(r"[^\w_]", "_", text)
         return re.sub(r"_+", "_", text)
 
     def _extract_year(self, cve_id: str, published_at: Optional[str]) -> str:

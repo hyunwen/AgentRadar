@@ -5,7 +5,7 @@ framework: "OpenClaw"
 package: "clawdbot"
 severity: LOW
 cvss_vector: "CVSS:4.0/AV:N/AC:H/AT:P/PR:H/UI:N/VC:L/VI:L/VA:N/SC:N/SI:N/SA:N"
-category: "Remote Code Execution (RCE) / Sandbox Escape"
+category: "Other Agent Vulnerability"
 affected_versions: "Unknown"
 fixed_versions: "2026.2.14"
 published_date: "2026-02-17T22:56:39Z"
@@ -15,7 +15,7 @@ sources: ["osv"]
 
 # GHSA-chm2-m3w2-wcxm: OpenClaw Google Chat spoofing access with allowlist authorized mutable email principal despite sender-ID mismatch
 
-> **Severity**: `LOW`  | **Framework**: `OpenClaw` | **Category**: `Remote Code Execution (RCE) / Sandbox Escape`
+> **Severity**: `LOW`  | **Framework**: `OpenClaw` | **Category**: `Other Agent Vulnerability`
 
 
 
@@ -67,20 +67,20 @@ Thanks @vincentkoc for reporting.
 
 ## 3. Root Cause Analysis
 
-Agent code interpreter or tool execution environment lacks effective sandbox isolation, allowing host command execution.
+Potential security flaw caused by insufficient input or execution context validation.
 
 
 ## 4. Attack Vector & Exploitation Scenario
 
-- **Attack Vector**: Crafted expressions or code trigger interpreter execution
+- **Attack Vector**: Attacker crafts malicious input
 
 
-- **Context Analysis**: Classified via deterministic heuristic engine (Framework: OpenClaw, Category: Remote Code Execution (RCE) / Sandbox Escape).
+- **Context Analysis**: Classified via deterministic heuristic engine (Framework: OpenClaw, Category: Other Agent Vulnerability).
 
 
 ## 5. Remediation & Mitigation
 
-Isolate code interpreters inside containerized sandboxes (e.g., Docker, gVisor) with non-root privileges.
+Upgrade to the latest patched release, enforce strict input validation, and restrict component permissions.
 
 
 ## 6. Associated CWE & Security Attributes

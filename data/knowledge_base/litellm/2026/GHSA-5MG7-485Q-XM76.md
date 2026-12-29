@@ -35,12 +35,12 @@ Anyone who has installed and run the project should assume any credentials avail
 
 ## 3. Root Cause Analysis
 
-Environment variables, credentials, or sensitive memory data are placed unmasked in model context or logs.
+Environment variables, credentials, or sensitive memory data are exposed without proper access control.
 
 
 ## 4. Attack Vector & Exploitation Scenario
 
-- **Attack Vector**: Extracting or prompting model to print credentials, API keys, or conversation history
+- **Attack Vector**: Extracting or exposing credentials, API keys, or conversation history
 
 
 - **Context Analysis**: Classified via deterministic heuristic engine (Framework: LiteLLM, Category: Sensitive Data / Key Leakage).

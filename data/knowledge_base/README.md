@@ -4,13 +4,13 @@ This repository systematically documents, categorizes, and tracks security vulne
 
 ## Statistics Summary
 - **Total Agent CVEs**: 1253
-- **Last Updated**: 2026-12-29 23:39:54
+- **Last Updated**: 2026-12-29 23:59:01
 
 ### By Framework / Ecosystem
 | Framework / Component | CVE Count | Knowledge Directory |
 | :--- | :--- | :--- |
 | **OpenClaw** | 595 | [View Directory](./openclaw/) |
-| **Open WebUI** | 162 | [View Directory](./open_webui/) |
+| **Open WebUI** | 163 | [View Directory](./open_webui/) |
 | **Flowise** | 117 | [View Directory](./flowise/) |
 | **vLLM** | 115 | [View Directory](./vllm/) |
 | **SGLang** | 59 | [View Directory](./sglang/) |
@@ -33,7 +33,6 @@ This repository systematically documents, categorizes, and tracks security vulne
 | **Langflow** | 1 | [View Directory](./langflow/) |
 | **Milvus** | 1 | [View Directory](./milvus/) |
 | **Ollama** | 1 | [View Directory](./ollama/) |
-| **Open-WebUI** | 1 | [View Directory](./open-webui/) |
 | **OpenHands** | 1 | [View Directory](./openhands/) |
 | **Qdrant** | 1 | [View Directory](./qdrant/) |
 | **Windsurf** | 1 | [View Directory](./windsurf/) |
@@ -41,12 +40,15 @@ This repository systematically documents, categorizes, and tracks security vulne
 ### By Vulnerability Category
 | Vulnerability Category | Count |
 | :--- | :--- |
-| `Remote Code Execution (RCE) / Sandbox Escape` | 602 |
-| `Other Agent Vulnerability` | 360 |
-| `Sensitive Data / Key Leakage` | 165 |
-| `SSRF / Unrestricted Network Access` | 48 |
-| `Insecure Tool Call / Tool Abuse` | 43 |
+| `Other Agent Vulnerability` | 606 |
+| `Remote Code Execution (RCE) / Sandbox Escape` | 152 |
+| `Sensitive Data / Key Leakage` | 133 |
+| `Denial of Service (Resource Exhaustion)` | 118 |
+| `SSRF / Unrestricted Network Access` | 98 |
+| `Improper Authorization / Access Control` | 76 |
 | `Prompt Injection / Jailbreak` | 35 |
+| `Insecure Tool Call / Tool Abuse` | 23 |
+| `SQL / Vector DB Injection` | 12 |
 
 ### By Severity
 | Severity | Count |

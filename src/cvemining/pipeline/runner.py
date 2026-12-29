@@ -236,17 +236,15 @@ class PipelineRunner:
                 progress.advance(save_task)
                 if c.cve_id in cand_ids:
                     passed_cves.append(c)
+                    self.md_gen.generate(c)
                     self.db.upsert_cve(c)
-                    card_path = self.md_gen.generate(c)
-                    c.markdown_path = str(card_path)
                     if not c.duplicate_of:
                         cves_to_index.append(c)
                 else:
                     old = cve_dict.get(c.cve_id)
                     if old and (set(old.aliases) != set(c.aliases) or old.duplicate_of != c.duplicate_of):
+                        self.md_gen.generate(c)
                         self.db.upsert_cve(c)
-                        card_path = self.md_gen.generate(c)
-                        c.markdown_path = str(card_path)
 
         if not skip_index and cves_to_index:
             with Progress(

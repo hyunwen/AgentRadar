@@ -52,8 +52,13 @@ def mock_db(tmp_path: Path) -> DatabaseManager:
 
 
 class TestMCPTools:
-    def test_search_cve_impl(self, mock_db: DatabaseManager):
-        results = search_cve_impl(query="math chain prompt injection", db=mock_db)
+    def test_search_cve_impl(self, mock_db: DatabaseManager, tmp_path: Path):
+        from cvemining.storage.vector_store import VectorStore
+
+        vs = VectorStore(persist_dir=tmp_path / "vector_store", backend="local")
+        for cve in mock_db.list_cves(limit=10):
+            vs.add_cve(cve)
+        results = search_cve_impl(query="math chain prompt injection", vector_store=vs, db=mock_db)
         assert len(results) >= 1
         assert results[0]["cve_id"] == "CVE-2023-29374"
 

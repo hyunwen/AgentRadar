@@ -6,7 +6,7 @@ package: "openclaw"
 severity: MEDIUM
 cvss_score: 6.5
 cvss_vector: "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:L/A:N"
-category: "Other Agent Vulnerability"
+category: "Improper Authorization / Access Control"
 affected_versions: "Unknown"
 fixed_versions: "2026.2.22"
 published_date: "2026-03-03T21:49:41Z"
@@ -16,7 +16,7 @@ sources: ["osv"]
 
 # GHSA-4cqv-h74h-93j4: OpenClaw has a Discord `allowFrom` slug-collision authorization bypass
 
-> **Severity**: `MEDIUM` (CVSS 6.5) | **Framework**: `OpenClaw` | **Category**: `Other Agent Vulnerability`
+> **Severity**: `MEDIUM` (CVSS 6.5) | **Framework**: `OpenClaw` | **Category**: `Improper Authorization / Access Control`
 
 
 
@@ -51,20 +51,20 @@ OpenClaw thanks @tdjackey for reporting.
 
 ## 3. Root Cause Analysis
 
-Potential security flaw caused by insufficient input or execution context validation.
+Protected routes, tools, or admin operations lack strict authentication/authorization enforcement.
 
 
 ## 4. Attack Vector & Exploitation Scenario
 
-- **Attack Vector**: Attacker crafts malicious input
+- **Attack Vector**: Bypassing authentication, approval checks, or access control boundaries
 
 
-- **Context Analysis**: Classified via deterministic heuristic engine (Framework: OpenClaw, Category: Other Agent Vulnerability).
+- **Context Analysis**: Classified via deterministic heuristic engine (Framework: OpenClaw, Category: Improper Authorization / Access Control).
 
 
 ## 5. Remediation & Mitigation
 
-Upgrade to the latest patched release, enforce strict input validation, and restrict component permissions.
+Require authenticated session/token verification and enforce least-privilege RBAC on every sensitive endpoint.
 
 
 ## 6. Associated CWE & Security Attributes

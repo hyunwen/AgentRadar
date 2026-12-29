@@ -5,7 +5,7 @@ framework: "OpenClaw"
 package: "openclaw"
 severity: HIGH
 cvss_vector: "CVSS:4.0/AV:L/AC:L/AT:N/PR:L/UI:N/VC:N/VI:H/VA:N/SC:H/SI:H/SA:H"
-category: "Remote Code Execution (RCE) / Sandbox Escape"
+category: "Other Agent Vulnerability"
 affected_versions: "Unknown"
 fixed_versions: "2026.2.21"
 published_date: "2026-03-03T22:25:13Z"
@@ -15,7 +15,7 @@ sources: ["osv"]
 
 # GHSA-w7j5-j98m-w679: OpenClaw has multiple E2E/test Dockerfiles that run all processes as root
 
-> **Severity**: `HIGH`  | **Framework**: `OpenClaw` | **Category**: `Remote Code Execution (RCE) / Sandbox Escape`
+> **Severity**: `HIGH`  | **Framework**: `OpenClaw` | **Category**: `Other Agent Vulnerability`
 
 
 
@@ -52,20 +52,20 @@ Three Dockerfiles in scripts/docker/ and scripts/e2e/ lack a USER directive, mea
 
 ## 3. Root Cause Analysis
 
-Agent code interpreter or tool execution environment lacks effective sandbox isolation, allowing host command execution.
+Potential security flaw caused by insufficient input or execution context validation.
 
 
 ## 4. Attack Vector & Exploitation Scenario
 
-- **Attack Vector**: Crafted expressions or code trigger interpreter execution
+- **Attack Vector**: Attacker crafts malicious input
 
 
-- **Context Analysis**: Classified via deterministic heuristic engine (Framework: OpenClaw, Category: Remote Code Execution (RCE) / Sandbox Escape).
+- **Context Analysis**: Classified via deterministic heuristic engine (Framework: OpenClaw, Category: Other Agent Vulnerability).
 
 
 ## 5. Remediation & Mitigation
 
-Isolate code interpreters inside containerized sandboxes (e.g., Docker, gVisor) with non-root privileges.
+Upgrade to the latest patched release, enforce strict input validation, and restrict component permissions.
 
 
 ## 6. Associated CWE & Security Attributes

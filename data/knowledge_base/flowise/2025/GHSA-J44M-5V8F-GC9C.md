@@ -6,7 +6,7 @@ package: "flowise"
 severity: HIGH
 cvss_score: 7.7
 cvss_vector: "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:C/C:H/I:N/A:N"
-category: "Remote Code Execution (RCE) / Sandbox Escape"
+category: "Sensitive Data / Key Leakage"
 affected_versions: "Unknown"
 fixed_versions: "3.0.8"
 published_date: "2025-10-10T22:55:09Z"
@@ -16,7 +16,7 @@ sources: ["osv"]
 
 # GHSA-j44m-5v8f-gc9c: Flowise is vulnerable to arbitrary file exposure through its ReadFileTool
 
-> **Severity**: `HIGH` (CVSS 7.7) | **Framework**: `Flowise` | **Category**: `Remote Code Execution (RCE) / Sandbox Escape`
+> **Severity**: `HIGH` (CVSS 7.7) | **Framework**: `Flowise` | **Category**: `Sensitive Data / Key Leakage`
 
 
 
@@ -785,20 +785,20 @@ This vulnerability was discovered by:
 
 ## 3. Root Cause Analysis
 
-Agent code interpreter or tool execution environment lacks effective sandbox isolation, allowing host command execution.
+Environment variables, credentials, or sensitive memory data are exposed without proper access control.
 
 
 ## 4. Attack Vector & Exploitation Scenario
 
-- **Attack Vector**: Crafted expressions or code trigger interpreter execution
+- **Attack Vector**: Extracting or exposing credentials, API keys, or conversation history
 
 
-- **Context Analysis**: Classified via deterministic heuristic engine (Framework: Flowise, Category: Remote Code Execution (RCE) / Sandbox Escape).
+- **Context Analysis**: Classified via deterministic heuristic engine (Framework: Flowise, Category: Sensitive Data / Key Leakage).
 
 
 ## 5. Remediation & Mitigation
 
-Isolate code interpreters inside containerized sandboxes (e.g., Docker, gVisor) with non-root privileges.
+Manage sensitive keys via secure vaults and automatically redact credentials before LLM interaction.
 
 
 ## 6. Associated CWE & Security Attributes

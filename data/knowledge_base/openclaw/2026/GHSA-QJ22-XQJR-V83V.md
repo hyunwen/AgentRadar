@@ -5,7 +5,7 @@ framework: "OpenClaw"
 package: "openclaw"
 severity: HIGH
 cvss_vector: "CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:N/VI:H/VA:N/SC:N/SI:N/SA:N"
-category: "Other Agent Vulnerability"
+category: "Improper Authorization / Access Control"
 affected_versions: "Unknown"
 fixed_versions: "2026.2.25"
 published_date: "2026-03-03T18:09:08Z"
@@ -15,7 +15,7 @@ sources: ["osv"]
 
 # GHSA-qj22-xqjr-v83v: OpenClaw's Telegram message_reaction authorization bypass allows unauthorized system-event injection
 
-> **Severity**: `HIGH`  | **Framework**: `OpenClaw` | **Category**: `Other Agent Vulnerability`
+> **Severity**: `HIGH`  | **Framework**: `OpenClaw` | **Category**: `Improper Authorization / Access Control`
 
 
 
@@ -52,20 +52,20 @@ OpenClaw thanks @tdjackey for reporting.
 
 ## 3. Root Cause Analysis
 
-Potential security flaw caused by insufficient input or execution context validation.
+Protected routes, tools, or admin operations lack strict authentication/authorization enforcement.
 
 
 ## 4. Attack Vector & Exploitation Scenario
 
-- **Attack Vector**: Attacker crafts malicious input
+- **Attack Vector**: Bypassing authentication, approval checks, or access control boundaries
 
 
-- **Context Analysis**: Classified via deterministic heuristic engine (Framework: OpenClaw, Category: Other Agent Vulnerability).
+- **Context Analysis**: Classified via deterministic heuristic engine (Framework: OpenClaw, Category: Improper Authorization / Access Control).
 
 
 ## 5. Remediation & Mitigation
 
-Upgrade to the latest patched release, enforce strict input validation, and restrict component permissions.
+Require authenticated session/token verification and enforce least-privilege RBAC on every sensitive endpoint.
 
 
 ## 6. Associated CWE & Security Attributes

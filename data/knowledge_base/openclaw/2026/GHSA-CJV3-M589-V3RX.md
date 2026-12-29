@@ -5,7 +5,7 @@ framework: "OpenClaw"
 package: "openclaw"
 severity: MEDIUM
 cvss_vector: "CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:P/VC:N/VI:N/VA:N/SC:H/SI:H/SA:N"
-category: "Sensitive Data / Key Leakage"
+category: "Other Agent Vulnerability"
 affected_versions: "Unknown"
 fixed_versions: "2026.2.21"
 published_date: "2026-03-03T23:17:06Z"
@@ -15,7 +15,7 @@ sources: ["osv"]
 
 # GHSA-cjv3-m589-v3rx: OpenClaw has Canvas route hardening for mixed-trust deployments
 
-> **Severity**: `MEDIUM`  | **Framework**: `OpenClaw` | **Category**: `Sensitive Data / Key Leakage`
+> **Severity**: `MEDIUM`  | **Framework**: `OpenClaw` | **Category**: `Other Agent Vulnerability`
 
 
 
@@ -53,20 +53,20 @@ Thanks @NucleiAv for reporting.
 
 ## 3. Root Cause Analysis
 
-Environment variables, credentials, or sensitive memory data are placed unmasked in model context or logs.
+Potential security flaw caused by insufficient input or execution context validation.
 
 
 ## 4. Attack Vector & Exploitation Scenario
 
-- **Attack Vector**: Extracting or prompting model to print credentials, API keys, or conversation history
+- **Attack Vector**: Attacker crafts malicious input
 
 
-- **Context Analysis**: Classified via deterministic heuristic engine (Framework: OpenClaw, Category: Sensitive Data / Key Leakage).
+- **Context Analysis**: Classified via deterministic heuristic engine (Framework: OpenClaw, Category: Other Agent Vulnerability).
 
 
 ## 5. Remediation & Mitigation
 
-Manage sensitive keys via secure vaults and automatically redact credentials before LLM interaction.
+Upgrade to the latest patched release, enforce strict input validation, and restrict component permissions.
 
 
 ## 6. Associated CWE & Security Attributes

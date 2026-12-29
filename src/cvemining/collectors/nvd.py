@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import datetime, timedelta, timezone
 import logging
 import time
 from typing import Any, Dict, List, Optional
@@ -99,33 +100,60 @@ class NVDCollector(BaseCollector):
             raw_json=cve_obj
         )
 
+    def _format_nvd_timestamp(self, raw_ts: str) -> str:
+        """Convert ISO-8601 timestamp to NVD 2.0 accepted format (YYYY-MM-DDTHH:MM:SS.000)."""
+        ts = raw_ts.strip().replace("+00:00", "Z")
+        try:
+            dt = datetime.fromisoformat(ts.replace("Z", "+00:00")).astimezone(timezone.utc)
+            return dt.strftime("%Y-%m-%dT%H:%M:%S.000")
+        except ValueError:
+            clean = ts.replace("Z", "")
+            return clean if "." in clean else f"{clean}.000"
+
     def fetch_since(
         self,
         since: Optional[str] = None,
         limit: Optional[int] = None,
-        keyword: Optional[str] = None
+        keyword: Optional[str] = None,
+        default_days: int = 30,
+        allow_unbounded: bool = False,
+        max_pages: int = 20,
     ) -> List[RawAdvisory]:
-        """Fetch advisories incrementally from NVD 2.0 API."""
+        """Fetch advisories incrementally from NVD 2.0 API with safety guardrails against legacy 1999 backfill."""
         results: List[RawAdvisory] = []
         results_per_page = 200
         if limit and limit < results_per_page:
             results_per_page = limit
 
+        effective_since = since
+        use_pub_start = False
+        if not effective_since and not keyword and not allow_unbounded:
+            cutoff = datetime.now(timezone.utc) - timedelta(days=default_days)
+            effective_since = cutoff.strftime("%Y-%m-%dT%H:%M:%S.000")
+            use_pub_start = True
+            logger.warning(
+                f"NVD fetch called without 'since' or 'keyword'; defaulting to pubStartDate={effective_since} "
+                f"(last {default_days} days) to avoid pulling legacy 1999 CVEs. Pass keyword=... or allow_unbounded=True to override."
+            )
+
         start_index = 0
+        pages_fetched = 0
         with httpx.Client(headers=self.headers, timeout=40.0) as client:
-            while True:
+            while pages_fetched < max_pages:
+                pages_fetched += 1
                 params: Dict[str, Any] = {
                     "resultsPerPage": results_per_page,
                     "startIndex": start_index
                 }
                 if keyword:
                     params["keywordSearch"] = keyword
-                if since:
-                    # Format standard ISO timestamp for NVD: YYYY-MM-DDTHH:MM:SS.000
-                    clean_since = since.replace("Z", ".000")
-                    if "." not in clean_since:
-                        clean_since += ".000"
-                    params["lastModStartDate"] = clean_since
+                if effective_since:
+                    formatted_since = self._format_nvd_timestamp(effective_since)
+                    if use_pub_start:
+                        params["pubStartDate"] = formatted_since
+                        params["pubEndDate"] = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000")
+                    else:
+                        params["lastModStartDate"] = formatted_since
 
                 try:
                     resp = client.get(self.BASE_URL, params=params)

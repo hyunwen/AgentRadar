@@ -212,7 +212,8 @@
       "name": "vLLM",
       "ecosystems": ["pypi"],
       "packages": [
-        "vllm"
+        "vllm",
+        "vllm-omni"
       ],
       "repos": [
         "vllm-project/vllm"
@@ -224,7 +225,8 @@
       "packages": [
         "sglang",
         "sgl-kernel",
-        "sglang-router"
+        "sglang-router",
+        "sglang-omni"
       ],
       "repos": [
         "sgl-project/sglang"

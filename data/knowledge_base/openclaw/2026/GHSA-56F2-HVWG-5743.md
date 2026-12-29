@@ -6,7 +6,7 @@ package: "openclaw"
 severity: HIGH
 cvss_score: 7.6
 cvss_vector: "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:L/A:L"
-category: "Remote Code Execution (RCE) / Sandbox Escape"
+category: "SSRF / Unrestricted Network Access"
 affected_versions: "Unknown"
 fixed_versions: "2026.2.2"
 published_date: "2026-02-17T17:13:35Z"
@@ -16,7 +16,7 @@ sources: ["osv"]
 
 # GHSA-56f2-hvwg-5743: OpenClaw affected by SSRF in Image Tool Remote Fetch
 
-> **Severity**: `HIGH` (CVSS 7.6) | **Framework**: `OpenClaw` | **Category**: `Remote Code Execution (RCE) / Sandbox Escape`
+> **Severity**: `HIGH` (CVSS 7.6) | **Framework**: `OpenClaw` | **Category**: `SSRF / Unrestricted Network Access`
 
 
 
@@ -61,20 +61,20 @@ Thanks @p80n-sec for reporting.
 
 ## 3. Root Cause Analysis
 
-Agent code interpreter or tool execution environment lacks effective sandbox isolation, allowing host command execution.
+Agent network request tools do not restrict private intranet IP ranges or cloud metadata services.
 
 
 ## 4. Attack Vector & Exploitation Scenario
 
-- **Attack Vector**: Crafted expressions or code trigger interpreter execution
+- **Attack Vector**: Inducing agent web fetching or retrieval tools to access internal network addresses
 
 
-- **Context Analysis**: Classified via deterministic heuristic engine (Framework: OpenClaw, Category: Remote Code Execution (RCE) / Sandbox Escape).
+- **Context Analysis**: Classified via deterministic heuristic engine (Framework: OpenClaw, Category: SSRF / Unrestricted Network Access).
 
 
 ## 5. Remediation & Mitigation
 
-Isolate code interpreters inside containerized sandboxes (e.g., Docker, gVisor) with non-root privileges.
+Deploy outbound network firewalls and block private IP ranges (127.0.0.1, 10.0.0.0/8, 169.254.0.0/16).
 
 
 ## 6. Associated CWE & Security Attributes

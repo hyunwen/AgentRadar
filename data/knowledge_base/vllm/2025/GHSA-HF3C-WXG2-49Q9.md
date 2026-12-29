@@ -6,7 +6,7 @@ package: "vllm"
 severity: MEDIUM
 cvss_score: 6.5
 cvss_vector: "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H"
-category: "Other Agent Vulnerability"
+category: "Denial of Service (Resource Exhaustion)"
 affected_versions: ">=0.6.5; 0.6.5; 0.6.6; 0.6.6.post1; 0.7.0"
 fixed_versions: "0.8.4"
 published_date: "2025-04-15T21:21:04Z"
@@ -16,7 +16,7 @@ sources: ["osv"]
 
 # GHSA-hf3c-wxg2-49q9: vLLM vulnerable to Denial of Service by abusing xgrammar cache
 
-> **Severity**: `MEDIUM` (CVSS 6.5) | **Framework**: `vLLM` | **Category**: `Other Agent Vulnerability`
+> **Severity**: `MEDIUM` (CVSS 6.5) | **Framework**: `vLLM` | **Category**: `Denial of Service (Resource Exhaustion)`
 
 
 
@@ -50,20 +50,20 @@ There is no way to workaround this issue in existing versions of vLLM other than
 
 ## 3. Root Cause Analysis
 
-Potential security flaw caused by insufficient input or execution context validation.
+Missing resource budgets, input size caps, or iteration limits allow unauthenticated service disruption.
 
 
 ## 4. Attack Vector & Exploitation Scenario
 
-- **Attack Vector**: Attacker crafts malicious input
+- **Attack Vector**: Crafted requests trigger excessive CPU, memory, or crash conditions
 
 
-- **Context Analysis**: Classified via deterministic heuristic engine (Framework: vLLM, Category: Other Agent Vulnerability).
+- **Context Analysis**: Classified via deterministic heuristic engine (Framework: vLLM, Category: Denial of Service (Resource Exhaustion)).
 
 
 ## 5. Remediation & Mitigation
 
-Upgrade to the latest patched release, enforce strict input validation, and restrict component permissions.
+Enforce strict request size limits, timeouts, memory budgets, and input validation.
 
 
 ## 6. Associated CWE & Security Attributes

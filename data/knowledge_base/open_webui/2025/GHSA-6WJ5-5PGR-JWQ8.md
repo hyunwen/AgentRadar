@@ -6,7 +6,7 @@ package: "open-webui"
 severity: HIGH
 cvss_score: 7.5
 cvss_vector: "CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H"
-category: "Other Agent Vulnerability"
+category: "Denial of Service (Resource Exhaustion)"
 affected_versions: "0.1.124; 0.1.125; 0.2.0; 0.2.1; 0.2.2"
 fixed_versions: "0.4.7"
 published_date: "2025-03-20T12:32:46Z"
@@ -16,7 +16,7 @@ sources: ["osv"]
 
 # GHSA-6wj5-5pgr-jwq8: Open WebUI Unauthenticated Multipart Boundary Denial of Service (DoS) Vulnerability in api/chat/file
 
-> **Severity**: `HIGH` (CVSS 7.5) | **Framework**: `Open WebUI` | **Category**: `Other Agent Vulnerability`
+> **Severity**: `HIGH` (CVSS 7.5) | **Framework**: `Open WebUI` | **Category**: `Denial of Service (Resource Exhaustion)`
 
 
 
@@ -31,20 +31,20 @@ A vulnerability in open-webui/open-webui version 79778fa allows an attacker to c
 
 ## 3. Root Cause Analysis
 
-Potential security flaw caused by insufficient input or execution context validation.
+Missing resource budgets, input size caps, or iteration limits allow unauthenticated service disruption.
 
 
 ## 4. Attack Vector & Exploitation Scenario
 
-- **Attack Vector**: Attacker crafts malicious input
+- **Attack Vector**: Crafted requests trigger excessive CPU, memory, or crash conditions
 
 
-- **Context Analysis**: Classified via deterministic heuristic engine (Framework: Open WebUI, Category: Other Agent Vulnerability).
+- **Context Analysis**: Classified via deterministic heuristic engine (Framework: Open WebUI, Category: Denial of Service (Resource Exhaustion)).
 
 
 ## 5. Remediation & Mitigation
 
-Upgrade to the latest patched release, enforce strict input validation, and restrict component permissions.
+Enforce strict request size limits, timeouts, memory budgets, and input validation.
 
 
 ## 6. Associated CWE & Security Attributes
