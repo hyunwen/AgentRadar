@@ -286,6 +286,7 @@ def export_command(fmt: str, output: Optional[str]):
 @click.option("--include-false-positives", is_flag=True, default=False, help="Include findings flagged as FALSE_POSITIVE or HARDENED by AI in exported audit pack.")
 @click.option("--exclude", multiple=True, help="Glob pattern(s) to exclude (repeatable or comma-separated). Also reads .agentradarignore in target root.")
 @click.option("--export-topology", default=None, help="Export lightweight Attack Surface Topology JSON file.")
+@click.option("--diff", "diff_base", default=None, help="Incremental PR scan mode: only report findings on lines changed vs. git ref (e.g. origin/main, HEAD~1, or staged).")
 def scan_command(
     target: Optional[str],
     env: bool,
@@ -299,6 +300,7 @@ def scan_command(
     include_false_positives: bool,
     exclude: tuple,
     export_topology: Optional[str],
+    diff_base: Optional[str],
 ):
     """Scan project dependencies and code for LLM Agent vulnerabilities across 12 modular auditors."""
     from .scanner import AgentScanner
@@ -332,10 +334,9 @@ def scan_command(
         if mod_list:
             console.print(f"Active Modules: [bold green]{', '.join(mod_list)}[/bold green]")
         else:
-            console.print("Active Modules: [bold green]all (dependency, tool, ssrf, sandbox, memory, xss, file)[/bold green]")
-
-    if output_format == "table" and (not mod_list or any(m.lower() in ("dependency", "all") for m in mod_list)):
-        _warn_if_db_empty(scanner.db)
+            console.print("Active Modules: [bold green]all (12 registered auditors)[/bold green]")
+        if diff_base:
+            console.print(f"Diff Scope: [bold magenta]{diff_base}[/bold magenta]")
 
     if output_format == "table":
         with Progress(
@@ -364,6 +365,7 @@ def scan_command(
                 modules=mod_list,
                 ai_limit=ai_limit,
                 exclude=exclude_list,
+                diff_base=diff_base,
                 progress_callback=update_progress,
             )
     else:
@@ -376,6 +378,7 @@ def scan_command(
             modules=mod_list,
             ai_limit=ai_limit,
             exclude=exclude_list,
+            diff_base=diff_base,
         )
 
     if output_format == "json":

@@ -24,6 +24,7 @@ from .auditors import (
     SSRFAuditor,
     get_auditors_by_selection,
 )
+from .git_diff import filter_findings_by_diff, get_changed_lines
 from .manifest_parser import Dependency, ManifestParser
 from .topology_builder import TopologyBuilder
 from .version_matcher import VersionMatcher
@@ -55,6 +56,7 @@ class ScanReport:
     findings: List[AuditFinding] = field(default_factory=list)
     auditors_run: List[str] = field(default_factory=list)
     topology: Dict[str, Any] = field(default_factory=dict)
+    diff_base: Optional[str] = None
 
     @property
     def reachable_count(self) -> int:
@@ -130,6 +132,7 @@ class ScanReport:
             ],
             "safe_packages": [d.name for d in self.safe_dependencies],
             "topology": self.topology,
+            **({"diff_base": self.diff_base} if self.diff_base else {}),
         }
 
     def to_sarif(self) -> Dict[str, Any]:
@@ -415,13 +418,24 @@ class AgentScanner:
         modules: Optional[List[str]] = None,
         ai_limit: Optional[int] = None,
         exclude: Optional[List[str]] = None,
+        diff_base: Optional[str] = None,
         progress_callback: Optional[Callable[[str, Optional[int], Optional[int]], None]] = None,
     ) -> ScanReport:
         if skip_llm is None:
             skip_llm = False
 
         target_str = str(target_path) if target_path else ("<environment>" if scan_env else ".")
-        report = ScanReport(target_path=target_str)
+        report = ScanReport(target_path=target_str, diff_base=diff_base)
+
+        # Optional incremental PR diff scope
+        changed_map: Optional[Dict[str, set]] = None
+        if diff_base and target_path and target_path.exists():
+            changed_map = get_changed_lines(target_path, diff_base)
+            if not changed_map:
+                report.auditors_run = [a.name for a in get_auditors_by_selection(modules)]
+                if progress_callback:
+                    progress_callback("No changed files in diff scope.", None, None)
+                return report
 
         # Load .agentradarignore + CLI --exclude patterns cleanly for this scan
         ignore_patterns = BaseAuditor.load_ignore_patterns(target_path, extra_patterns=exclude)
@@ -474,7 +488,11 @@ class AgentScanner:
             # 2.5 Deduplicate overlapping findings across auditors (e.g. pickle.loads in RCE & Memory)
             report.findings = self.deduplicate_findings(report.findings)
 
-            # 2.6 Build lightweight Attack Surface Topology
+            # 2.6 Narrow to changed files/lines when --diff is active
+            if changed_map is not None:
+                report.findings = filter_findings_by_diff(report.findings, changed_map)
+
+            # 2.7 Build lightweight Attack Surface Topology
             report.topology = TopologyBuilder.build(target_path=target_path, findings=report.findings)
         finally:
             BaseAuditor.clear_exclude_context()

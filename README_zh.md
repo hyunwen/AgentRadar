@@ -102,7 +102,7 @@ AgentRadar/
 │   ├── scanner/                   # 12 大模块化审计器、AST/TS 分析器、基线反差探测器与假说打包器
 │   ├── mcp/                       # Model Context Protocol 服务 (tools, resources, prompts)
 │   └── storage/                   # SQLite、Markdown 卡片渲染与向量存储
-├── tests/                         # 自动化测试套件（151 个测试用例）
+├── tests/                         # 自动化测试套件（155 个测试用例）
 ├── .env.example                   # 环境变量模板
 ├── pyproject.toml                 # 包元数据与依赖
 ├── README.md                      # 英文文档（默认）
@@ -228,6 +228,11 @@ agentradar scan ./my_agent_project/ --export-topology topology.json
 # 输出 JSON 或 SARIF v2.1.0（便于 CI/CD 与 GitHub Code Scanning 集成）
 agentradar scan ./my_agent_project/ --format json
 agentradar scan ./my_agent_project/ --format sarif > results.sarif
+
+# PR 增量扫描模式：仅报告相对指定 Git 引用新增/修改行上的发现
+agentradar scan ./my_agent_project/ --diff origin/main...HEAD --format sarif > pr.sarif
+agentradar scan ./my_agent_project/ --diff HEAD~1
+agentradar scan ./my_agent_project/ --diff staged
 ```
 
 ### 4. 启动 Model Context Protocol (MCP) 服务（`mcp`）
@@ -303,7 +308,7 @@ agentradar export --format csv -o data/llm_agent_cves.csv
 
 ## 🧪 测试
 
-运行完整自动化测试套件（共 151 个测试用例，覆盖采集器、过滤器、融合去重、存储、12 大审计器、基线反差探测、攻击面拓扑、SARIF 导出、假说打包器及 MCP）：
+运行完整自动化测试套件（共 155 个测试用例，覆盖采集器、过滤器、融合去重、存储、12 大审计器、基线反差探测、攻击面拓扑、增量 diff 扫描、SARIF 导出、假说打包器及 MCP）：
 ```bash
 pytest -v
 ```

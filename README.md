@@ -101,7 +101,7 @@ AgentRadar/
 │   ├── scanner/                   # 12 modular auditors, AST/TS analyzers, parity detector & hypothesis packer
 │   ├── mcp/                       # Model Context Protocol server (tools, resources, prompts)
 │   └── storage/                   # SQLite, Markdown card renderer, and Vector Store
-├── tests/                         # Automated test suite (151 tests)
+├── tests/                         # Automated test suite (155 tests)
 ├── .env.example                   # Environment variables template
 ├── pyproject.toml                 # Package metadata and dependencies
 └── README.md
@@ -227,6 +227,11 @@ agentradar scan ./my_agent_project/ --export-topology topology.json
 # Output JSON or SARIF v2.1.0 for CI/CD & GitHub Code Scanning
 agentradar scan ./my_agent_project/ --format json
 agentradar scan ./my_agent_project/ --format sarif > results.sarif
+
+# Incremental PR scan mode: only report findings introduced in changed lines
+agentradar scan ./my_agent_project/ --diff origin/main...HEAD --format sarif > pr.sarif
+agentradar scan ./my_agent_project/ --diff HEAD~1
+agentradar scan ./my_agent_project/ --diff staged
 ```
 
 
@@ -303,7 +308,7 @@ When connected via MCP, AgentRadar exposes:
 
 ## 🧪 Testing
 
-Run the full automated test suite (151 tests covering collectors, filters, fusion, storage, all 12 auditors, parity detector, topology builder, SARIF export, audit packer, and MCP):
+Run the full automated test suite (155 tests covering collectors, filters, fusion, storage, all 12 auditors, parity detector, topology builder, git diff scan, SARIF export, audit packer, and MCP):
 ```bash
 pytest -v
 ```
