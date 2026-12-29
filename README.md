@@ -4,7 +4,7 @@
   <a href="https://github.com/hyunwen/AgentRadar/actions/workflows/ci.yml"><img src="https://github.com/hyunwen/AgentRadar/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <img src="https://img.shields.io/badge/python-3.10+-blue.svg" alt="Python 3.10+">
   <img src="https://img.shields.io/badge/license-MIT-green.svg" alt="MIT License">
-  <img src="https://img.shields.io/badge/Agent%20CVEs-1%2C253-orange.svg" alt="1,253 Agent CVEs">
+  <img src="https://img.shields.io/badge/Agent%20CVEs-1%2C597-orange.svg" alt="1,597 Agent CVEs">
   <img src="https://img.shields.io/badge/auditors-12%20modules-purple.svg" alt="12 Auditors">
 </p>
 
@@ -65,7 +65,7 @@ AgentRadar provides an end-to-end security framework to discover, evaluate, cata
    - Supports **Streamable HTTP** (`streamable-http`), **Server-Sent Events** (`sse`), and standard **stdio** transports.
    - Exposes 6 specialized tools, dynamic `cve://` resources, and audit prompt templates.
 6. **Dual-Mode Knowledge Base**:
-   - **Human-Readable**: Standardized 7-section Markdown knowledge cards per CVE (`data/knowledge_base/**/*.md`, **1,253 cards across 27 frameworks**, 2023–2026).
+   - **Human-Readable**: Standardized 7-section Markdown knowledge cards per CVE (`data/knowledge_base/**/*.md`, **1,597 cards across 27 frameworks**, 2023–2026).
    - **Machine-Queryable**: Vector search (**Qdrant** / **ChromaDB** / local fallback) + SQLite relational metadata store (`data/cve.db`).
 
 ---
@@ -207,8 +207,9 @@ agentradar sync --sources osv
 # Full historical sync from OSV (recommended — scoped strictly to whitelisted Agent packages)
 agentradar sync --full --sources osv
 
-# Targeted NVD lookup (always pass --keyword to avoid pulling unrelated historical CVEs)
+# Targeted NVD lookup (always pass --keyword or --from-config to avoid pulling legacy CVEs)
 agentradar sync --sources nvd --keyword sglang
+agentradar sync --full --sources nvd --from-config
 ```
 
 > **Note**: Always pass `--keyword` when syncing from NVD without a recent watermark; otherwise NVD returns unrelated legacy CVEs from 1999 onward.

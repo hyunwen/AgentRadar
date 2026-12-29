@@ -59,7 +59,8 @@ class PipelineRunner:
         sources: Optional[List[str]] = None,
         vector_backend: Optional[str] = None,
         keyword: Optional[str] = None,
-        skip_index: bool = False
+        skip_index: bool = False,
+        from_config: bool = False,
     ) -> Dict[str, int]:
         """Execute synchronization, filtering, and knowledge base update."""
         if vector_backend:
@@ -93,10 +94,46 @@ class PipelineRunner:
         # 2. Fetch from NVD
         if "nvd" in sources:
             since = None if full_sync else self.db.get_watermark("nvd")
-            console.print(f"Fetching NVD advisories (Watermark: {since or 'Beginning'})...")
-            nvd_items = self.nvd_collector.fetch_since(since=since, limit=limit_per_source, keyword=keyword)
-            console.print(f"  Fetched {len(nvd_items)} advisories from NVD.")
-            raw_advisories.extend(nvd_items)
+            if from_config and not keyword:
+                import time
+                pkg_cfg = settings.load_packages_whitelist()
+                keywords_to_query: List[tuple[str, str]] = []
+                seen_kw = set()
+                for grp in ("frameworks", "platforms", "orchestration_and_rag", "coding_and_developer_agents"):
+                    for entry in pkg_cfg.get(grp, []):
+                        fw_name = entry.get("name", "")
+                        primary_pkg = (entry.get("packages") or [""])[0]
+                        kw = fw_name.lower() if " " in fw_name else (primary_pkg or fw_name).lower()
+                        # Skip overly generic single words that cause NVD false hits
+                        if kw in ("forge", "tare", "cursor", "interpreter") or len(kw) < 4 or kw in seen_kw:
+                            continue
+                        seen_kw.add(kw)
+                        keywords_to_query.append((fw_name, kw))
+                console.print(f"Fetching NVD advisories for [bold]{len(keywords_to_query)}[/bold] whitelisted frameworks (--from-config)...")
+                nvd_items: List[RawAdvisory] = []
+                for fw_name, kw in keywords_to_query:
+                    batch = self.nvd_collector.fetch_since(since=since, limit=limit_per_source, keyword=kw)
+                    kept = [
+                        adv for adv in batch
+                        if (adv.published_at or "9999") >= "2023-01-01"
+                        and "in the linux kernel, the following vulnerability" not in adv.title.lower()
+                        and "rejected reason:" not in adv.title.lower()
+                        and (kw in adv.title.lower() or fw_name.lower() in adv.title.lower())
+                    ]
+                    if kept:
+                        console.print(f"  [dim]{fw_name}[/dim] ({kw}): {len(kept)}/{len(batch)} relevant CVEs")
+                    for adv in kept:
+                        if not adv.affected_packages:
+                            adv.affected_packages = [kw]
+                    nvd_items.extend(kept)
+                    time.sleep(0.7 if self.nvd_collector.api_key else 6.0)
+                console.print(f"  Fetched {len(nvd_items)} total relevant advisories from NVD.")
+                raw_advisories.extend(nvd_items)
+            else:
+                console.print(f"Fetching NVD advisories (Watermark: {since or 'Beginning'})...")
+                nvd_items = self.nvd_collector.fetch_since(since=since, limit=limit_per_source, keyword=keyword)
+                console.print(f"  Fetched {len(nvd_items)} advisories from NVD.")
+                raw_advisories.extend(nvd_items)
 
         # 3. Fetch from Google OSV (osv.dev)
         if "osv" in sources:

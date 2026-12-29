@@ -119,13 +119,14 @@ def seed_command(backend: Optional[str], source: str, skip_index: bool, skip_llm
 @click.option("--sources", default="ghsa,nvd,osv", help="Comma-separated data sources to query (ghsa, nvd, osv).")
 @click.option("--limit", type=int, default=None, help="Maximum advisories to fetch per source.")
 @click.option("--keyword", "-k", default=None, help="Keyword filter for upstream queries (e.g. langchain, autogen).")
+@click.option("--from-config", is_flag=True, default=False, help="Iterate through whitelisted frameworks in config/packages.json for targeted NVD sync.")
 @click.option("--backend", "-b", type=click.Choice(["qdrant", "chroma", "local"]), default=None, help="Vector database backend to use (overrides VECTOR_DB_TYPE).")
 @click.option("--skip-index", is_flag=True, default=False, help="Skip vector database indexing (fast seeding/backfill mode).")
-def sync_command(full: bool, sources: str, limit: Optional[int], keyword: Optional[str], backend: Optional[str], skip_index: bool):
+def sync_command(full: bool, sources: str, limit: Optional[int], keyword: Optional[str], from_config: bool, backend: Optional[str], skip_index: bool):
     """Synchronize, filter, and enrich LLM Agent CVEs."""
     source_list = [s.strip().lower() for s in sources.split(",") if s.strip()]
     runner = PipelineRunner(vector_backend=backend)
-    runner.run_sync(full_sync=full, limit_per_source=limit, sources=source_list, vector_backend=backend, keyword=keyword, skip_index=skip_index)
+    runner.run_sync(full_sync=full, limit_per_source=limit, sources=source_list, vector_backend=backend, keyword=keyword, skip_index=skip_index, from_config=from_config)
 
 
 @cli.command("query")

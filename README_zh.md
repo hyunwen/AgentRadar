@@ -4,7 +4,7 @@
   <a href="https://github.com/hyunwen/AgentRadar/actions/workflows/ci.yml"><img src="https://github.com/hyunwen/AgentRadar/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <img src="https://img.shields.io/badge/python-3.10+-blue.svg" alt="Python 3.10+">
   <img src="https://img.shields.io/badge/license-MIT-green.svg" alt="MIT License">
-  <img src="https://img.shields.io/badge/Agent%20CVEs-1%2C253-orange.svg" alt="1,253 Agent CVEs">
+  <img src="https://img.shields.io/badge/Agent%20CVEs-1%2C597-orange.svg" alt="1,597 Agent CVEs">
   <img src="https://img.shields.io/badge/auditors-12%20modules-purple.svg" alt="12 Auditors">
 </p>
 
@@ -65,7 +65,7 @@ AgentRadar 提供端到端的安全能力，用于发现、评估、归档和检
    - 支持 **Streamable HTTP**（`streamable-http`）、**Server-Sent Events**（`sse`）和 **stdio** 三种传输协议。
    - 暴露 6 个专业工具（Tools）、动态 `cve://` 资源（Resources）以及审计提示模板（Prompts）。
 6. **双模知识库**：
-   - **人类可读**：每条 CVE 对应标准化 7 段式 Markdown 知识卡片（`data/knowledge_base/**/*.md`，**1,253 张卡片，覆盖 27 个框架，2023–2026**）。
+   - **人类可读**：每条 CVE 对应标准化 7 段式 Markdown 知识卡片（`data/knowledge_base/**/*.md`，**1,597 张卡片，覆盖 27 个框架，2023–2026**）。
    - **机器可检索**：向量检索（**Qdrant** / **ChromaDB** / 本地回退索引）+ SQLite 关系型元数据存储（`data/cve.db`）。
 
 ---
@@ -209,8 +209,9 @@ agentradar sync --sources osv
 # 从 OSV 全量同步（推荐：严格限定在白名单 Agent 包范围内）
 agentradar sync --full --sources osv
 
-# 按关键词从 NVD 定向补全（强烈建议总是带上 --keyword）
+# 按关键词或配置文件从 NVD 定向补全（强烈建议总是带上 --keyword 或 --from-config）
 agentradar sync --sources nvd --keyword sglang
+agentradar sync --full --sources nvd --from-config
 ```
 
 > **注意**：在没有近期同步水位时直接对 NVD 运行无关键词同步，会拉取 1999 年起的大量无关历史 CVE，请务必搭配 `--keyword` 使用。
