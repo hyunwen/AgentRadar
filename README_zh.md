@@ -181,18 +181,21 @@ agentradar sync --sources nvd --keyword sglang
 
 ### 3. 模块化安全与可达性扫描（`scan`）
 AgentRadar 采用可插拔的 **模块化多审计器架构**，同时支持 **Python (`.py`)** 和 **TypeScript / JavaScript (`.ts`, `.tsx`, `.js`, `.jsx`, `.mjs`)** 代码库，覆盖 **12 个独立安全维度**：
-- **`dependency`**（`DependencyAuditor`）：扫描依赖清单（`requirements.txt`、`pyproject.toml`、`package.json`），匹配 1,200+ 已知 CVE 并验证 Python 与 TS 导入的 AST 可达性。
-- **`tool`**（`InsecureToolAuditor`）：审计自定义 Python `@tool` 与 TS `tool(...)` / `DynamicTool` 中的命令注入风险（`os.system`、`subprocess.run(shell=True)`、`child_process.exec`、`execSync`、`eval`）。
-- **`ssrf`**（`SSRFAuditor`）：审计网络抓取工具（`requests`、`httpx`、`fetch()`、`axios`、`got`）是否缺乏对内网地址（RFC 1918）及云元数据端点（`169.254.169.254`）的校验。
-- **`sandbox`**（`SandboxAuditor`）：检测直接在宿主机裸跑且缺少容器/沙箱隔离（Docker、gVisor、E2B）的代码执行器（`PythonREPL`、`ShellTool`、Node.js `vm`/`vm2`）。
-- **`memory`**（`MemoryStateAuditor`）：审计 Agent 会话记忆中的不安全反序列化（`pickle.loads`、`node-serialize.unserialize()`）与 SQL 拼接/模板字符串注入。
-- **`xss`**（`XSSAuditor`）：检测 Python（`HTMLResponse`、`render_template_string`、Jinja2 `autoescape=False`）与前端 UI（React `dangerouslySetInnerHTML`、SolidJS/JSX `innerHTML={...}`、Svelte `{@html}`、Vue `v-html`、未净化的 `marked`/`markdown-it` 管道、危险 `iframe sandbox`）的 HTML/XSS 风险。
-- **`file` / `path`**（`FileWorkspaceAuditor`）：检测缺少工作区边界规范化校验（`is_relative_to`、`commonpath`）的文件读写工具与路径穿越风险。
-- **`secret` / `leak`**（`CredentialLeakAuditor`）：检测硬编码 API Key（OpenAI、Anthropic、AWS、Hugging Face、GitHub）以及将 `os.environ` / `process.env` 直接透传到上下文的反模式。
-- **`loop` / `dos`**（`RunawayAgentAuditor`）：检测缺失 `max_iterations`、`max_execution_time` 或 `recursion_limit` 的无界 Agent 执行循环与 `StateGraph` 编译配置。
-- **`auth` / `rbac`**（`AgentAuthAuditor`）：检测缺少鉴权依赖或中间件的敏感 Agent/工作流 API 路由（FastAPI、Flask、Express、Next.js）。
-- **`parity` / `gap` / `baseline`**（`ParityGapDetector`）：检测 Monorepo 子包间的安全基线反差（例如某个 UI 包引入了 `dompurify` 而另一个渲染包漏掉）以及本地 Daemon 的 CORS/鉴权水位失衡。
-- **`rce` / `deser` / `ssti` / `zmq`**（`RCEAuditor`）：检测不安全 ML/数据反序列化（`torch.load` 缺失 `weights_only=True`、`pickle`/`dill`/`cloudpickle`/`joblib`/`numpy.load(allow_pickle=True)`/`yaml.load`）、未鉴权通配 ZMQ 绑定与 `recv_pyobj()`、未沙箱化 SSTI（`jinja2`、`mako`、`ejs`、`nunjucks`、`pug`、`handlebars`）以及非 `@tool` 上下文里的动态 `eval`/`exec`/`importlib.import_module`。
+
+| 模块（`-m`） | 审计器 | 语言 | 检测内容 |
+| :--- | :--- | :--- | :--- |
+| `dependency` | `DependencyAuditor` | Python, TS/JS | 扫描依赖清单（`requirements.txt`、`pyproject.toml`、`package.json`）匹配 1,200+ 已知 CVE，并验证 AST 导入可达性 |
+| `tool` | `InsecureToolAuditor` | Python, TS/JS | 自定义 `@tool` / `DynamicTool` 命令注入与危险调用（`os.system`、`subprocess(..., shell=True)`、`child_process.exec`、`eval`） |
+| `ssrf` | `SSRFAuditor` | Python, TS/JS | 未校验 URL 的网络抓取（`requests`、`httpx`、`fetch`、`axios`、`got`）访问 RFC 1918 内网 / `169.254.169.254` 元数据 |
+| `sandbox` | `SandboxAuditor` | Python, TS/JS | 裸机运行且缺少 Docker / gVisor / E2B 隔离的代码执行器（`PythonREPL`、`ShellTool`、Node `vm`/`vm2`） |
+| `memory` | `MemoryStateAuditor` | Python, TS/JS | 会话/记忆不安全反序列化（`pickle.loads`、`node-serialize.unserialize`）与 SQL 拼接/模板字符串注入 |
+| `xss` | `XSSAuditor` | Python, TS/JS, UI | `HTMLResponse`、`render_template_string`、Jinja2 `autoescape=False`、React `dangerouslySetInnerHTML`、SolidJS/JSX `innerHTML`、Svelte `{@html}`、Vue `v-html`、未净化 Markdown、危险 iframe `sandbox` |
+| `file` / `path` | `FileWorkspaceAuditor` | Python, TS/JS | 缺少工作区边界规范化校验（`is_relative_to`、`commonpath`）的文件读写与路径穿越 |
+| `secret` / `leak` | `CredentialLeakAuditor` | Python, TS/JS | 硬编码 API Key（OpenAI、Anthropic、AWS、HF、GitHub）及 `os.environ` / `process.env` 上下文泄露 |
+| `loop` / `dos` | `RunawayAgentAuditor` | Python | 缺失 `max_iterations`、`max_execution_time` 或 `recursion_limit` 的无界循环与 `StateGraph` |
+| `auth` / `rbac` | `AgentAuthAuditor` | Python, TS/JS | 缺失鉴权依赖或中间件的敏感 Agent/工作流 API 路由（FastAPI、Flask、Express、Next.js） |
+| `rce` / `deser` / `ssti` / `zmq` | `RCEAuditor` | Python, TS/JS | `torch.load` 缺 `weights_only=True`、`pickle`/`dill`/`cloudpickle`/`joblib`/`numpy.load(allow_pickle=True)`/`yaml.load`、通配 ZMQ 与 `recv_pyobj()`、未沙箱化 SSTI（`jinja2`/`mako`/`ejs`/`nunjucks`/`pug`/`handlebars`）、非 `@tool` 动态 `eval`/`exec`/`importlib` |
+| `parity` / `gap` / `baseline` | `ParityGapDetector` | Monorepo | 子包安全基线反差（如 `dompurify` 在相邻 UI 包缺失）及本地 Daemon 的 CORS/鉴权水位失衡 |
 
 ```bash
 # 全谱系扫描（全部 12 个审计器）

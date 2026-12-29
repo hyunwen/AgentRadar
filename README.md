@@ -178,19 +178,22 @@ agentradar sync --sources nvd --keyword sglang
 > **Note**: Always pass `--keyword` when syncing from NVD without a recent watermark; otherwise NVD returns unrelated legacy CVEs from 1999 onward.
 
 ### 3. Modular Security & Reachability Scan (`scan`)
-AgentRadar features a pluggable **Modular Multi-Auditor Architecture** supporting both **Python (`.py`)** and **TypeScript / JavaScript (`.ts`, `.tsx`, `.js`, `.jsx`, `.mjs`)** Agent codebases, covering **12 independent vulnerability dimensions**:
-- **`dependency`** (`DependencyAuditor`): Scans manifests (`requirements.txt`, `pyproject.toml`, `package.json`) against 1,200+ known CVEs and verifies AST source code reachability across Python & TypeScript imports.
-- **`tool`** (`InsecureToolAuditor`): Audits custom Python `@tool` and TypeScript `tool(...)` / `DynamicTool` implementations for command injection (`os.system`, `subprocess.run(shell=True)`, `child_process.exec`, `execSync`, `eval`).
-- **`ssrf`** (`SSRFAuditor`): Audits network retrieval tools (`requests`, `httpx`, `fetch()`, `axios`, `got`) for unvalidated internal URL access, RFC 1918 subnets, and cloud metadata endpoints (`169.254.169.254`).
-- **`sandbox`** (`SandboxAuditor`): Detects code execution runners (`PythonREPL`, `ShellTool`, Node.js `vm`, `vm2`) running directly on the bare host OS without containerization (Docker, gVisor, E2B).
-- **`memory`** (`MemoryStateAuditor`): Audits Agent session memory for insecure deserialization (`pickle.loads`, `node-serialize.unserialize()`) and dynamic SQL concatenation / template literal injection.
-- **`xss`** (`XSSAuditor`): Detects unsafe HTML/Markdown rendering across Python (`HTMLResponse`, `render_template_string`, Jinja2 `autoescape=False`) and Frontend UIs (React `dangerouslySetInnerHTML`, SolidJS/JSX `innerHTML={...}`, Svelte `{@html}`, Vue `v-html`, unsanitized `marked`/`markdown-it` pipelines, insecure iframe sandboxes).
-- **`file` / `path`** (`FileWorkspaceAuditor`): Detects un-sandboxed file read/write tools lacking canonical workspace containment checks (`is_relative_to`, `commonpath`).
-- **`secret` / `leak`** (`CredentialLeakAuditor`): Detects hardcoded provider API keys (OpenAI, Anthropic, AWS, Hugging Face, GitHub) and `os.environ` / `process.env` context dumps.
-- **`loop` / `dos`** (`RunawayAgentAuditor`): Detects unbounded Agent execution loops and `StateGraph` compilations missing `max_iterations`, `max_execution_time`, or `recursion_limit`.
-- **`auth` / `rbac`** (`AgentAuthAuditor`): Detects sensitive Agent/workflow API routes missing authentication dependencies or middleware (FastAPI, Flask, Express, Next.js).
-- **`parity` / `gap` / `baseline`** (`ParityGapDetector`): Detects monorepo security baseline discrepancies (e.g., `dompurify` adopted in one UI package but omitted in another) and local daemon CORS/auth mismatches.
-- **`rce` / `deser` / `ssti` / `zmq`** (`RCEAuditor`): Detects unsafe ML deserialization (`torch.load` without `weights_only=True`, `pickle`/`dill`/`cloudpickle`/`joblib`/`numpy.load(allow_pickle=True)`/`yaml.load`), unauthenticated wildcard ZMQ socket binding & `recv_pyobj()`, unsandboxed SSTI (`jinja2`, `mako`, `ejs`, `nunjucks`, `pug`, `handlebars`), and dynamic `eval`/`exec`/`importlib.import_module` outside `@tool` contexts.
+AgentRadar features a pluggable **Modular Multi-Auditor Architecture** supporting both **Python (`.py`)** and **TypeScript / JavaScript (`.ts`, `.tsx`, `.js`, `.jsx`, `.mjs`)** Agent codebases across **12 independent security dimensions**:
+
+| Module (`-m`) | Auditor | Languages | What It Detects |
+| :--- | :--- | :--- | :--- |
+| `dependency` | `DependencyAuditor` | Python, TS/JS | Known CVEs in manifests (`requirements.txt`, `pyproject.toml`, `package.json`) with AST import reachability |
+| `tool` | `InsecureToolAuditor` | Python, TS/JS | Command injection & dynamic sinks in `@tool` / `DynamicTool` (`os.system`, `subprocess(..., shell=True)`, `child_process.exec`, `eval`) |
+| `ssrf` | `SSRFAuditor` | Python, TS/JS | Unvalidated URL fetching (`requests`, `httpx`, `fetch`, `axios`, `got`) reaching RFC 1918 / `169.254.169.254` |
+| `sandbox` | `SandboxAuditor` | Python, TS/JS | Bare-host code runners (`PythonREPL`, `ShellTool`, Node `vm`/`vm2`) lacking Docker / gVisor / E2B isolation |
+| `memory` | `MemoryStateAuditor` | Python, TS/JS | Insecure session/memory deserialization (`pickle.loads`, `node-serialize.unserialize`) & SQL concatenation/template injection |
+| `xss` | `XSSAuditor` | Python, TS/JS, UI | `HTMLResponse`, `render_template_string`, Jinja2 `autoescape=False`, React `dangerouslySetInnerHTML`, SolidJS/JSX `innerHTML`, Svelte `{@html}`, Vue `v-html`, unsanitized Markdown, unsafe iframe `sandbox` |
+| `file` / `path` | `FileWorkspaceAuditor` | Python, TS/JS | File read/write tools missing canonical workspace containment (`is_relative_to`, `commonpath`) |
+| `secret` / `leak` | `CredentialLeakAuditor` | Python, TS/JS | Hardcoded provider keys (OpenAI, Anthropic, AWS, HF, GitHub) & `os.environ` / `process.env` context dumps |
+| `loop` / `dos` | `RunawayAgentAuditor` | Python | Unbounded Agent loops & `StateGraph` compilations missing `max_iterations`, `max_execution_time`, or `recursion_limit` |
+| `auth` / `rbac` | `AgentAuthAuditor` | Python, TS/JS | Sensitive Agent/workflow API routes missing auth dependencies/middleware (FastAPI, Flask, Express, Next.js) |
+| `rce` / `deser` / `ssti` / `zmq` | `RCEAuditor` | Python, TS/JS | `torch.load` without `weights_only=True`, `pickle`/`dill`/`cloudpickle`/`joblib`/`numpy.load(allow_pickle=True)`/`yaml.load`, wildcard ZMQ & `recv_pyobj()`, unsandboxed SSTI (`jinja2`/`mako`/`ejs`/`nunjucks`/`pug`/`handlebars`), non-`@tool` `eval`/`exec`/`importlib` |
+| `parity` / `gap` / `baseline` | `ParityGapDetector` | Monorepo | Cross-package defensive discrepancies (e.g., `dompurify` missing in sister UI package) & daemon CORS/auth gaps |
 
 
 ```bash
