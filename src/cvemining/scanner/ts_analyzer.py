@@ -9,6 +9,7 @@ import re
 from typing import Any, Dict, List, Optional, Set
 
 from .auditors.base import AuditFinding, BaseAuditor
+from .ts_ast import TreeSitterAnalyzer
 
 
 @dataclass
@@ -255,6 +256,30 @@ class TSCodeAnalyzer:
                 content = f.read_text(encoding="utf-8", errors="ignore")
                 lines = content.splitlines()
 
+                # Prefer tree-sitter AST for exact import extraction (ignores comments/strings)
+                if TreeSitterAnalyzer.supports_extension(f.suffix):
+                    ts_imports, _ = TreeSitterAnalyzer.extract_imports_and_aliases(content, f.suffix)
+                    for imp in ts_imports:
+                        pkg_clean = imp.package.lower()
+                        if (
+                            pkg_clean == pkg_norm
+                            or pkg_clean.startswith(f"{pkg_norm}/")
+                            or pkg_clean.endswith(f"/{pkg_norm}")
+                        ):
+                            snippet = BaseAuditor.get_code_snippet(lines, imp.line_number)
+                            findings.append(
+                                TSSymbolMatch(
+                                    file_path=str(f),
+                                    line_number=imp.line_number,
+                                    symbol=imp.package,
+                                    category="Import",
+                                    code_snippet=snippet,
+                                    details=f"TypeScript/JavaScript imports affected package '{imp.package}'",
+                                    severity="MEDIUM",
+                                )
+                            )
+                    continue
+
                 for line_idx, line in enumerate(lines, 1):
                     # Check imports
                     for m in cls.IMPORT_REGEX.finditer(line):
@@ -303,46 +328,100 @@ class TSCodeAnalyzer:
                     for offset in range(35):
                         tool_lines.add(line_no + offset)
 
-                for line_idx, line in enumerate(lines, 1):
-                    m = cls.CMD_SINKS_REGEX.search(line)
-                    if m:
-                        sink_name = m.group("sink").strip()
-                        is_tool_ctx = is_tool_file or (line_idx in tool_lines)
-                        has_dynamic_arg = "${" in line or "+" in line or "(" in line
-
-                        # Check if spawn with shell: true
-                        if "spawn" in sink_name and "shell" not in line.lower():
+                # Prefer tree-sitter AST calls with alias resolution (ignores comments & string literals)
+                if TreeSitterAnalyzer.supports_extension(f.suffix):
+                    _, alias_map = TreeSitterAnalyzer.extract_imports_and_aliases(content, f.suffix)
+                    ts_calls = TreeSitterAnalyzer.extract_calls(content, f.suffix, alias_map=alias_map)
+                    cmd_sinks = {
+                        "child_process.exec",
+                        "child_process.execSync",
+                        "child_process.spawn",
+                        "child_process.spawnSync",
+                        "eval",
+                        "Function",
+                    }
+                    seen_cmd_lines: Set[int] = set()
+                    for call in ts_calls:
+                        canon = call.resolved_callee
+                        raw = call.callee
+                        matched_sink: Optional[str] = None
+                        if canon in cmd_sinks:
+                            matched_sink = canon
+                        elif raw in ("eval", "Function") or raw.endswith(".exec") or raw.endswith(".execSync"):
+                            matched_sink = canon if canon != raw else raw
+                        if not matched_sink:
                             continue
-
-                        severity = "CRITICAL" if (is_tool_ctx and has_dynamic_arg) else ("HIGH" if is_tool_ctx else "MEDIUM")
-
-                        hash_str = hashlib.md5(f"{f}:{line_idx}:{sink_name}".encode("utf-8")).hexdigest()[:8]
-                        snippet = BaseAuditor.get_code_snippet(lines, line_idx)
-
-                        details = (
-                            f"Command execution sink '{sink_name}' detected in TypeScript Agent tool context. "
-                            "Untrusted LLM tool parameters can trigger arbitrary command injection on the host."
-                        )
-                        remediation = (
-                            "Do not execute shell commands or eval() in Agent tools. "
-                            "Use execFile() with parameterized array arguments (shell: false) and strict input validation."
-                        )
-
+                        if "spawn" in matched_sink and "shell" not in call.args_text.lower():
+                            continue
+                        if call.line_number in seen_cmd_lines:
+                            continue
+                        seen_cmd_lines.add(call.line_number)
+                        is_tool_ctx = is_tool_file or (call.line_number in tool_lines)
+                        severity = "CRITICAL" if (is_tool_ctx and call.first_arg_is_dynamic) else ("HIGH" if is_tool_ctx else "MEDIUM")
+                        hash_str = hashlib.md5(f"{f}:{call.line_number}:{matched_sink}".encode("utf-8")).hexdigest()[:8]
+                        display_sink = f"{raw} (alias of {matched_sink})" if raw != matched_sink else matched_sink
                         findings.append(
                             AuditFinding(
                                 id=f"TOOL-TS-{hash_str}",
                                 auditor_name="InsecureToolAuditor",
-                                title=f"Command Injection in TypeScript Tool: {sink_name}",
+                                title=f"Command Injection in TypeScript Tool: {display_sink}",
                                 severity=severity,
                                 category="Insecure Tool & Function Calling",
                                 file_path=str(f),
-                                line_number=line_idx,
-                                code_snippet=snippet,
-                                details=details,
-                                remediation=remediation,
+                                line_number=call.line_number,
+                                code_snippet=BaseAuditor.get_code_snippet(lines, call.line_number),
+                                details=(
+                                    f"Command execution sink '{display_sink}' detected via AST in TypeScript Agent tool context. "
+                                    "Untrusted LLM tool parameters can trigger arbitrary command injection on the host."
+                                ),
+                                remediation=(
+                                    "Do not execute shell commands or eval() in Agent tools. "
+                                    "Use execFile() with parameterized array arguments (shell: false) and strict input validation."
+                                ),
                                 is_reachable=True,
                             )
                         )
+                else:
+                    for line_idx, line in enumerate(lines, 1):
+                        m = cls.CMD_SINKS_REGEX.search(line)
+                        if m:
+                            sink_name = m.group("sink").strip()
+                            is_tool_ctx = is_tool_file or (line_idx in tool_lines)
+                            has_dynamic_arg = "${" in line or "+" in line or "(" in line
+
+                            # Check if spawn with shell: true
+                            if "spawn" in sink_name and "shell" not in line.lower():
+                                continue
+
+                            severity = "CRITICAL" if (is_tool_ctx and has_dynamic_arg) else ("HIGH" if is_tool_ctx else "MEDIUM")
+
+                            hash_str = hashlib.md5(f"{f}:{line_idx}:{sink_name}".encode("utf-8")).hexdigest()[:8]
+                            snippet = BaseAuditor.get_code_snippet(lines, line_idx)
+
+                            details = (
+                                f"Command execution sink '{sink_name}' detected in TypeScript Agent tool context. "
+                                "Untrusted LLM tool parameters can trigger arbitrary command injection on the host."
+                            )
+                            remediation = (
+                                "Do not execute shell commands or eval() in Agent tools. "
+                                "Use execFile() with parameterized array arguments (shell: false) and strict input validation."
+                            )
+
+                            findings.append(
+                                AuditFinding(
+                                    id=f"TOOL-TS-{hash_str}",
+                                    auditor_name="InsecureToolAuditor",
+                                    title=f"Command Injection in TypeScript Tool: {sink_name}",
+                                    severity=severity,
+                                    category="Insecure Tool & Function Calling",
+                                    file_path=str(f),
+                                    line_number=line_idx,
+                                    code_snippet=snippet,
+                                    details=details,
+                                    remediation=remediation,
+                                    is_reachable=True,
+                                )
+                            )
                 # VS Code / IDE Extension boundary checks: terminal.sendText & Webview onDidReceiveMessage
                 content_lower = content.lower()
                 if "vscode" in content_lower or "webview" in content_lower:
@@ -621,50 +700,143 @@ class TSCodeAnalyzer:
                     text_l = text.lower()
                     return any(pat in text_l for pat in cls.XSS_SANITIZER_PATTERNS)
 
-                # 1. React dangerouslySetInnerHTML
-                for m in cls.REACT_DANGEROUS_HTML_REGEX.finditer(content):
-                    expr = m.group("expr").strip()
-                    if has_sanitizer(expr):
-                        continue
+                use_ts_ast = TreeSitterAnalyzer.supports_extension(f.suffix)
 
-                    line_idx = content[: m.start()].count("\n") + 1
-                    line = lines[line_idx - 1] if 0 <= line_idx - 1 < len(lines) else ""
-                    if line.strip().startswith("//") or line.strip().startswith("/*"):
-                        continue
+                # 1. React dangerouslySetInnerHTML & SolidJS/JSX innerHTML (AST when available)
+                if use_ts_ast:
+                    jsx_attrs = TreeSitterAnalyzer.extract_jsx_raw_html_attrs(content, f.suffix)
+                    md_calls = [
+                        c for c in TreeSitterAnalyzer.extract_calls(content, f.suffix)
+                        if re.search(r"(?:marked|markdown|md)[a-zA-Z0-9_$]*\.(?:parse|render)$", c.callee, re.I)
+                    ]
+                    has_md_parser = bool(md_calls)
 
-                    neighbor_window = "\n".join(lines[max(0, line_idx - 4): min(len(lines), line_idx + 2)])
-                    if has_sanitizer(neighbor_window):
-                        continue
+                    for attr in jsx_attrs:
+                        expr = attr.expr.strip()
+                        if expr in ('""', "''", "``", "null", "undefined"):
+                            continue
+                        if has_sanitizer(expr):
+                            continue
+                        neighbor_window = "\n".join(lines[max(0, attr.line_number - 4): min(len(lines), attr.line_number + 3)])
+                        if has_sanitizer(neighbor_window):
+                            continue
+                        is_llm_ctx = any(k in expr.lower() for k in ["message", "content", "prompt", "token", "markdown", "chat", "response", "data", "text", "html", "output", "props"])
+                        if attr.attr_name == "dangerouslySetInnerHTML":
+                            severity = "CRITICAL" if is_llm_ctx else "HIGH"
+                            hash_str = hashlib.md5(f"{f}:{attr.line_number}:dangerouslySetInnerHTML".encode("utf-8")).hexdigest()[:8]
+                            findings.append(
+                                AuditFinding(
+                                    id=f"XSS-REACT-{hash_str}",
+                                    auditor_name="XSSAuditor",
+                                    title="Unsafe dangerouslySetInnerHTML in Agent UI",
+                                    severity=severity,
+                                    category=category,
+                                    file_path=str(f),
+                                    line_number=attr.line_number,
+                                    code_snippet=BaseAuditor.get_code_snippet(lines, attr.line_number),
+                                    details=(
+                                        f"Unsanitized HTML rendering via 'dangerouslySetInnerHTML' with expression '{expr}' (AST-verified). "
+                                        "If this content originates from untrusted LLM output or user input, an attacker can execute arbitrary JavaScript in the user's browser session."
+                                    ),
+                                    remediation=(
+                                        "Pass unescaped HTML through DOMPurify.sanitize() before rendering, "
+                                        "or use a secure markdown renderer (e.g., react-markdown with rehype-sanitize)."
+                                    ),
+                                    is_reachable=True,
+                                )
+                            )
+                        else:
+                            severity = "CRITICAL" if (is_llm_ctx or has_md_parser) else "HIGH"
+                            hash_str = hashlib.md5(f"{f}:{attr.line_number}:{attr.attr_name}".encode("utf-8")).hexdigest()[:8]
+                            findings.append(
+                                AuditFinding(
+                                    id=f"XSS-JSX-{hash_str}",
+                                    auditor_name="XSSAuditor",
+                                    title=f"Unsafe JSX/SolidJS {attr.attr_name} in Agent UI",
+                                    severity=severity,
+                                    category=category,
+                                    file_path=str(f),
+                                    line_number=attr.line_number,
+                                    code_snippet=BaseAuditor.get_code_snippet(lines, attr.line_number),
+                                    details=(
+                                        f"Unsanitized JSX/SolidJS/Preact attribute '{attr.attr_name}={{{expr}}}' rendered directly in UI template (AST-verified, similar to OpenCode CVE-2026-22813). "
+                                        "If this content originates from untrusted LLM markdown, chat messages, or external user input without DOMPurify sanitization, "
+                                        "an attacker can trigger Stored Cross-Site Scripting (XSS) and pivot to local CLI/PTY execution."
+                                    ),
+                                    remediation=(
+                                        f"Wrap the rendered HTML with DOMPurify.sanitize({expr}) before passing to {attr.attr_name}, "
+                                        "or ensure the markdown parser pipeline utilizes a sanitization filter (e.g. DOMPurify or rehype-sanitize)."
+                                    ),
+                                    is_reachable=True,
+                                )
+                            )
 
-                    is_llm_ctx = any(k in expr.lower() for k in ["message", "content", "prompt", "token", "markdown", "chat", "response", "data", "text", "html", "output"])
-                    severity = "CRITICAL" if is_llm_ctx else "HIGH"
-                    hash_str = hashlib.md5(f"{f}:{line_idx}:dangerouslySetInnerHTML".encode("utf-8")).hexdigest()[:8]
-                    snippet = BaseAuditor.get_code_snippet(lines, line_idx)
+                    if not has_sanitizer(content):
+                        for mc in md_calls:
+                            hash_str = hashlib.md5(f"{f}:{mc.line_number}:{mc.callee}".encode("utf-8")).hexdigest()[:8]
+                            findings.append(
+                                AuditFinding(
+                                    id=f"XSS-MARKDOWN-{hash_str}",
+                                    auditor_name="XSSAuditor",
+                                    title=f"Unsanitized Markdown Parser Output: {mc.callee}()",
+                                    severity="HIGH",
+                                    category=category,
+                                    file_path=str(f),
+                                    line_number=mc.line_number,
+                                    code_snippet=BaseAuditor.get_code_snippet(lines, mc.line_number),
+                                    details=(
+                                        f"Markdown parser '{mc.callee}{mc.args_text}' converts markdown to raw HTML without DOMPurify or HTML sanitization in this module (AST-verified). "
+                                        "Untrusted Agent messages or user markdown containing malicious HTML/XSS payloads will be emitted as unescaped raw HTML."
+                                    ),
+                                    remediation=f"Feed the output through DOMPurify.sanitize({mc.callee}(...)) or configure a sanitize plugin before rendering in the DOM.",
+                                    is_reachable=True,
+                                )
+                            )
+                else:
+                    # Regex fallback for React dangerouslySetInnerHTML when tree-sitter is unavailable
+                    for m in cls.REACT_DANGEROUS_HTML_REGEX.finditer(content):
+                        expr = m.group("expr").strip()
+                        if has_sanitizer(expr):
+                            continue
 
-                    details = (
-                        f"Unsanitized HTML rendering via 'dangerouslySetInnerHTML' with expression '{expr}'. "
-                        "If this content originates from untrusted LLM output or user input, an attacker can execute arbitrary JavaScript in the user's browser session."
-                    )
-                    remediation = (
-                        "Pass unescaped HTML through DOMPurify.sanitize() before rendering, "
-                        "or use a secure markdown renderer (e.g., react-markdown with rehype-sanitize)."
-                    )
+                        line_idx = content[: m.start()].count("\n") + 1
+                        line = lines[line_idx - 1] if 0 <= line_idx - 1 < len(lines) else ""
+                        if line.strip().startswith("//") or line.strip().startswith("/*"):
+                            continue
 
-                    findings.append(
-                        AuditFinding(
-                            id=f"XSS-REACT-{hash_str}",
-                            auditor_name="XSSAuditor",
-                            title="Unsafe dangerouslySetInnerHTML in Agent UI",
-                            severity=severity,
-                            category=category,
-                            file_path=str(f),
-                            line_number=line_idx,
-                            code_snippet=snippet,
-                            details=details,
-                            remediation=remediation,
-                            is_reachable=True,
+                        neighbor_window = "\n".join(lines[max(0, line_idx - 4): min(len(lines), line_idx + 2)])
+                        if has_sanitizer(neighbor_window):
+                            continue
+
+                        is_llm_ctx = any(k in expr.lower() for k in ["message", "content", "prompt", "token", "markdown", "chat", "response", "data", "text", "html", "output"])
+                        severity = "CRITICAL" if is_llm_ctx else "HIGH"
+                        hash_str = hashlib.md5(f"{f}:{line_idx}:dangerouslySetInnerHTML".encode("utf-8")).hexdigest()[:8]
+                        snippet = BaseAuditor.get_code_snippet(lines, line_idx)
+
+                        details = (
+                            f"Unsanitized HTML rendering via 'dangerouslySetInnerHTML' with expression '{expr}'. "
+                            "If this content originates from untrusted LLM output or user input, an attacker can execute arbitrary JavaScript in the user's browser session."
                         )
-                    )
+                        remediation = (
+                            "Pass unescaped HTML through DOMPurify.sanitize() before rendering, "
+                            "or use a secure markdown renderer (e.g., react-markdown with rehype-sanitize)."
+                        )
+
+                        findings.append(
+                            AuditFinding(
+                                id=f"XSS-REACT-{hash_str}",
+                                auditor_name="XSSAuditor",
+                                title="Unsafe dangerouslySetInnerHTML in Agent UI",
+                                severity=severity,
+                                category=category,
+                                file_path=str(f),
+                                line_number=line_idx,
+                                code_snippet=snippet,
+                                details=details,
+                                remediation=remediation,
+                                is_reachable=True,
+                            )
+                        )
 
                 # 2. Svelte {@html ...} (Open WebUI CVE-2025-46719 in MarkdownTokens.svelte)
                 for m in cls.SVELTE_RAW_HTML_REGEX.finditer(content):
@@ -833,59 +1005,60 @@ class TSCodeAnalyzer:
                             )
                         )
 
-                # 6. SolidJS / Preact / JSX innerHTML={expr} (OpenCode CVE-2026-22813 Pattern)
-                for m in cls.JSX_INNER_HTML_REGEX.finditer(content):
-                    attr = m.group("attr")
-                    expr = m.group("expr").strip()
-                    if expr in ['""', "''", "``", "null", "undefined"]:
-                        continue
-                    if has_sanitizer(expr):
-                        continue
+                # 6. SolidJS / Preact / JSX innerHTML={expr} (regex fallback when tree-sitter unavailable)
+                if not use_ts_ast:
+                    for m in cls.JSX_INNER_HTML_REGEX.finditer(content):
+                        attr = m.group("attr")
+                        expr = m.group("expr").strip()
+                        if expr in ['""', "''", "``", "null", "undefined"]:
+                            continue
+                        if has_sanitizer(expr):
+                            continue
 
-                    line_idx = content[: m.start()].count("\n") + 1
-                    line = lines[line_idx - 1] if 0 <= line_idx - 1 < len(lines) else ""
-                    if line.strip().startswith("//") or line.strip().startswith("<!--") or line.strip().startswith("/*"):
-                        continue
+                        line_idx = content[: m.start()].count("\n") + 1
+                        line = lines[line_idx - 1] if 0 <= line_idx - 1 < len(lines) else ""
+                        if line.strip().startswith("//") or line.strip().startswith("<!--") or line.strip().startswith("/*"):
+                            continue
 
-                    neighbor_window = "\n".join(lines[max(0, line_idx - 4): min(len(lines), line_idx + 2)])
-                    if has_sanitizer(neighbor_window):
-                        continue
+                        neighbor_window = "\n".join(lines[max(0, line_idx - 4): min(len(lines), line_idx + 2)])
+                        if has_sanitizer(neighbor_window):
+                            continue
 
-                    is_llm_ctx = any(k in expr.lower() for k in ["message", "content", "prompt", "token", "markdown", "chat", "response", "data", "text", "html", "output", "props"])
-                    has_md_parser = bool(cls.MARKDOWN_PARSER_REGEX.search(content))
-                    severity = "CRITICAL" if (is_llm_ctx or has_md_parser) else "HIGH"
+                        is_llm_ctx = any(k in expr.lower() for k in ["message", "content", "prompt", "token", "markdown", "chat", "response", "data", "text", "html", "output", "props"])
+                        has_md_parser = bool(cls.MARKDOWN_PARSER_REGEX.search(content))
+                        severity = "CRITICAL" if (is_llm_ctx or has_md_parser) else "HIGH"
 
-                    hash_str = hashlib.md5(f"{f}:{line_idx}:{attr}".encode("utf-8")).hexdigest()[:8]
-                    snippet = BaseAuditor.get_code_snippet(lines, line_idx)
+                        hash_str = hashlib.md5(f"{f}:{line_idx}:{attr}".encode("utf-8")).hexdigest()[:8]
+                        snippet = BaseAuditor.get_code_snippet(lines, line_idx)
 
-                    details = (
-                        f"Unsanitized JSX/SolidJS/Preact attribute '{attr}={{{expr}}}' rendered directly in UI template (similar to OpenCode CVE-2026-22813). "
-                        "If this content originates from untrusted LLM markdown, chat messages, or external user input without DOMPurify sanitization, "
-                        "an attacker can trigger Stored Cross-Site Scripting (XSS) and pivot to local CLI/PTY execution."
-                    )
-                    remediation = (
-                        f"Wrap the rendered HTML with DOMPurify.sanitize({expr}) before passing to {attr}, "
-                        "or ensure the markdown parser pipeline utilizes a sanitization filter (e.g. DOMPurify or rehype-sanitize)."
-                    )
-
-                    findings.append(
-                        AuditFinding(
-                            id=f"XSS-JSX-{hash_str}",
-                            auditor_name="XSSAuditor",
-                            title=f"Unsafe JSX/SolidJS {attr} in Agent UI",
-                            severity=severity,
-                            category=category,
-                            file_path=str(f),
-                            line_number=line_idx,
-                            code_snippet=snippet,
-                            details=details,
-                            remediation=remediation,
-                            is_reachable=True,
+                        details = (
+                            f"Unsanitized JSX/SolidJS/Preact attribute '{attr}={{{expr}}}' rendered directly in UI template (similar to OpenCode CVE-2026-22813). "
+                            "If this content originates from untrusted LLM markdown, chat messages, or external user input without DOMPurify sanitization, "
+                            "an attacker can trigger Stored Cross-Site Scripting (XSS) and pivot to local CLI/PTY execution."
                         )
-                    )
+                        remediation = (
+                            f"Wrap the rendered HTML with DOMPurify.sanitize({expr}) before passing to {attr}, "
+                            "or ensure the markdown parser pipeline utilizes a sanitization filter (e.g. DOMPurify or rehype-sanitize)."
+                        )
 
-                # 7. Unsanitized Markdown parser output pipeline (OpenCode CVE-2026-22813 Pattern)
-                if not has_sanitizer(content):
+                        findings.append(
+                            AuditFinding(
+                                id=f"XSS-JSX-{hash_str}",
+                                auditor_name="XSSAuditor",
+                                title=f"Unsafe JSX/SolidJS {attr} in Agent UI",
+                                severity=severity,
+                                category=category,
+                                file_path=str(f),
+                                line_number=line_idx,
+                                code_snippet=snippet,
+                                details=details,
+                                remediation=remediation,
+                                is_reachable=True,
+                            )
+                        )
+
+                # 7. Unsanitized Markdown parser output pipeline (regex fallback when tree-sitter unavailable)
+                if not use_ts_ast and not has_sanitizer(content):
                     for m in cls.MARKDOWN_PARSER_REGEX.finditer(content):
                         caller = m.group("caller")
                         method = m.group("method")

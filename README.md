@@ -127,6 +127,7 @@ AgentRadar/
 │   │   ├── langchain/
 │   │   ├── autogen/
 │   │   ├── flowise/
+│   │   ├── sglang/
 │   │   └── ...
 │   └── vector_store/              # Qdrant / ChromaDB / fallback vector index
 ├── src/cvemining/
@@ -137,7 +138,7 @@ AgentRadar/
 │   ├── scanner/                   # 12 modular auditors, AST/TS analyzers, parity detector & hypothesis packer
 │   ├── mcp/                       # Model Context Protocol server (tools, resources, prompts)
 │   └── storage/                   # SQLite, Markdown card renderer, and Vector Store
-├── tests/                         # Automated test suite (156 tests)
+├── tests/                         # Automated test suite (162 tests)
 ├── .env.example                   # Environment variables template
 ├── pyproject.toml                 # Package metadata and dependencies
 └── README.md
@@ -154,8 +155,11 @@ AgentRadar/
 git clone https://github.com/hyunwen/AgentRadar.git
 cd AgentRadar
 
-# Install in editable mode with development dependencies
+# Install in editable mode (regex fallback for TS/JS)
 pip install -e .
+
+# Optional: enable tree-sitter AST engine for TS/TSX/JS analysis (auto-falls back to regex if omitted)
+pip install -e ".[ts]"
 ```
 
 ### 2. Environment Configuration
@@ -348,7 +352,7 @@ When connected via MCP, AgentRadar exposes:
 
 ## 🧪 Testing
 
-Run the full automated test suite (156 tests covering collectors, filters, fusion, storage, all 12 auditors, custom rules, parity detector, topology builder, git diff scan, SARIF export, audit packer, and MCP):
+Run the full automated test suite (162 tests covering collectors, filters, fusion, storage, all 12 auditors, TS/JS tree-sitter AST analyzer, custom rules, parity detector, topology builder, git diff scan, SARIF export, audit packer, and MCP):
 ```bash
 pytest -v
 ```
