@@ -37,7 +37,7 @@ def cli():
 
 @cli.command("seed")
 @click.option("--backend", "-b", type=click.Choice(["qdrant", "chroma", "local"]), default=None, help="Vector database backend to use (overrides VECTOR_DB_TYPE).")
-@click.option("--source", "-s", type=click.Choice(["osv", "canonical", "all"]), default="all", help="Seed source: 'osv' (~1400 pre-fetched OSV advisories), 'canonical' (hand-curated CVEs), or 'all' (default).")
+@click.option("--source", "-s", type=click.Choice(["osv", "canonical", "all"]), default="all", help="Seed source: 'osv' (1,576 pre-fetched OSV advisories), 'canonical' (hand-curated CVEs), or 'all' (default).")
 @click.option("--skip-index", is_flag=True, default=False, help="Skip vector database indexing (useful when vector DB is not yet running).")
 @click.option("--skip-llm", is_flag=True, default=False, help="Skip LLM semantic judge and use fast deterministic heuristic classifier.")
 def seed_command(backend: Optional[str], source: str, skip_index: bool, skip_llm: bool):

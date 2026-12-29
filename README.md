@@ -13,7 +13,7 @@ AgentRadar provides an end-to-end security framework to discover, evaluate, cata
 1. **Multi-Source Aggregation**: Ingests from **Google OSV (`osv.dev`)**, **GitHub Advisory Database (GHSA)**, and **NVD 2.0 REST API**, deduplicated and cross-referenced with alias linking.
 2. **Pre-Fetched Offline Seed Dataset**: Includes **1,576 complete raw advisories** (`data/seeds/osv_advisories.json`) covering 112+ Agent packages for instant offline bootstrapping without network re-crawling.
 3. **3-Tier Cascade Filtering Criteria**:
-   - **Layer 1: Ecosystem Package & Repo Whitelist** (covers LangChain, AutoGen, CrewAI, Dify, Flowise, LlamaIndex, LiteLLM, vLLM, Ollama, Claude Code, Windsurf, OpenCode, Hermes, and more).
+   - **Layer 1: Ecosystem Package & Repo Whitelist** (covers LangChain, AutoGen, CrewAI, Dify, Flowise, LlamaIndex, LiteLLM, vLLM, SGLang, Ollama, Claude Code, Windsurf, OpenCode, Hermes, OpenClaw, and more).
    - **Layer 2: Keywords & CWE Heuristics** (matches Prompt Injection, Insecure Tool Call, Sandbox Escape; blocks User-Agent and SNMP noise).
    - **Layer 3: LLM Semantic Judge & Enrichment** (uses OpenAI-compatible endpoints or deterministic fallback to synthesize root causes, attack vectors, and remediation advice).
 4. **Two-Tier Security & Reachability Scanner (`agentradar scan`)**:
@@ -25,7 +25,7 @@ AgentRadar provides an end-to-end security framework to discover, evaluate, cata
    - Supports **Streamable HTTP** (`streamable-http`), **Server-Sent Events** (`sse`), and standard **stdio** transports.
    - Exposes 6 specialized tools, dynamic `cve://` resources, and audit prompt templates.
 6. **Dual-Mode Knowledge Base**:
-   - **Human-Readable**: Standardized 7-section Markdown knowledge cards per CVE (`data/knowledge_base/**/*.md`).
+   - **Human-Readable**: Standardized 7-section Markdown knowledge cards per CVE (`data/knowledge_base/**/*.md`, **1,253 cards across 28 frameworks**, 2023–2026).
    - **Machine-Queryable**: Vector search (**Qdrant** / **ChromaDB** / local fallback) + SQLite relational metadata store (`data/cve.db`).
 
 ---
@@ -42,7 +42,7 @@ flowchart TD
     end
 
     subgraph Pipeline["2. Filtering, Enrichment & Deduplication"]
-        L1["Layer 1: Ecosystem Whitelist (109+ Packages)"]
+        L1["Layer 1: Ecosystem Whitelist (112+ Packages)"]
         L2["Layer 2: Heuristic Rules & CWE Mapping"]
         L3["Layer 3: LLM Semantic Judge & Root Cause Synthesis"]
         FUSE["Multi-Source Fusion & Alias Linking"]
@@ -94,10 +94,10 @@ AgentRadar/
 │   ├── config.py                  # Pydantic Settings configuration management
 │   ├── collectors/                # Ingestion collectors (OSV, GHSA, NVD 2.0)
 │   ├── pipeline/                  # L1/L2 filter, L3 LLM judge, fusion & progress runner
-│   ├── scanner/                   # Two-tier scanner, AST reachability & audit prompt packer
+│   ├── scanner/                   # 11 modular auditors, AST/TS analyzers, parity detector & hypothesis packer
 │   ├── mcp/                       # Model Context Protocol server (tools, resources, prompts)
 │   └── storage/                   # SQLite, Markdown card renderer, and Vector Store
-├── tests/                         # Automated test suite (36 tests)
+├── tests/                         # Automated test suite (126 tests)
 ├── .env.example                   # Environment variables template
 ├── pyproject.toml                 # Package metadata and dependencies
 └── README.md
@@ -150,7 +150,7 @@ NVD_API_KEY=""
 ## 💻 CLI Usage
 
 ### 1. Bootstrap Knowledge Base (`seed`)
-Populate the knowledge base using the pre-fetched offline OSV seed dataset (1,576 advisories) with real-time terminal progress bars:
+Populate the local SQLite database (`data/cve.db`) and vector store using the pre-fetched offline OSV seed dataset (1,576 advisories) with real-time terminal progress bars. Run this once after cloning before using `query`, `stats`, or `scan`:
 ```bash
 # Full LLM evaluation and Qdrant vector indexing
 agentradar seed --backend qdrant
@@ -162,27 +162,38 @@ agentradar seed --skip-llm --skip-index
 ### 2. Synchronize Incremental CVEs (`sync`)
 ```bash
 # Run incremental sync using SQLite timestamp watermarks (fetches only new CVEs)
-agentradar sync
+agentradar sync --sources osv
 
-# Full historical sync across all sources
-agentradar sync --full --sources osv,ghsa,nvd
+# Full historical sync from OSV (recommended — scoped strictly to whitelisted Agent packages)
+agentradar sync --full --sources osv
+
+# Targeted NVD lookup (always pass --keyword to avoid pulling unrelated historical CVEs)
+agentradar sync --sources nvd --keyword sglang
 ```
 
+> **Note**: Always pass `--keyword` when syncing from NVD without a recent watermark; otherwise NVD returns unrelated legacy CVEs from 1999 onward.
+
 ### 3. Modular Security & Reachability Scan (`scan`)
-AgentRadar features a pluggable **Modular Multi-Auditor Architecture** supporting both **Python (`.py`)** and **TypeScript / JavaScript (`.ts`, `.tsx`, `.js`, `.jsx`, `.mjs`)** Agent codebases, covering 5 independent vulnerability dimensions:
-- **`dependency`** (`DependencyAuditor`): Scans manifests (`requirements.txt`, `pyproject.toml`, `package.json`) against 1,000+ known CVEs and verifies AST source code reachability across Python & TypeScript imports.
+AgentRadar features a pluggable **Modular Multi-Auditor Architecture** supporting both **Python (`.py`)** and **TypeScript / JavaScript (`.ts`, `.tsx`, `.js`, `.jsx`, `.mjs`)** Agent codebases, covering **11 independent vulnerability dimensions**:
+- **`dependency`** (`DependencyAuditor`): Scans manifests (`requirements.txt`, `pyproject.toml`, `package.json`) against 1,200+ known CVEs and verifies AST source code reachability across Python & TypeScript imports.
 - **`tool`** (`InsecureToolAuditor`): Audits custom Python `@tool` and TypeScript `tool(...)` / `DynamicTool` implementations for command injection (`os.system`, `subprocess.run(shell=True)`, `child_process.exec`, `execSync`, `eval`).
 - **`ssrf`** (`SSRFAuditor`): Audits network retrieval tools (`requests`, `httpx`, `fetch()`, `axios`, `got`) for unvalidated internal URL access, RFC 1918 subnets, and cloud metadata endpoints (`169.254.169.254`).
 - **`sandbox`** (`SandboxAuditor`): Detects code execution runners (`PythonREPL`, `ShellTool`, Node.js `vm`, `vm2`) running directly on the bare host OS without containerization (Docker, gVisor, E2B).
 - **`memory`** (`MemoryStateAuditor`): Audits Agent session memory for insecure deserialization (`pickle.loads`, `node-serialize.unserialize()`) and dynamic SQL concatenation / template literal injection.
+- **`xss`** (`XSSAuditor`): Detects unsafe HTML/Markdown rendering across Python (`HTMLResponse`, `render_template_string`, Jinja2 `autoescape=False`) and Frontend UIs (React `dangerouslySetInnerHTML`, SolidJS/JSX `innerHTML={...}`, Svelte `{@html}`, Vue `v-html`, unsanitized `marked`/`markdown-it` pipelines, insecure iframe sandboxes).
+- **`file` / `path`** (`FileWorkspaceAuditor`): Detects un-sandboxed file read/write tools lacking canonical workspace containment checks (`is_relative_to`, `commonpath`).
+- **`secret` / `leak`** (`CredentialLeakAuditor`): Detects hardcoded provider API keys (OpenAI, Anthropic, AWS, Hugging Face, GitHub) and `os.environ` / `process.env` context dumps.
+- **`loop` / `dos`** (`RunawayAgentAuditor`): Detects unbounded Agent execution loops and `StateGraph` compilations missing `max_iterations`, `max_execution_time`, or `recursion_limit`.
+- **`auth` / `rbac`** (`AgentAuthAuditor`): Detects sensitive Agent/workflow API routes missing authentication dependencies or middleware (FastAPI, Flask, Express, Next.js).
+- **`parity` / `gap` / `baseline`** (`ParityGapDetector`): Detects monorepo security baseline discrepancies (e.g., `dompurify` adopted in one UI package but omitted in another) and local daemon CORS/auth mismatches.
 
 
 ```bash
-# Full-spectrum scan across all 5 auditor modules
+# Full-spectrum scan across all 11 auditor modules
 agentradar scan ./my_agent_project/
 
-# Run targeted auditor modules (e.g. only custom tools and SSRF)
-agentradar scan ./my_agent_project/ -m tool,ssrf
+# Run targeted auditor modules (e.g. only XSS, workspace file ops, and parity gaps)
+agentradar scan ./my_agent_project/ -m xss,file,parity
 
 # Scan the currently active Python virtual environment
 agentradar scan --env
@@ -190,8 +201,14 @@ agentradar scan --env
 # Force offline AST-only mode (skip LLM API calls)
 agentradar scan ./my_agent_project/ --skip-llm
 
-# Export Audit Prompt Pack for downstream AI security auditing agents
+# Filter by minimum severity and cap AI/RAG deep-audit calls
+agentradar scan ./my_agent_project/ --min-severity HIGH --ai-limit 10
+
+# Export Attack Chain Hypothesis Dossier / Audit Prompt Pack for downstream agents (e.g. Claude Code)
 agentradar scan ./my_agent_project/ --export-audit-pack audit_pack.md
+
+# Include findings marked FALSE_POSITIVE/HARDENED in the exported pack
+agentradar scan ./my_agent_project/ -e audit_pack.md --include-false-positives
 
 # Output JSON for CI/CD DevSecOps pipelines
 agentradar scan ./my_agent_project/ --format json
@@ -254,7 +271,7 @@ When connected via MCP, AgentRadar exposes:
 ### Tools
 - `search_cve(query, framework, limit)`: Semantic vector search over 1,000+ Agent CVEs.
 - `get_cve_details(cve_id)`: Fetches 7-section root cause, attack vector, and remediation advice.
-- `scan_project(project_path, scan_env, enable_reachability)`: Two-tier manifest and AST reachability analysis.
+- `scan_project(project_path, scan_env, enable_reachability, min_severity, modules)`: Scans across all 11 modular auditors (dependencies, tools, SSRF, sandbox, memory, XSS, file workspace, credential leaks, runaway loops, auth, and parity gaps).
 - `audit_code_snippet(code, target_package)`: In-memory AST detection of dangerous sinks (`exec`, `eval`, `popen`) and Agent anti-patterns.
 - `check_package_version(package_name, installed_version)`: Rapid SemVer vulnerability check.
 - `get_kb_stats()`: Global vulnerability metrics and active vector backend.
@@ -271,7 +288,7 @@ When connected via MCP, AgentRadar exposes:
 
 ## 🧪 Testing
 
-Run the full automated test suite (36 tests covering collectors, filters, fusion, storage, scanner, and MCP):
+Run the full automated test suite (126 tests covering collectors, filters, fusion, storage, all 11 auditors, parity detector, audit packer, and MCP):
 ```bash
 pytest -v
 ```

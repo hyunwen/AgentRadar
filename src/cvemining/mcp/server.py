@@ -53,7 +53,7 @@ def create_mcp_server() -> MCPServer:
         """
         return get_cve_details_impl(cve_id=cve_id)
 
-    @server.tool(name="scan_project", description="Scan a project across 5 modular auditors (dependencies, custom tools, SSRF, sandbox, memory).")
+    @server.tool(name="scan_project", description="Scan a project across 11 modular auditors (dependency, tool, ssrf, sandbox, memory, xss, file, secret, loop, auth, parity).")
     def scan_project(
         project_path: Optional[str] = None,
         scan_env: bool = False,
@@ -62,12 +62,18 @@ def create_mcp_server() -> MCPServer:
         modules: Optional[List[str]] = None,
     ) -> Dict[str, Any]:
         """
-        Scan an AI Agent codebase across 5 security dimensions:
+        Scan an AI Agent codebase across 11 security dimensions:
         - dependency: Known CVE database matching and AST reachability
         - tool: Insecure @tool / BaseTool command injection & dynamic sinks
         - ssrf: Unrestricted web fetching & private network/metadata access
         - sandbox: Bare host REPL / code interpreters without containerization
         - memory: Insecure pickle deserialization & SQL injection in memory
+        - xss: Unsafe HTML/JSX innerHTML/Svelte/Vue & unsanitized Markdown pipelines
+        - file (path): Un-sandboxed file read/write tools & path traversal
+        - secret (leak): Hardcoded provider API keys & env dumps
+        - loop (dos): Unbounded agent loops & StateGraph execution without limits
+        - auth (rbac): Missing authentication on sensitive Agent API routes
+        - parity (gap, baseline): Monorepo sanitizer & daemon CORS/auth parity gaps
         """
         return scan_project_impl(
             project_path=project_path,
