@@ -25,6 +25,7 @@ from .auditors import (
     get_auditors_by_selection,
 )
 from .manifest_parser import Dependency, ManifestParser
+from .topology_builder import TopologyBuilder
 from .version_matcher import VersionMatcher
 
 
@@ -53,6 +54,7 @@ class ScanReport:
     safe_dependencies: List[Dependency] = field(default_factory=list)
     findings: List[AuditFinding] = field(default_factory=list)
     auditors_run: List[str] = field(default_factory=list)
+    topology: Dict[str, Any] = field(default_factory=dict)
 
     @property
     def reachable_count(self) -> int:
@@ -127,6 +129,7 @@ class ScanReport:
                 for m in self.vulnerable_matches
             ],
             "safe_packages": [d.name for d in self.safe_dependencies],
+            "topology": self.topology,
         }
 
     def export_audit_packs(self, output_path: Path, include_false_positives: bool = False) -> None:
@@ -169,6 +172,7 @@ class ScanReport:
                 target_name=self.target_path,
                 findings=self.findings,
                 vulnerable_matches=self.vulnerable_matches,
+                topology=self.topology,
             )
             content = f"{dossier}\n\n---\n\n" + "\n\n---\n\n".join(packs)
 
@@ -248,6 +252,63 @@ class AgentScanner:
         except Exception:
             return []
 
+    @staticmethod
+    def _sink_family(finding: AuditFinding) -> Optional[str]:
+        """Map overlapping auditor findings on the same file:line to a canonical sink key."""
+        t = (finding.title or "").lower()
+        for tok, fam in (
+            ("pickle.loads", "deser:pickle"),
+            ("pickle.load", "deser:pickle"),
+            ("dill.loads", "deser:dill"),
+            ("dill.load", "deser:dill"),
+            ("cloudpickle", "deser:cloudpickle"),
+            ("joblib.load", "deser:joblib"),
+            ("marshal.load", "deser:marshal"),
+            ("yaml.load", "deser:yaml"),
+            ("torch.load", "deser:torch"),
+            ("recv_pyobj", "zmq:recv_pyobj"),
+            ("node-serialize", "deser:node-serialize"),
+            ("unserialize", "deser:unserialize"),
+            ("eval(", "exec:eval"),
+            ("exec(", "exec:exec"),
+        ):
+            if tok in t:
+                return fam
+        return None
+
+    @classmethod
+    def deduplicate_findings(cls, findings: List[AuditFinding]) -> List[AuditFinding]:
+        """Deduplicate overlapping findings across auditors on the same file:line and sink family."""
+        sev_rank = {"CRITICAL": 4, "HIGH": 3, "MEDIUM": 2, "LOW": 1}
+        auditor_pref = {"RCEAuditor": 3, "InsecureToolAuditor": 3, "FileWorkspaceAuditor": 2, "MemoryStateAuditor": 1}
+
+        deduped: List[AuditFinding] = []
+        slot_index: Dict[tuple, int] = {}
+
+        for f in findings:
+            fam = cls._sink_family(f)
+            if not fam or f.line_number <= 0:
+                deduped.append(f)
+                continue
+            try:
+                norm_path = Path(f.file_path).resolve().as_posix().lower()
+            except Exception:
+                norm_path = f.file_path.replace("\\", "/").lower()
+            key = (norm_path, f.line_number, fam)
+
+            if key not in slot_index:
+                slot_index[key] = len(deduped)
+                deduped.append(f)
+            else:
+                prev_idx = slot_index[key]
+                prev = deduped[prev_idx]
+                prev_score = (sev_rank.get(prev.severity.upper(), 0), auditor_pref.get(prev.auditor_name, 0), len(prev.details or ""))
+                curr_score = (sev_rank.get(f.severity.upper(), 0), auditor_pref.get(f.auditor_name, 0), len(f.details or ""))
+                if curr_score > prev_score:
+                    deduped[prev_idx] = f
+
+        return deduped
+
     def scan(
         self,
         target_path: Optional[Path] = None,
@@ -257,6 +318,7 @@ class AgentScanner:
         min_severity: Optional[str] = None,
         modules: Optional[List[str]] = None,
         ai_limit: Optional[int] = None,
+        exclude: Optional[List[str]] = None,
         progress_callback: Optional[Callable[[str, Optional[int], Optional[int]], None]] = None,
     ) -> ScanReport:
         if skip_llm is None:
@@ -265,46 +327,61 @@ class AgentScanner:
         target_str = str(target_path) if target_path else ("<environment>" if scan_env else ".")
         report = ScanReport(target_path=target_str)
 
-        # 1. Resolve and instantiate active auditors
-        auditors = get_auditors_by_selection(modules)
-        context: Dict[str, Any] = {"db": self.db}
-        total_auditors = len(auditors)
+        # Load .agentradarignore + CLI --exclude patterns cleanly for this scan
+        ignore_patterns = BaseAuditor.load_ignore_patterns(target_path, extra_patterns=exclude)
+        BaseAuditor.set_exclude_context(target_path, ignore_patterns)
 
-        auditor_labels = {
-            "DependencyAuditor": "Dependencies & AST Reachability",
-            "InsecureToolAuditor": "Agent Tools & Dynamic Command Sinks",
-            "SSRFAuditor": "HTTP Retrieval & SSRF Protection",
-            "SandboxAuditor": "Sandbox Isolation & Host REPL",
-            "MemoryStateAuditor": "Memory Storage & Deserialization",
-            "XSSAuditor": "Agent UI & Output XSS Vulnerabilities",
-            "FileWorkspaceAuditor": "Workspace Path Traversal & File Operations",
-            "CredentialLeakAuditor": "LLM API Key & Environment Secret Leak",
-            "RunawayAgentAuditor": "Autonomous Loops & Runaway Execution Bounds",
-            "AgentAuthAuditor": "API Route Authentication & Authorization",
-        }
+        try:
+            # 1. Resolve and instantiate active auditors
+            auditors = get_auditors_by_selection(modules)
+            context: Dict[str, Any] = {"db": self.db}
+            total_auditors = len(auditors)
 
-        # 2. Run each auditor module
-        for idx, auditor in enumerate(auditors, 1):
-            lbl = auditor_labels.get(auditor.name, auditor.name)
-            if progress_callback:
-                progress_callback(f"Auditing {lbl} [{idx}/{total_auditors}]", idx, total_auditors)
+            auditor_labels = {
+                "DependencyAuditor": "Dependencies & AST Reachability",
+                "InsecureToolAuditor": "Agent Tools & Dynamic Command Sinks",
+                "SSRFAuditor": "HTTP Retrieval & SSRF Protection",
+                "SandboxAuditor": "Sandbox Isolation & Host REPL",
+                "MemoryStateAuditor": "Memory Storage & Deserialization",
+                "XSSAuditor": "Agent UI & Output XSS Vulnerabilities",
+                "FileWorkspaceAuditor": "Workspace Path Traversal & File Operations",
+                "CredentialLeakAuditor": "LLM API Key & Environment Secret Leak",
+                "RunawayAgentAuditor": "Autonomous Loops & Runaway Execution Bounds",
+                "AgentAuthAuditor": "API Route Authentication & Authorization",
+                "RCEAuditor": "General RCE (torch.load / Deser / ZMQ / SSTI)",
+                "ParityGapDetector": "Monorepo Security Parity & CORS Watermarks",
+            }
 
-            findings = auditor.audit(
-                target_path=target_path,
-                scan_env=scan_env,
-                enable_reachability=enable_reachability,
-                min_severity=min_severity,
-                context=context,
-            )
+            # 2. Run each auditor module
+            for idx, auditor in enumerate(auditors, 1):
+                lbl = auditor_labels.get(auditor.name, auditor.name)
+                if progress_callback:
+                    progress_callback(f"Auditing {lbl} [{idx}/{total_auditors}]", idx, total_auditors)
 
-            report.findings.extend(findings)
-            report.auditors_run.append(auditor.name)
+                findings = auditor.audit(
+                    target_path=target_path,
+                    scan_env=scan_env,
+                    enable_reachability=enable_reachability,
+                    min_severity=min_severity,
+                    context=context,
+                )
 
-            # Sync legacy fields if DependencyAuditor ran
-            if isinstance(auditor, DependencyAuditor):
-                report.total_dependencies = len(auditor.discovered_dependencies)
-                report.vulnerable_matches = auditor.vulnerable_matches
-                report.safe_dependencies = auditor.safe_dependencies
+                report.findings.extend(findings)
+                report.auditors_run.append(auditor.name)
+
+                # Sync legacy fields if DependencyAuditor ran
+                if isinstance(auditor, DependencyAuditor):
+                    report.total_dependencies = len(auditor.discovered_dependencies)
+                    report.vulnerable_matches = auditor.vulnerable_matches
+                    report.safe_dependencies = auditor.safe_dependencies
+
+            # 2.5 Deduplicate overlapping findings across auditors (e.g. pickle.loads in RCE & Memory)
+            report.findings = self.deduplicate_findings(report.findings)
+
+            # 2.6 Build lightweight Attack Surface Topology
+            report.topology = TopologyBuilder.build(target_path=target_path, findings=report.findings)
+        finally:
+            BaseAuditor.clear_exclude_context()
 
         # 3. Optional Tier 3: RAG-Enhanced LLM Context Enrichment for High-Severity Findings
         if not skip_llm:

@@ -149,6 +149,16 @@ class TSCodeAnalyzer:
         re.IGNORECASE,
     )
 
+    # 8. VS Code / IDE Extension command: pseudo-protocol URI injection (Roo-Code / Cursor / Windsurf)
+    VSCODE_COMMAND_URI_REGEX = re.compile(
+        r"""(?:href\s*=\s*["']|`|\()\s*command:(?P<cmd>(?:workbench\.action\.|vscode\.open|vscode\.exec)[a-zA-Z0-9_.\-]*)""",
+        re.IGNORECASE,
+    )
+
+    # 9. VS Code Extension terminal.sendText & Webview onDidReceiveMessage
+    VSCODE_SEND_TEXT_REGEX = re.compile(r"""\.\s*sendText\s*\(""", re.MULTILINE)
+    VSCODE_ON_MESSAGE_REGEX = re.compile(r"""\.onDidReceiveMessage\s*\(""", re.MULTILINE)
+
     XSS_SANITIZER_PATTERNS = {
         "dompurify",
         "sanitizehtml",
@@ -225,6 +235,8 @@ class TSCodeAnalyzer:
         "root_dir",
         "allowed_dirs",
         "alloweddirs",
+        "workspacefolders",
+        "asrelativepath",
     }
 
     @classmethod
@@ -328,6 +340,65 @@ class TSCodeAnalyzer:
                                 code_snippet=snippet,
                                 details=details,
                                 remediation=remediation,
+                                is_reachable=True,
+                            )
+                        )
+                # VS Code / IDE Extension boundary checks: terminal.sendText & Webview onDidReceiveMessage
+                content_lower = content.lower()
+                if "vscode" in content_lower or "webview" in content_lower:
+                    approval_hints = ("approve", "confirm", "showwarningmessage", "showinformationmessage", "isapproved", "userapproval", "allowlist")
+                    for m in cls.VSCODE_SEND_TEXT_REGEX.finditer(content):
+                        line_idx = content[: m.start()].count("\n") + 1
+                        window = "\n".join(lines[max(0, line_idx - 12): min(len(lines), line_idx + 4)]).lower()
+                        if any(h in window for h in approval_hints):
+                            continue
+                        line_clean = lines[line_idx - 1].strip() if 0 <= line_idx - 1 < len(lines) else ""
+                        if line_clean.startswith("//") or line_clean.startswith("*"):
+                            continue
+                        hash_str = hashlib.md5(f"{f}:{line_idx}:vscode_sendtext".encode("utf-8")).hexdigest()[:8]
+                        findings.append(
+                            AuditFinding(
+                                id=f"TOOL-IDE-{hash_str}",
+                                auditor_name="InsecureToolAuditor",
+                                title="IDE Terminal Execution (sendText) Without Visible Approval Guard",
+                                severity="HIGH",
+                                category="Insecure Tool & Function Calling (IDE Extension Boundary)",
+                                file_path=str(f),
+                                line_number=line_idx,
+                                code_snippet=BaseAuditor.get_code_snippet(lines, line_idx),
+                                details=(
+                                    "VS Code terminal.sendText() is invoked without nearby confirmation/approval checks. "
+                                    "Verify whether prompt-injected commands, ANSI control sequences, or CRLF newlines can bypass user approval."
+                                ),
+                                remediation="Require explicit user approval before sendText(), strip control characters/newlines, and restrict auto-approved commands to a strict allowlist.",
+                                is_reachable=True,
+                            )
+                        )
+
+                    dispatch_guards = ("switch", "allowlist", "allowed_types", "valid_actions", "schema", "zod")
+                    for m in cls.VSCODE_ON_MESSAGE_REGEX.finditer(content):
+                        line_idx = content[: m.start()].count("\n") + 1
+                        window = "\n".join(lines[max(0, line_idx - 2): min(len(lines), line_idx + 20)]).lower()
+                        if any(g in window for g in dispatch_guards):
+                            continue
+                        if not any(s in window for s in ("exec", "spawn", "sendtext", "writefile", "executecommand")):
+                            continue
+                        hash_str = hashlib.md5(f"{f}:{line_idx}:vscode_ipc".encode("utf-8")).hexdigest()[:8]
+                        findings.append(
+                            AuditFinding(
+                                id=f"TOOL-IPC-{hash_str}",
+                                auditor_name="InsecureToolAuditor",
+                                title="Unvalidated Webview onDidReceiveMessage Dispatch to Privileged Action",
+                                severity="HIGH",
+                                category="Insecure Tool & Function Calling (IDE Extension Boundary)",
+                                file_path=str(f),
+                                line_number=line_idx,
+                                code_snippet=BaseAuditor.get_code_snippet(lines, line_idx),
+                                details=(
+                                    "VS Code Webview onDidReceiveMessage handler invokes privileged operations (exec/spawn/sendText/writeFile/executeCommand) "
+                                    "without visible schema validation or strict action allowlisting."
+                                ),
+                                remediation="Validate incoming Webview IPC payloads with a strict schema (e.g. Zod) and dispatch only explicitly allowlisted message types.",
                                 is_reachable=True,
                             )
                         )
@@ -851,6 +922,37 @@ class TSCodeAnalyzer:
                                 is_reachable=True,
                             )
                         )
+
+                # 8. VS Code / IDE Extension command: pseudo-protocol URI injection (Roo-Code / Cursor / Windsurf)
+                for m in cls.VSCODE_COMMAND_URI_REGEX.finditer(content):
+                    cmd_name = m.group("cmd")
+                    line_idx = content[: m.start()].count("\n") + 1
+                    line_clean = lines[line_idx - 1].strip() if 0 <= line_idx - 1 < len(lines) else ""
+                    if line_clean.startswith("//") or line_clean.startswith("/*") or line_clean.startswith("*"):
+                        continue
+                    neighbor = "\n".join(lines[max(0, line_idx - 3): min(len(lines), line_idx + 2)])
+                    if has_sanitizer(neighbor) or "enablecommanduris: false" in content.lower():
+                        continue
+                    hash_str = hashlib.md5(f"{f}:{line_idx}:vscode_cmd_uri".encode("utf-8")).hexdigest()[:8]
+                    findings.append(
+                        AuditFinding(
+                            id=f"XSS-VSCODE-{hash_str}",
+                            auditor_name="XSSAuditor",
+                            title=f"VS Code command: Pseudo-Protocol Link ({cmd_name})",
+                            severity="CRITICAL",
+                            category=category,
+                            file_path=str(f),
+                            line_number=line_idx,
+                            code_snippet=BaseAuditor.get_code_snippet(lines, line_idx),
+                            details=(
+                                f"VS Code pseudo-protocol URI 'command:{cmd_name}' detected in UI/Webview code. "
+                                "If LLM-generated Markdown or untrusted links can emit command: URIs (with enableCommandUris enabled), "
+                                "clicking a link can execute arbitrary IDE commands or terminal sequences."
+                            ),
+                            remediation="Disable enableCommandUris in MarkdownString/Webview rendering and strip 'command:' schemes during HTML sanitization.",
+                            is_reachable=True,
+                        )
+                    )
             except Exception:
                 continue
 
@@ -898,24 +1000,37 @@ class TSCodeAnalyzer:
                         has_dynamic_path = any(x in line for x in ["${", "+", "(", ","])
 
                         if is_tool_ctx or has_dynamic_path:
+                            is_vscode_ext = "vscode" in content_lower
                             severity = "CRITICAL"
                             hash_str = hashlib.md5(f"{f}:{line_idx}:{sink_name}".encode("utf-8")).hexdigest()[:8]
                             snippet = BaseAuditor.get_code_snippet(lines, line_idx)
 
-                            details = (
-                                f"File write/delete sink '{sink_name}' invoked in Agent tool context without workspace path sandboxing. "
-                                "Untrusted LLM arguments or directory traversal ('../') can overwrite or delete critical host system files (similar to CVE-2025-61913, CVE-2026-25592)."
-                            )
-                            remediation = (
-                                "Enforce workspace boundary restrictions. Resolve the target path with path.resolve() "
-                                "and verify resolvedPath.startsWith(WORKSPACE_DIR) before performing file modifications."
-                            )
+                            if is_vscode_ext:
+                                title = f"IDE Extension File Write Missing workspaceFolders Check: {sink_name}"
+                                details = (
+                                    f"File write/delete sink '{sink_name}' in a VS Code extension file does not verify containment "
+                                    "within vscode.workspace.workspaceFolders. Crafted paths or '../' traversal can escape the project workspace."
+                                )
+                                remediation = (
+                                    "Resolve target paths with path.resolve() and assert containment inside an entry of "
+                                    "vscode.workspace.workspaceFolders (e.g. resolved.startsWith(folder.uri.fsPath + path.sep))."
+                                )
+                            else:
+                                title = f"Arbitrary File Write/Delete in Agent Tool: {sink_name}"
+                                details = (
+                                    f"File write/delete sink '{sink_name}' invoked in Agent tool context without workspace path sandboxing. "
+                                    "Untrusted LLM arguments or directory traversal ('../') can overwrite or delete critical host system files (similar to CVE-2025-61913, CVE-2026-25592)."
+                                )
+                                remediation = (
+                                    "Enforce workspace boundary restrictions. Resolve the target path with path.resolve() "
+                                    "and verify resolvedPath.startsWith(WORKSPACE_DIR) before performing file modifications."
+                                )
 
                             findings.append(
                                 AuditFinding(
                                     id=f"FILE-TS-{hash_str}",
                                     auditor_name="FileWorkspaceAuditor",
-                                    title=f"Arbitrary File Write/Delete in Agent Tool: {sink_name}",
+                                    title=title,
                                     severity=severity,
                                     category=category,
                                     file_path=str(f),

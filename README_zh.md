@@ -102,7 +102,7 @@ AgentRadar/
 │   ├── scanner/                   # 12 大模块化审计器、AST/TS 分析器、基线反差探测器与假说打包器
 │   ├── mcp/                       # Model Context Protocol 服务 (tools, resources, prompts)
 │   └── storage/                   # SQLite、Markdown 卡片渲染与向量存储
-├── tests/                         # 自动化测试套件（140 个测试用例）
+├── tests/                         # 自动化测试套件（147 个测试用例）
 ├── .env.example                   # 环境变量模板
 ├── pyproject.toml                 # 包元数据与依赖
 ├── README.md                      # 英文文档（默认）
@@ -219,6 +219,12 @@ agentradar scan ./my_agent_project/ --export-audit-pack audit_pack.md
 # 在导出包中保留被 AI 标为 FALSE_POSITIVE/HARDENED 的条目
 agentradar scan ./my_agent_project/ -e audit_pack.md --include-false-positives
 
+# 排除示例/测试夹具路径（也会自动读取目标根目录下的 .agentradarignore）
+agentradar scan ./my_agent_project/ --exclude "examples/*,fixtures/*"
+
+# 导出轻量攻击面拓扑 JSON（audit_pack.md 中会自动内嵌 Mermaid 拓扑图）
+agentradar scan ./my_agent_project/ --export-topology topology.json
+
 # 输出 JSON（便于 CI/CD DevSecOps 流水线集成）
 agentradar scan ./my_agent_project/ --format json
 ```
@@ -296,7 +302,7 @@ agentradar export --format csv -o data/llm_agent_cves.csv
 
 ## 🧪 测试
 
-运行完整自动化测试套件（共 140 个测试用例，覆盖采集器、过滤器、融合去重、存储、12 大审计器、基线反差探测、假说打包器及 MCP）：
+运行完整自动化测试套件（共 147 个测试用例，覆盖采集器、过滤器、融合去重、存储、12 大审计器、基线反差探测、攻击面拓扑、假说打包器及 MCP）：
 ```bash
 pytest -v
 ```

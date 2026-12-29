@@ -4,8 +4,9 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 from dataclasses import asdict, dataclass, field
+import fnmatch
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, ClassVar, Dict, List, Optional
 
 
 @dataclass
@@ -44,6 +45,68 @@ class BaseAuditor(ABC):
     code: str = "base"
     description: str = "Base auditor definition"
     category: str = "General"
+    _active_exclude_patterns: ClassVar[List[str]] = []
+    _active_scan_root: ClassVar[Optional[Path]] = None
+
+    @classmethod
+    def load_ignore_patterns(cls, target_path: Optional[Path], extra_patterns: Optional[List[str]] = None) -> List[str]:
+        """Load glob patterns from .agentradarignore (if present) plus CLI --exclude patterns."""
+        patterns: List[str] = []
+        if target_path and target_path.exists():
+            root = target_path if target_path.is_dir() else target_path.parent
+            ignore_file = root / ".agentradarignore"
+            if ignore_file.is_file():
+                try:
+                    for raw_line in ignore_file.read_text(encoding="utf-8", errors="ignore").splitlines():
+                        line = raw_line.strip()
+                        if not line or line.startswith("#"):
+                            continue
+                        patterns.append(line.replace("\\", "/"))
+                except Exception:
+                    pass
+        for pat in (extra_patterns or []):
+            clean = pat.strip().replace("\\", "/")
+            if clean:
+                patterns.append(clean)
+        return patterns
+
+    @classmethod
+    def set_exclude_context(cls, target_path: Optional[Path], patterns: Optional[List[str]]) -> None:
+        """Activate exclude patterns for the duration of a scan."""
+        cls._active_scan_root = (target_path if (target_path and target_path.is_dir()) else (target_path.parent if target_path else None))
+        cls._active_exclude_patterns = list(patterns or [])
+
+    @classmethod
+    def clear_exclude_context(cls) -> None:
+        """Reset active exclude patterns after a scan finishes."""
+        cls._active_scan_root = None
+        cls._active_exclude_patterns = []
+
+    @classmethod
+    def _is_excluded(cls, file_path: Path, root_dir: Optional[Path]) -> bool:
+        """Check whether file_path matches any active .agentradarignore / --exclude glob."""
+        if not cls._active_exclude_patterns:
+            return False
+        base = cls._active_scan_root or root_dir
+        try:
+            rel_posix = file_path.resolve().relative_to(base.resolve()).as_posix() if base else file_path.as_posix()
+        except Exception:
+            rel_posix = file_path.as_posix()
+        rel_lower = rel_posix.lower()
+        name_lower = file_path.name.lower()
+        parts_lower = [pt.lower() for pt in Path(rel_posix).parts]
+
+        for raw_pat in cls._active_exclude_patterns:
+            pat = raw_pat.lower().strip("/")
+            if not pat:
+                continue
+            # Directory prefix match (e.g. "examples", "examples/", "packages/docs")
+            if raw_pat.endswith("/") or (pat in parts_lower[:-1] and "*" not in pat and "?" not in pat):
+                if rel_lower == pat or rel_lower.startswith(pat + "/") or f"/{pat}/" in f"/{rel_lower}":
+                    return True
+            if fnmatch.fnmatch(rel_lower, pat) or fnmatch.fnmatch(rel_lower, f"*/{pat}") or fnmatch.fnmatch(name_lower, pat):
+                return True
+        return False
 
     @abstractmethod
     def audit(
@@ -93,6 +156,8 @@ class BaseAuditor(ABC):
                 continue
             path_str = p.as_posix().lower()
             if any(x in path_str for x in ignored_patterns):
+                continue
+            if BaseAuditor._is_excluded(p, target_path):
                 continue
             found_files.append(p)
         return found_files

@@ -22,6 +22,7 @@ class AuditPromptPacker:
         target_name: str,
         findings: List[Any],
         vulnerable_matches: Optional[List[Any]] = None,
+        topology: Optional[Dict[str, Any]] = None,
     ) -> str:
         """
         Synthesizes individual findings into correlated Attack Chain Hypotheses
@@ -125,6 +126,20 @@ class AuditPromptPacker:
 
         hypotheses_block = "\n\n".join(hypotheses)
 
+        topology_section = ""
+        if topology:
+            from .topology_builder import TopologyBuilder
+
+            mermaid = TopologyBuilder.render_mermaid(topology)
+            gates = topology.get("defense_gates", [])
+            gates_line = ", ".join(f"`{g}`" for g in gates) if gates else "None detected"
+            if mermaid:
+                topology_section = (
+                    f"\n---\n\n## 🗺️ Attack Surface Topology\n"
+                    f"- **Observed Defense Gates**: {gates_line}\n\n"
+                    f"{mermaid}\n"
+                )
+
         dossier = f"""# 🛰️ AgentRadar Attack Chain Hypothesis Dossier
 **Target**: `{target_name}` | **Generated**: {now_str} | **Audited Findings**: {len(findings)} issues ({len(vulnerable_matches)} CVE matches)
 
@@ -135,7 +150,7 @@ class AuditPromptPacker:
 > You are an autonomous AI security researcher investigating the codebase `{target_name}`.
 > AgentRadar has surfaced correlated security signals and architectural watermark gaps.
 > **DO NOT** merely inspect code snippets in isolation. Your objective is to formulate, verify, and remediate end-to-end exploit chains according to the candidate hypotheses below.
-
+{topology_section}
 ---
 
 ## 🎯 Candidate Attack Chain Hypotheses

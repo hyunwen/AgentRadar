@@ -253,6 +253,8 @@ def export_command(fmt: str, output: Optional[str]):
 @click.option("--min-severity", type=click.Choice(["LOW", "MEDIUM", "HIGH", "CRITICAL"], case_sensitive=False), default=None, help="Minimum vulnerability severity.")
 @click.option("--ai-limit", type=int, default=None, help="Maximum number of findings to deeply audit with AI/RAG (default: all).")
 @click.option("--include-false-positives", is_flag=True, default=False, help="Include findings flagged as FALSE_POSITIVE or HARDENED by AI in exported audit pack.")
+@click.option("--exclude", multiple=True, help="Glob pattern(s) to exclude (repeatable or comma-separated). Also reads .agentradarignore in target root.")
+@click.option("--export-topology", default=None, help="Export lightweight Attack Surface Topology JSON file.")
 def scan_command(
     target: Optional[str],
     env: bool,
@@ -264,15 +266,18 @@ def scan_command(
     min_severity: Optional[str],
     ai_limit: Optional[int],
     include_false_positives: bool,
+    exclude: tuple,
+    export_topology: Optional[str],
 ):
-    """Scan project dependencies and code for LLM Agent vulnerabilities across 10 modular auditors."""
+    """Scan project dependencies and code for LLM Agent vulnerabilities across 12 modular auditors."""
     from .scanner import AgentScanner
 
     target_path = Path(target).resolve() if target else (None if env else Path(".").resolve())
     scanner = AgentScanner()
 
-    # Parse modules list
+    # Parse modules list and exclude globs
     mod_list = [m.strip() for m in modules.split(",") if m.strip()] if modules else None
+    exclude_list = [p.strip() for item in exclude for p in item.split(",") if p.strip()] or None
 
     has_env_llm = bool(settings.openai_api_key)
     should_skip_llm = skip_llm
@@ -321,6 +326,7 @@ def scan_command(
                 min_severity=min_severity,
                 modules=mod_list,
                 ai_limit=ai_limit,
+                exclude=exclude_list,
                 progress_callback=update_progress,
             )
     else:
@@ -332,6 +338,7 @@ def scan_command(
             min_severity=min_severity,
             modules=mod_list,
             ai_limit=ai_limit,
+            exclude=exclude_list,
         )
 
     if output_format == "json":
@@ -419,7 +426,13 @@ def scan_command(
             console.print(Panel(panel_text, title=f"[bold]{f.id} - AI Deep Audit[/bold]", expand=False))
 
 
-    # Export prompt pack if requested
+    # Export prompt pack / topology if requested
+    if export_topology:
+        topo_path = Path(export_topology).resolve()
+        topo_path.parent.mkdir(parents=True, exist_ok=True)
+        topo_path.write_text(json.dumps(report.topology, indent=2, ensure_ascii=False), encoding="utf-8")
+        console.print(f"\n[bold green][+] Exported Attack Surface Topology to:[/bold green] [bold cyan]{topo_path}[/bold cyan]")
+
     if export_audit_pack:
         pack_path = Path(export_audit_pack).resolve()
         report.export_audit_packs(pack_path, include_false_positives=include_false_positives)
