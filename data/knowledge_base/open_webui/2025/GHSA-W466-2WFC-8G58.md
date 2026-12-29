@@ -8,7 +8,7 @@ cvss_score: 7.5
 cvss_vector: "CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H"
 category: "Remote Code Execution (RCE) / Sandbox Escape"
 affected_versions: "0.1.124; 0.1.125; 0.2.0; 0.2.1; 0.2.2"
-fixed_versions: "None / Unknown"
+fixed_versions: "0.5.8"
 published_date: "2025-03-20T12:32:44Z"
 cwe: ["CWE-400"]
 sources: ["osv"]
@@ -27,7 +27,7 @@ In version 0.3.32 of open-webui, the application uses a vulnerable version of th
 ## 2. Affected Components & Versions
 - **Affected Package / Component**: `open-webui`
 - **Affected Version Range**: `0.1.124; 0.1.125; 0.2.0; 0.2.1; 0.2.2`
-- **Fixed in Version**: `None / Unpatched`
+- **Fixed in Version**: `0.5.8`
 
 ## 3. Root Cause Analysis
 
@@ -60,6 +60,10 @@ Isolate code interpreters inside containerized sandboxes (e.g., Docker, gVisor) 
 - [https://github.com/encode/starlette/security/advisories/GHSA-f96h-pmfr-66vw](https://github.com/encode/starlette/security/advisories/GHSA-f96h-pmfr-66vw)
 
 - [https://github.com/open-webui/open-webui](https://github.com/open-webui/open-webui)
+
+- [https://github.com/open-webui/open-webui/commit/941836406219f51dc5f807ea426795b42884b688](https://github.com/open-webui/open-webui/commit/941836406219f51dc5f807ea426795b42884b688)
+
+- [https://github.com/open-webui/open-webui/releases/tag/v0.5.8](https://github.com/open-webui/open-webui/releases/tag/v0.5.8)
 
 - [https://huntr.com/bounties/56175583-70e3-4d53-94de-3f3a8e2423ec](https://huntr.com/bounties/56175583-70e3-4d53-94de-3f3a8e2423ec)
 
