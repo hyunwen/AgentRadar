@@ -219,6 +219,18 @@
       ]
     },
     {
+      "name": "SGLang",
+      "ecosystems": ["pypi"],
+      "packages": [
+        "sglang",
+        "sgl-kernel",
+        "sglang-router"
+      ],
+      "repos": [
+        "sgl-project/sglang"
+      ]
+    },
+    {
       "name": "Ollama",
       "ecosystems": ["go", "docker", "pypi"],
       "packages": [

@@ -11593,6 +11593,52 @@
     "markdown_path": "data/knowledge_base/vllm/2026/CVE-2026-47155.md"
   },
   {
+    "cve_id": "CVE-2026-10775",
+    "ghsa_id": null,
+    "title": "SGLang is Vulnerable to DoS via the data_hash Function",
+    "description": "A vulnerability was determined in sgl-project SGLang up to 0.5.11. Affected by this vulnerability is the function data_hash of the component Cache Handler. This manipulation causes denial of service. The attack is restricted to local execution. A high degree of complexity is needed for the attack. The exploitation appears to be difficult. The exploit has been publicly disclosed and may be utilized. The pull request to fix this issue awaits acceptance.",
+    "framework": "SGLang",
+    "package_name": "sglang",
+    "severity": "LOW",
+    "cvss_score": 3.6,
+    "cvss_vector": "CVSS:3.1/AV:L/AC:H/PR:L/UI:N/S:U/C:N/I:L/A:L",
+    "cwe_ids": [
+      "CWE-404"
+    ],
+    "affected_versions": "0.1.10; 0.1.11; 0.1.12; 0.1.13; 0.1.14",
+    "fixed_versions": null,
+    "references": [
+      "https://github.com/advisories/GHSA-jrcc-j37m-v8fg",
+      "https://github.com/sgl-project/sglang",
+      "https://github.com/sgl-project/sglang/issues/25462",
+      "https://github.com/sgl-project/sglang/pull/22033",
+      "https://nvd.nist.gov/vuln/detail/CVE-2026-10775",
+      "https://pypi.org/project/sglang",
+      "https://vuldb.com/cve/CVE-2026-10775",
+      "https://vuldb.com/submit/831438",
+      "https://vuldb.com/vuln/368138",
+      "https://vuldb.com/vuln/368138/cti"
+    ],
+    "published_at": "2026-06-04T00:30:25Z",
+    "updated_at": "2026-08-19T12:55:40.635417226Z",
+    "sources": [
+      "osv"
+    ],
+    "aliases": [],
+    "duplicate_of": null,
+    "classification": {
+      "is_llm_agent_related": true,
+      "confidence": 0.85,
+      "agent_framework": "SGLang",
+      "vulnerability_category": "Other Agent Vulnerability",
+      "attack_vector": "Attacker crafts malicious input",
+      "root_cause_summary": "Potential security flaw caused by insufficient input or execution context validation.",
+      "remediation_advice": "Upgrade to the latest patched release, enforce strict input validation, and restrict component permissions.",
+      "reasoning": "Classified via deterministic heuristic engine (Framework: SGLang, Category: Other Agent Vulnerability)."
+    },
+    "markdown_path": "data/knowledge_base/sglang/2026/CVE-2026-10775.md"
+  },
+  {
     "cve_id": "CVE-2026-10566",
     "ghsa_id": null,
     "title": "FoundationAgents MetaGPT: Deserialization through flawed argument mapping via Message.check_instruct_content()",
@@ -11636,6 +11682,52 @@
       "reasoning": "Classified via deterministic heuristic engine (Framework: MetaGPT, Category: Other Agent Vulnerability)."
     },
     "markdown_path": "data/knowledge_base/metagpt/2026/CVE-2026-10566.md"
+  },
+  {
+    "cve_id": "CVE-2026-10300",
+    "ghsa_id": null,
+    "title": "SGLang: Reachable Assertion via  lora_path  in LoRAManager enables remote Denial of Dervice",
+    "description": "A security vulnerability has been detected in SGLang 0.5.10.post1. Impacted is an unknown function of the file python/sglang/srt/lora/lora_manager.py of the component Inference HTTP Endpoint. Such manipulation of the argument lora_path leads to reachable assertion. The attack can be launched remotely. A high complexity level is associated with this attack. The exploitability is considered difficult. The exploit has been disclosed publicly and may be used. The pull request to fix this issue awaits acceptance.",
+    "framework": "SGLang",
+    "package_name": "sglang",
+    "severity": "LOW",
+    "cvss_score": 3.7,
+    "cvss_vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:N/I:N/A:L",
+    "cwe_ids": [
+      "CWE-617"
+    ],
+    "affected_versions": "0.1.10; 0.1.11; 0.1.12; 0.1.13; 0.1.14",
+    "fixed_versions": null,
+    "references": [
+      "https://github.com/advisories/GHSA-m2jr-x4gq-5rmj",
+      "https://github.com/sgl-project/sglang",
+      "https://github.com/sgl-project/sglang/issues/23141",
+      "https://github.com/sgl-project/sglang/pull/25078",
+      "https://nvd.nist.gov/vuln/detail/CVE-2026-10300",
+      "https://pypi.org/project/sglang",
+      "https://vuldb.com/cve/CVE-2026-10300",
+      "https://vuldb.com/submit/828086",
+      "https://vuldb.com/vuln/367593",
+      "https://vuldb.com/vuln/367593/cti"
+    ],
+    "published_at": "2026-06-02T00:31:58Z",
+    "updated_at": "2026-07-13T16:43:01.549365609Z",
+    "sources": [
+      "osv"
+    ],
+    "aliases": [],
+    "duplicate_of": null,
+    "classification": {
+      "is_llm_agent_related": true,
+      "confidence": 0.85,
+      "agent_framework": "SGLang",
+      "vulnerability_category": "Other Agent Vulnerability",
+      "attack_vector": "Attacker crafts malicious input",
+      "root_cause_summary": "Potential security flaw caused by insufficient input or execution context validation.",
+      "remediation_advice": "Upgrade to the latest patched release, enforce strict input validation, and restrict component permissions.",
+      "reasoning": "Classified via deterministic heuristic engine (Framework: SGLang, Category: Other Agent Vulnerability)."
+    },
+    "markdown_path": "data/knowledge_base/sglang/2026/CVE-2026-10300.md"
   },
   {
     "cve_id": "CVE-2026-10223",
@@ -12397,6 +12489,132 @@
       "reasoning": "Classified via deterministic heuristic engine (Framework: Chroma, Category: Other Agent Vulnerability)."
     },
     "markdown_path": "data/knowledge_base/chroma/2026/CVE-2026-45829.md"
+  },
+  {
+    "cve_id": "CVE-2026-7304",
+    "ghsa_id": null,
+    "title": "SGLang: Unauthenticated RCE via --enable-custom-logit-processor",
+    "description": "SGLang's multimodal generation runtime is vulnerable to unauthenticated remote code execution when the --enable-custom-logit-processor option is enabled, as Python objects loaded via dill.loads() will be deserialized without validation.",
+    "framework": "SGLang",
+    "package_name": "sglang",
+    "severity": "CRITICAL",
+    "cvss_score": 9.8,
+    "cvss_vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+    "cwe_ids": [
+      "CWE-502"
+    ],
+    "affected_versions": ">=0.4.1.post7; 0.4.1.post7; 0.4.10; 0.4.10.post1; 0.4.10.post2",
+    "fixed_versions": null,
+    "references": [
+      "https://antiproof.ai/blog/three-rces-in-sglang",
+      "https://github.com/advisories/GHSA-36m8-w8qf-g76p",
+      "https://github.com/sgl-project/sglang",
+      "https://github.com/sgl-project/sglang/tree/main/python/sglang",
+      "https://nvd.nist.gov/vuln/detail/CVE-2026-7304",
+      "https://pypi.org/project/sglang"
+    ],
+    "published_at": "2026-05-18T12:31:47Z",
+    "updated_at": "2026-07-01T20:23:04.977005Z",
+    "sources": [
+      "osv"
+    ],
+    "aliases": [],
+    "duplicate_of": null,
+    "classification": {
+      "is_llm_agent_related": true,
+      "confidence": 0.85,
+      "agent_framework": "SGLang",
+      "vulnerability_category": "Remote Code Execution (RCE) / Sandbox Escape",
+      "attack_vector": "Crafted expressions or code trigger interpreter execution",
+      "root_cause_summary": "Agent code interpreter or tool execution environment lacks effective sandbox isolation, allowing host command execution.",
+      "remediation_advice": "Isolate code interpreters inside containerized sandboxes (e.g., Docker, gVisor) with non-root privileges.",
+      "reasoning": "Classified via deterministic heuristic engine (Framework: SGLang, Category: Remote Code Execution (RCE) / Sandbox Escape)."
+    },
+    "markdown_path": "data/knowledge_base/sglang/2026/CVE-2026-7304.md"
+  },
+  {
+    "cve_id": "CVE-2026-7301",
+    "ghsa_id": null,
+    "title": "SGLanG: Multimodal scheduler deserializes untrusted pickle data on 0.0.0.0 ROUTER socket",
+    "description": "SGLang's multimodal generation runtime scheduler's ROUTER socket binds to 0.0.0.0 by default and contains a sink that calls pickle.loads() on incoming messages, enabling RCE when exposed to the internet.",
+    "framework": "SGLang",
+    "package_name": "sglang",
+    "severity": "CRITICAL",
+    "cvss_score": 9.8,
+    "cvss_vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+    "cwe_ids": [
+      "CWE-502"
+    ],
+    "affected_versions": ">=0.5.5; 0.5.10; 0.5.10.post1; 0.5.10rc0; 0.5.11",
+    "fixed_versions": null,
+    "references": [
+      "https://antiproof.ai/blog/three-rces-in-sglang",
+      "https://github.com/advisories/GHSA-gwv6-pq6m-p3rq",
+      "https://github.com/sgl-project/sglang",
+      "https://github.com/sgl-project/sglang/tree/main/python/sglang",
+      "https://nvd.nist.gov/vuln/detail/CVE-2026-7301",
+      "https://pypi.org/project/sglang"
+    ],
+    "published_at": "2026-05-18T12:31:47Z",
+    "updated_at": "2026-07-01T20:23:04.984433Z",
+    "sources": [
+      "osv"
+    ],
+    "aliases": [],
+    "duplicate_of": null,
+    "classification": {
+      "is_llm_agent_related": true,
+      "confidence": 0.85,
+      "agent_framework": "SGLang",
+      "vulnerability_category": "Remote Code Execution (RCE) / Sandbox Escape",
+      "attack_vector": "Crafted expressions or code trigger interpreter execution",
+      "root_cause_summary": "Agent code interpreter or tool execution environment lacks effective sandbox isolation, allowing host command execution.",
+      "remediation_advice": "Isolate code interpreters inside containerized sandboxes (e.g., Docker, gVisor) with non-root privileges.",
+      "reasoning": "Classified via deterministic heuristic engine (Framework: SGLang, Category: Remote Code Execution (RCE) / Sandbox Escape)."
+    },
+    "markdown_path": "data/knowledge_base/sglang/2026/CVE-2026-7301.md"
+  },
+  {
+    "cve_id": "CVE-2026-7302",
+    "ghsa_id": null,
+    "title": "SGLang's multimodal generation runtime has an unauthenticated path traversal vulnerability",
+    "description": "SGLang's multimodal generation runtime is vulnerable to an unauthenticated path traversal vulnerability, allowing an attacker to write arbitrary files anywhere the server process has write access, by including ../ sequences in the upload filename when sent to specific endpoints.",
+    "framework": "SGLang",
+    "package_name": "sglang",
+    "severity": "CRITICAL",
+    "cvss_score": 9.1,
+    "cvss_vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:H/A:H",
+    "cwe_ids": [
+      "CWE-35"
+    ],
+    "affected_versions": ">=0.5.5; 0.5.10; 0.5.10.post1; 0.5.10rc0; 0.5.11",
+    "fixed_versions": null,
+    "references": [
+      "https://antiproof.ai/blog/three-rces-in-sglang",
+      "https://github.com/advisories/GHSA-qwrp-wghp-94q2",
+      "https://github.com/sgl-project/sglang",
+      "https://github.com/sgl-project/sglang/tree/main/python/sglang",
+      "https://nvd.nist.gov/vuln/detail/CVE-2026-7302",
+      "https://pypi.org/project/sglang"
+    ],
+    "published_at": "2026-05-18T12:31:47Z",
+    "updated_at": "2026-07-01T20:23:05.004815Z",
+    "sources": [
+      "osv"
+    ],
+    "aliases": [],
+    "duplicate_of": null,
+    "classification": {
+      "is_llm_agent_related": true,
+      "confidence": 0.85,
+      "agent_framework": "SGLang",
+      "vulnerability_category": "Other Agent Vulnerability",
+      "attack_vector": "Attacker crafts malicious input",
+      "root_cause_summary": "Potential security flaw caused by insufficient input or execution context validation.",
+      "remediation_advice": "Upgrade to the latest patched release, enforce strict input validation, and restrict component permissions.",
+      "reasoning": "Classified via deterministic heuristic engine (Framework: SGLang, Category: Other Agent Vulnerability)."
+    },
+    "markdown_path": "data/knowledge_base/sglang/2026/CVE-2026-7302.md"
   },
   {
     "cve_id": "CVE-2026-45675",
@@ -16155,6 +16373,51 @@
       "reasoning": "Classified via deterministic heuristic engine (Framework: OpenClaw, Category: Other Agent Vulnerability)."
     },
     "markdown_path": "data/knowledge_base/openclaw/2026/CVE-2026-41358.md"
+  },
+  {
+    "cve_id": "CVE-2026-7669",
+    "ghsa_id": null,
+    "title": "SGLang has an Improper Input Validation/Injection Issue",
+    "description": "A vulnerability was detected in sgl-project SGLang up to 0.5.9. Impacted is the function get_tokenizer of the file python/sglang/srt/utils/hf_transformers_utils.py of the component HuggingFace Transformer Handler. The manipulation results in deserialization. The attack can be executed remotely. A high complexity level is associated with this attack. The exploitability is considered difficult. The vendor was contacted early about this disclosure but did not respond in any way.",
+    "framework": "SGLang",
+    "package_name": "sglang",
+    "severity": "MEDIUM",
+    "cvss_score": 5.6,
+    "cvss_vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:L/I:L/A:L",
+    "cwe_ids": [
+      "CWE-20",
+      "CWE-74"
+    ],
+    "affected_versions": "0.1.10; 0.1.11; 0.1.12; 0.1.13; 0.1.14",
+    "fixed_versions": null,
+    "references": [
+      "https://github.com/advisories/GHSA-6m5f-673f-5vh7",
+      "https://github.com/gouldnicholas/CVE-2026-7669-PoC",
+      "https://github.com/sgl-project/sglang",
+      "https://nvd.nist.gov/vuln/detail/CVE-2026-7669",
+      "https://pypi.org/project/sglang",
+      "https://vuldb.com/submit/799263",
+      "https://vuldb.com/vuln/360817",
+      "https://vuldb.com/vuln/360817/cti"
+    ],
+    "published_at": "2026-05-03T00:31:37Z",
+    "updated_at": "2026-07-13T16:43:02.235489118Z",
+    "sources": [
+      "osv"
+    ],
+    "aliases": [],
+    "duplicate_of": null,
+    "classification": {
+      "is_llm_agent_related": true,
+      "confidence": 0.85,
+      "agent_framework": "SGLang",
+      "vulnerability_category": "Sensitive Data / Key Leakage",
+      "attack_vector": "Extracting or prompting model to print credentials, API keys, or conversation history",
+      "root_cause_summary": "Environment variables, credentials, or sensitive memory data are placed unmasked in model context or logs.",
+      "remediation_advice": "Manage sensitive keys via secure vaults and automatically redact credentials before LLM interaction.",
+      "reasoning": "Classified via deterministic heuristic engine (Framework: SGLang, Category: Sensitive Data / Key Leakage)."
+    },
+    "markdown_path": "data/knowledge_base/sglang/2026/CVE-2026-7669.md"
   },
   {
     "cve_id": "CVE-2026-44996",
@@ -29847,6 +30110,54 @@
     "markdown_path": "data/knowledge_base/openclaw/2026/CVE-2026-32921.md"
   },
   {
+    "cve_id": "CVE-2026-3059",
+    "ghsa_id": null,
+    "title": "SGLang's multimodal generation module is vulnerable to unauthenticated remote code execution through the ZMQ broker",
+    "description": "SGLang's multimodal generation module is vulnerable to unauthenticated remote code execution through the ZMQ broker, which deserializes untrusted data using pickle.loads() without authentication.",
+    "framework": "SGLang",
+    "package_name": "sglang",
+    "severity": "CRITICAL",
+    "cvss_score": 9.8,
+    "cvss_vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+    "cwe_ids": [
+      "CWE-502"
+    ],
+    "affected_versions": "0.1.10; 0.1.11; 0.1.12; 0.1.13; 0.1.14",
+    "fixed_versions": "0.5.10",
+    "references": [
+      "https://github.com/advisories/GHSA-rgq9-fqf5-fv58",
+      "https://github.com/sgl-project/sglang",
+      "https://github.com/sgl-project/sglang/blob/main/python/sglang/multimodal_gen/runtime/scheduler_client.py",
+      "https://github.com/sgl-project/sglang/pull/20904",
+      "https://github.com/sgl-project/sglang/releases/tag/v0.5.10",
+      "https://github.com/sgl-project/sglang/security/advisories/GHSA-3cp7-c6q2-94xr",
+      "https://nvd.nist.gov/vuln/detail/CVE-2026-3059",
+      "https://orca.security/resources/blog/sglang-llm-framework-rce-vulnerabilities",
+      "https://pypi.org/project/sglang"
+    ],
+    "published_at": "2026-03-12T12:30:29Z",
+    "updated_at": "2026-07-13T16:15:33.436475286Z",
+    "sources": [
+      "osv"
+    ],
+    "aliases": [
+      "CVE-2026-3060",
+      "CVE-2026-3989"
+    ],
+    "duplicate_of": null,
+    "classification": {
+      "is_llm_agent_related": true,
+      "confidence": 0.85,
+      "agent_framework": "SGLang",
+      "vulnerability_category": "Remote Code Execution (RCE) / Sandbox Escape",
+      "attack_vector": "Crafted expressions or code trigger interpreter execution",
+      "root_cause_summary": "Agent code interpreter or tool execution environment lacks effective sandbox isolation, allowing host command execution.",
+      "remediation_advice": "Isolate code interpreters inside containerized sandboxes (e.g., Docker, gVisor) with non-root privileges.",
+      "reasoning": "Classified via deterministic heuristic engine (Framework: SGLang, Category: Remote Code Execution (RCE) / Sandbox Escape)."
+    },
+    "markdown_path": "data/knowledge_base/sglang/2026/CVE-2026-3059.md"
+  },
+  {
     "cve_id": "CVE-2026-31829",
     "ghsa_id": null,
     "title": "Flowise affected by Server-Side Request Forgery (SSRF) in HTTP Node Leading to Internal Network Access",
@@ -42675,6 +42986,51 @@
       "reasoning": "Classified via deterministic heuristic engine (Framework: Claude Code, Category: Other Agent Vulnerability)."
     },
     "markdown_path": "data/knowledge_base/claude_code/2025/CVE-2025-58764.md"
+  },
+  {
+    "cve_id": "CVE-2025-10164",
+    "ghsa_id": null,
+    "title": "SGLang Remote Code Execution Vulnerability via Unsafe Deserialization in update_weights_from_tensor",
+    "description": "A security flaw has been discovered in lmsys sglang 0.4.6. Affected by this vulnerability is the function main of the file /update_weights_from_tensor. The manipulation of the argument serialized_named_tensors results in deserialization. The attack can be launched remotely. The exploit has been released to the public and may be exploited. The vendor was contacted early about this disclosure but did not respond in any way.",
+    "framework": "SGLang",
+    "package_name": "sglang",
+    "severity": "HIGH",
+    "cvss_score": 7.3,
+    "cvss_vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:L/A:L",
+    "cwe_ids": [
+      "CWE-20",
+      "CWE-502"
+    ],
+    "affected_versions": "0.1.10; 0.1.11; 0.1.12; 0.1.13; 0.1.14",
+    "fixed_versions": "0.5.4",
+    "references": [
+      "https://github.com/advisories/GHSA-9w53-xr52-mwgj",
+      "https://github.com/sgl-project/sglang",
+      "https://github.com/sgl-project/sglang/commit/49afb3d9d9deedf6dea3a6dd5c50e85e7d8bcb07",
+      "https://nvd.nist.gov/vuln/detail/CVE-2025-10164",
+      "https://pypi.org/project/sglang",
+      "https://vuldb.com/?ctiid.323203",
+      "https://vuldb.com/?id.323203",
+      "https://vuldb.com/?submit.635919"
+    ],
+    "published_at": "2025-09-09T21:30:26Z",
+    "updated_at": "2026-07-07T17:57:17.070646539Z",
+    "sources": [
+      "osv"
+    ],
+    "aliases": [],
+    "duplicate_of": null,
+    "classification": {
+      "is_llm_agent_related": true,
+      "confidence": 0.85,
+      "agent_framework": "SGLang",
+      "vulnerability_category": "Remote Code Execution (RCE) / Sandbox Escape",
+      "attack_vector": "Crafted expressions or code trigger interpreter execution",
+      "root_cause_summary": "Agent code interpreter or tool execution environment lacks effective sandbox isolation, allowing host command execution.",
+      "remediation_advice": "Isolate code interpreters inside containerized sandboxes (e.g., Docker, gVisor) with non-root privileges.",
+      "reasoning": "Classified via deterministic heuristic engine (Framework: SGLang, Category: Remote Code Execution (RCE) / Sandbox Escape)."
+    },
+    "markdown_path": "data/knowledge_base/sglang/2025/CVE-2025-10164.md"
   },
   {
     "cve_id": "CVE-2025-6984",

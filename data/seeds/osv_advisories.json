@@ -47072,6 +47072,248 @@
   },
   {
     "source": "osv",
+    "source_id": "GHSA-9w53-xr52-mwgj",
+    "cve_id": "CVE-2025-10164",
+    "title": "SGLang Remote Code Execution Vulnerability via Unsafe Deserialization in update_weights_from_tensor",
+    "summary": "SGLang Remote Code Execution Vulnerability via Unsafe Deserialization in update_weights_from_tensor",
+    "description": "A security flaw has been discovered in lmsys sglang 0.4.6. Affected by this vulnerability is the function main of the file /update_weights_from_tensor. The manipulation of the argument serialized_named_tensors results in deserialization. The attack can be launched remotely. The exploit has been released to the public and may be exploited. The vendor was contacted early about this disclosure but did not respond in any way.",
+    "severity": "MEDIUM",
+    "cvss_score": 7.3,
+    "cvss_vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:L/A:L",
+    "cwe_ids": [
+      "CWE-20",
+      "CWE-502"
+    ],
+    "affected_packages": [
+      "sglang"
+    ],
+    "affected_versions": "0.1.10; 0.1.11; 0.1.12; 0.1.13; 0.1.14",
+    "fixed_versions": "0.5.4",
+    "references": [
+      "https://nvd.nist.gov/vuln/detail/CVE-2025-10164",
+      "https://github.com/sgl-project/sglang/commit/49afb3d9d9deedf6dea3a6dd5c50e85e7d8bcb07",
+      "https://github.com/sgl-project/sglang",
+      "https://vuldb.com/?ctiid.323203",
+      "https://vuldb.com/?id.323203",
+      "https://vuldb.com/?submit.635919"
+    ],
+    "published_at": "2025-09-09T21:30:26Z",
+    "updated_at": "2026-07-07T17:57:17.070646539Z",
+    "raw_json": {
+      "id": "GHSA-9w53-xr52-mwgj",
+      "summary": "SGLang Remote Code Execution Vulnerability via Unsafe Deserialization in update_weights_from_tensor",
+      "details": "A security flaw has been discovered in lmsys sglang 0.4.6. Affected by this vulnerability is the function main of the file /update_weights_from_tensor. The manipulation of the argument serialized_named_tensors results in deserialization. The attack can be launched remotely. The exploit has been released to the public and may be exploited. The vendor was contacted early about this disclosure but did not respond in any way.",
+      "aliases": [
+        "CVE-2025-10164",
+        "PYSEC-2026-1919"
+      ],
+      "modified": "2026-07-07T17:57:17.070646539Z",
+      "published": "2025-09-09T21:30:26Z",
+      "database_specific": {
+        "github_reviewed": true,
+        "github_reviewed_at": "2025-10-29T16:00:05Z",
+        "nvd_published_at": "2025-09-09T19:15:45Z",
+        "cwe_ids": [
+          "CWE-20",
+          "CWE-502"
+        ],
+        "severity": "MODERATE"
+      },
+      "references": [
+        {
+          "type": "ADVISORY",
+          "url": "https://nvd.nist.gov/vuln/detail/CVE-2025-10164"
+        },
+        {
+          "type": "WEB",
+          "url": "https://github.com/sgl-project/sglang/commit/49afb3d9d9deedf6dea3a6dd5c50e85e7d8bcb07"
+        },
+        {
+          "type": "PACKAGE",
+          "url": "https://github.com/sgl-project/sglang"
+        },
+        {
+          "type": "WEB",
+          "url": "https://vuldb.com/?ctiid.323203"
+        },
+        {
+          "type": "WEB",
+          "url": "https://vuldb.com/?id.323203"
+        },
+        {
+          "type": "WEB",
+          "url": "https://vuldb.com/?submit.635919"
+        }
+      ],
+      "affected": [
+        {
+          "package": {
+            "name": "sglang",
+            "ecosystem": "PyPI",
+            "purl": "pkg:pypi/sglang"
+          },
+          "ranges": [
+            {
+              "type": "ECOSYSTEM",
+              "events": [
+                {
+                  "introduced": "0"
+                },
+                {
+                  "fixed": "0.5.4"
+                }
+              ]
+            }
+          ],
+          "versions": [
+            "0.1.10",
+            "0.1.11",
+            "0.1.12",
+            "0.1.13",
+            "0.1.14",
+            "0.1.15",
+            "0.1.16",
+            "0.1.17",
+            "0.1.18",
+            "0.1.19",
+            "0.1.20",
+            "0.1.21",
+            "0.1.22",
+            "0.1.24",
+            "0.1.25",
+            "0.1.26",
+            "0.1.3",
+            "0.1.4",
+            "0.1.5",
+            "0.1.6",
+            "0.1.7",
+            "0.1.9",
+            "0.2.0",
+            "0.2.1",
+            "0.2.10",
+            "0.2.11",
+            "0.2.12",
+            "0.2.13",
+            "0.2.14",
+            "0.2.14.post1",
+            "0.2.14.post2",
+            "0.2.15",
+            "0.2.2",
+            "0.2.3",
+            "0.2.4",
+            "0.2.5",
+            "0.2.6",
+            "0.2.7",
+            "0.2.8",
+            "0.2.9",
+            "0.2.9.post1",
+            "0.3.0",
+            "0.3.1",
+            "0.3.1.post1",
+            "0.3.1.post2",
+            "0.3.1.post3",
+            "0.3.2",
+            "0.3.3",
+            "0.3.3.post1",
+            "0.3.4",
+            "0.3.4.post1",
+            "0.3.4.post2",
+            "0.3.5",
+            "0.3.5.post1",
+            "0.3.5.post2",
+            "0.3.6",
+            "0.3.6.post1",
+            "0.3.6.post2",
+            "0.3.6.post3",
+            "0.4.0",
+            "0.4.0.post1",
+            "0.4.0.post2",
+            "0.4.1",
+            "0.4.1.post1",
+            "0.4.1.post2",
+            "0.4.1.post3",
+            "0.4.1.post4",
+            "0.4.1.post5",
+            "0.4.1.post6",
+            "0.4.1.post7",
+            "0.4.10",
+            "0.4.10.post1",
+            "0.4.10.post2",
+            "0.4.2",
+            "0.4.2.post1",
+            "0.4.2.post2",
+            "0.4.2.post3",
+            "0.4.2.post4",
+            "0.4.3",
+            "0.4.3.post1",
+            "0.4.3.post2",
+            "0.4.3.post3",
+            "0.4.3.post4",
+            "0.4.4",
+            "0.4.4.post1",
+            "0.4.4.post2",
+            "0.4.4.post3",
+            "0.4.4.post4",
+            "0.4.5",
+            "0.4.5.post1",
+            "0.4.5.post2",
+            "0.4.5.post3",
+            "0.4.6",
+            "0.4.6.post1",
+            "0.4.6.post2",
+            "0.4.6.post3",
+            "0.4.6.post4",
+            "0.4.6.post5",
+            "0.4.7",
+            "0.4.7.post1",
+            "0.4.8",
+            "0.4.8.post1",
+            "0.4.9",
+            "0.4.9.post1",
+            "0.4.9.post2",
+            "0.4.9.post3",
+            "0.4.9.post4",
+            "0.4.9.post5",
+            "0.4.9.post6",
+            "0.5.0rc0",
+            "0.5.0rc1",
+            "0.5.0rc2",
+            "0.5.1",
+            "0.5.1.post1",
+            "0.5.1.post2",
+            "0.5.1.post3",
+            "0.5.2",
+            "0.5.2rc0",
+            "0.5.2rc1",
+            "0.5.2rc2",
+            "0.5.3",
+            "0.5.3.post1",
+            "0.5.3.post2",
+            "0.5.3.post3",
+            "0.5.3rc0",
+            "0.5.3rc2"
+          ],
+          "database_specific": {
+            "last_known_affected_version_range": "<= 0.5.3",
+            "source": "https://github.com/github/advisory-database/blob/main/advisories/github-reviewed/2025/09/GHSA-9w53-xr52-mwgj/GHSA-9w53-xr52-mwgj.json"
+          }
+        }
+      ],
+      "schema_version": "1.9.0",
+      "severity": [
+        {
+          "type": "CVSS_V3",
+          "score": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:L/A:L"
+        },
+        {
+          "type": "CVSS_V4",
+          "score": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:L/VI:L/VA:L/SC:N/SI:N/SA:N/E:P"
+        }
+      ]
+    }
+  },
+  {
+    "source": "osv",
     "source_id": "GHSA-qxfv-fcpc-w36x",
     "cve_id": "CVE-2025-58764",
     "title": "Claude Code rg vulnerability does not protect against approval prompt bypass",
@@ -84273,6 +84515,768 @@
         {
           "type": "CVSS_V3",
           "score": "CVSS:3.0/AV:N/AC:H/PR:L/UI:N/S:U/C:H/I:H/A:L"
+        }
+      ]
+    }
+  },
+  {
+    "source": "osv",
+    "source_id": "GHSA-hvwj-8w5g-28rg",
+    "cve_id": "CVE-2026-3989",
+    "title": "SGLangs `replay_request_dump.py` contains an insecure pickle.load() without validation and proper deserialization",
+    "summary": "SGLangs `replay_request_dump.py` contains an insecure pickle.load() without validation and proper deserialization",
+    "description": "SGLangs `replay_request_dump.py` contains an insecure pickle.load() without validation and proper deserialization. An attacker can take advantage of this by providing a malicious .pkl file, which will execute the attackers code on the device running the script.",
+    "severity": "HIGH",
+    "cvss_score": 7.8,
+    "cvss_vector": "CVSS:3.1/AV:L/AC:L/PR:N/UI:R/S:U/C:H/I:H/A:H",
+    "cwe_ids": [
+      "CWE-502"
+    ],
+    "affected_packages": [
+      "sglang"
+    ],
+    "affected_versions": "0.1.10; 0.1.11; 0.1.12; 0.1.13; 0.1.14",
+    "fixed_versions": "0.5.10",
+    "references": [
+      "https://nvd.nist.gov/vuln/detail/CVE-2026-3989",
+      "https://github.com/sgl-project/sglang/pull/20904",
+      "https://github.com/sgl-project/sglang",
+      "https://github.com/sgl-project/sglang/blob/main/scripts/playground/replay_request_dump.py",
+      "https://github.com/sgl-project/sglang/releases/tag/v0.5.10",
+      "https://orca.security/resources/blog/sglang-llm-framework-rce-vulnerabilities"
+    ],
+    "published_at": "2026-03-12T12:30:29Z",
+    "updated_at": "2026-07-13T16:43:13.408665182Z",
+    "raw_json": {
+      "id": "GHSA-hvwj-8w5g-28rg",
+      "summary": "SGLangs `replay_request_dump.py` contains an insecure pickle.load() without validation and proper deserialization",
+      "details": "SGLangs `replay_request_dump.py` contains an insecure pickle.load() without validation and proper deserialization. An attacker can take advantage of this by providing a malicious .pkl file, which will execute the attackers code on the device running the script.",
+      "aliases": [
+        "CVE-2026-3989",
+        "PYSEC-2026-3063"
+      ],
+      "modified": "2026-07-13T16:43:13.408665182Z",
+      "published": "2026-03-12T12:30:29Z",
+      "database_specific": {
+        "github_reviewed_at": "2026-03-12T17:39:04Z",
+        "nvd_published_at": "2026-03-12T12:15:59Z",
+        "cwe_ids": [
+          "CWE-502"
+        ],
+        "severity": "HIGH",
+        "github_reviewed": true
+      },
+      "references": [
+        {
+          "type": "ADVISORY",
+          "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-3989"
+        },
+        {
+          "type": "WEB",
+          "url": "https://github.com/sgl-project/sglang/pull/20904"
+        },
+        {
+          "type": "PACKAGE",
+          "url": "https://github.com/sgl-project/sglang"
+        },
+        {
+          "type": "WEB",
+          "url": "https://github.com/sgl-project/sglang/blob/main/scripts/playground/replay_request_dump.py"
+        },
+        {
+          "type": "WEB",
+          "url": "https://github.com/sgl-project/sglang/releases/tag/v0.5.10"
+        },
+        {
+          "type": "WEB",
+          "url": "https://orca.security/resources/blog/sglang-llm-framework-rce-vulnerabilities"
+        }
+      ],
+      "affected": [
+        {
+          "package": {
+            "name": "sglang",
+            "ecosystem": "PyPI",
+            "purl": "pkg:pypi/sglang"
+          },
+          "ranges": [
+            {
+              "type": "ECOSYSTEM",
+              "events": [
+                {
+                  "introduced": "0"
+                },
+                {
+                  "fixed": "0.5.10"
+                }
+              ]
+            }
+          ],
+          "versions": [
+            "0.1.10",
+            "0.1.11",
+            "0.1.12",
+            "0.1.13",
+            "0.1.14",
+            "0.1.15",
+            "0.1.16",
+            "0.1.17",
+            "0.1.18",
+            "0.1.19",
+            "0.1.20",
+            "0.1.21",
+            "0.1.22",
+            "0.1.24",
+            "0.1.25",
+            "0.1.26",
+            "0.1.3",
+            "0.1.4",
+            "0.1.5",
+            "0.1.6",
+            "0.1.7",
+            "0.1.9",
+            "0.2.0",
+            "0.2.1",
+            "0.2.10",
+            "0.2.11",
+            "0.2.12",
+            "0.2.13",
+            "0.2.14",
+            "0.2.14.post1",
+            "0.2.14.post2",
+            "0.2.15",
+            "0.2.2",
+            "0.2.3",
+            "0.2.4",
+            "0.2.5",
+            "0.2.6",
+            "0.2.7",
+            "0.2.8",
+            "0.2.9",
+            "0.2.9.post1",
+            "0.3.0",
+            "0.3.1",
+            "0.3.1.post1",
+            "0.3.1.post2",
+            "0.3.1.post3",
+            "0.3.2",
+            "0.3.3",
+            "0.3.3.post1",
+            "0.3.4",
+            "0.3.4.post1",
+            "0.3.4.post2",
+            "0.3.5",
+            "0.3.5.post1",
+            "0.3.5.post2",
+            "0.3.6",
+            "0.3.6.post1",
+            "0.3.6.post2",
+            "0.3.6.post3",
+            "0.4.0",
+            "0.4.0.post1",
+            "0.4.0.post2",
+            "0.4.1",
+            "0.4.1.post1",
+            "0.4.1.post2",
+            "0.4.1.post3",
+            "0.4.1.post4",
+            "0.4.1.post5",
+            "0.4.1.post6",
+            "0.4.1.post7",
+            "0.4.10",
+            "0.4.10.post1",
+            "0.4.10.post2",
+            "0.4.2",
+            "0.4.2.post1",
+            "0.4.2.post2",
+            "0.4.2.post3",
+            "0.4.2.post4",
+            "0.4.3",
+            "0.4.3.post1",
+            "0.4.3.post2",
+            "0.4.3.post3",
+            "0.4.3.post4",
+            "0.4.4",
+            "0.4.4.post1",
+            "0.4.4.post2",
+            "0.4.4.post3",
+            "0.4.4.post4",
+            "0.4.5",
+            "0.4.5.post1",
+            "0.4.5.post2",
+            "0.4.5.post3",
+            "0.4.6",
+            "0.4.6.post1",
+            "0.4.6.post2",
+            "0.4.6.post3",
+            "0.4.6.post4",
+            "0.4.6.post5",
+            "0.4.7",
+            "0.4.7.post1",
+            "0.4.8",
+            "0.4.8.post1",
+            "0.4.9",
+            "0.4.9.post1",
+            "0.4.9.post2",
+            "0.4.9.post3",
+            "0.4.9.post4",
+            "0.4.9.post5",
+            "0.4.9.post6",
+            "0.5.0rc0",
+            "0.5.0rc1",
+            "0.5.0rc2",
+            "0.5.1",
+            "0.5.1.post1",
+            "0.5.1.post2",
+            "0.5.1.post3",
+            "0.5.10rc0",
+            "0.5.2",
+            "0.5.2rc0",
+            "0.5.2rc1",
+            "0.5.2rc2",
+            "0.5.3",
+            "0.5.3.post1",
+            "0.5.3.post2",
+            "0.5.3.post3",
+            "0.5.3rc0",
+            "0.5.3rc2",
+            "0.5.4",
+            "0.5.4.post1",
+            "0.5.4.post2",
+            "0.5.4.post3",
+            "0.5.5",
+            "0.5.5.post1",
+            "0.5.5.post2",
+            "0.5.5.post3",
+            "0.5.6",
+            "0.5.6.post1",
+            "0.5.6.post2",
+            "0.5.7",
+            "0.5.8",
+            "0.5.8.post1",
+            "0.5.9"
+          ],
+          "database_specific": {
+            "last_known_affected_version_range": "<= 0.5.9",
+            "source": "https://github.com/github/advisory-database/blob/main/advisories/github-reviewed/2026/03/GHSA-hvwj-8w5g-28rg/GHSA-hvwj-8w5g-28rg.json"
+          }
+        }
+      ],
+      "schema_version": "1.9.0",
+      "severity": [
+        {
+          "type": "CVSS_V3",
+          "score": "CVSS:3.1/AV:L/AC:L/PR:N/UI:R/S:U/C:H/I:H/A:H"
+        }
+      ]
+    }
+  },
+  {
+    "source": "osv",
+    "source_id": "GHSA-jx93-g359-86wm",
+    "cve_id": "CVE-2026-3060",
+    "title": "SGLang's encoder parallel disaggregation system is vulnerable to unauthenticated remote code execution through the disaggregation module",
+    "summary": "SGLang's encoder parallel disaggregation system is vulnerable to unauthenticated remote code execution through the disaggregation module",
+    "description": "SGLang's encoder parallel disaggregation system is vulnerable to unauthenticated remote code execution through the disaggregation module, which deserializes untrusted data using pickle.loads() without authentication.",
+    "severity": "CRITICAL",
+    "cvss_score": 9.8,
+    "cvss_vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+    "cwe_ids": [
+      "CWE-502"
+    ],
+    "affected_packages": [
+      "sglang"
+    ],
+    "affected_versions": "0.1.10; 0.1.11; 0.1.12; 0.1.13; 0.1.14",
+    "fixed_versions": "0.5.10",
+    "references": [
+      "https://nvd.nist.gov/vuln/detail/CVE-2026-3060",
+      "https://github.com/sgl-project/sglang/pull/20904",
+      "https://github.com/sgl-project/sglang",
+      "https://github.com/sgl-project/sglang/blob/main/python/sglang/srt/disaggregation/encode_receiver.py",
+      "https://github.com/sgl-project/sglang/releases/tag/v0.5.10",
+      "https://orca.security/resources/blog/sglang-llm-framework-rce-vulnerabilities"
+    ],
+    "published_at": "2026-03-12T12:30:29Z",
+    "updated_at": "2026-06-29T12:26:46.288364029Z",
+    "raw_json": {
+      "id": "GHSA-jx93-g359-86wm",
+      "summary": "SGLang's encoder parallel disaggregation system is vulnerable to unauthenticated remote code execution through the disaggregation module",
+      "details": "SGLang's encoder parallel disaggregation system is vulnerable to unauthenticated remote code execution through the disaggregation module, which deserializes untrusted data using pickle.loads() without authentication.",
+      "aliases": [
+        "CVE-2026-3060",
+        "PYSEC-2026-537"
+      ],
+      "modified": "2026-06-29T12:26:46.288364029Z",
+      "published": "2026-03-12T12:30:29Z",
+      "database_specific": {
+        "nvd_published_at": "2026-03-12T12:15:59Z",
+        "cwe_ids": [
+          "CWE-502"
+        ],
+        "severity": "CRITICAL",
+        "github_reviewed": true,
+        "github_reviewed_at": "2026-03-12T17:38:54Z"
+      },
+      "references": [
+        {
+          "type": "ADVISORY",
+          "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-3060"
+        },
+        {
+          "type": "WEB",
+          "url": "https://github.com/sgl-project/sglang/pull/20904"
+        },
+        {
+          "type": "PACKAGE",
+          "url": "https://github.com/sgl-project/sglang"
+        },
+        {
+          "type": "WEB",
+          "url": "https://github.com/sgl-project/sglang/blob/main/python/sglang/srt/disaggregation/encode_receiver.py"
+        },
+        {
+          "type": "WEB",
+          "url": "https://github.com/sgl-project/sglang/releases/tag/v0.5.10"
+        },
+        {
+          "type": "WEB",
+          "url": "https://orca.security/resources/blog/sglang-llm-framework-rce-vulnerabilities"
+        }
+      ],
+      "affected": [
+        {
+          "package": {
+            "name": "sglang",
+            "ecosystem": "PyPI",
+            "purl": "pkg:pypi/sglang"
+          },
+          "ranges": [
+            {
+              "type": "ECOSYSTEM",
+              "events": [
+                {
+                  "introduced": "0"
+                },
+                {
+                  "fixed": "0.5.10"
+                }
+              ]
+            }
+          ],
+          "versions": [
+            "0.1.10",
+            "0.1.11",
+            "0.1.12",
+            "0.1.13",
+            "0.1.14",
+            "0.1.15",
+            "0.1.16",
+            "0.1.17",
+            "0.1.18",
+            "0.1.19",
+            "0.1.20",
+            "0.1.21",
+            "0.1.22",
+            "0.1.24",
+            "0.1.25",
+            "0.1.26",
+            "0.1.3",
+            "0.1.4",
+            "0.1.5",
+            "0.1.6",
+            "0.1.7",
+            "0.1.9",
+            "0.2.0",
+            "0.2.1",
+            "0.2.10",
+            "0.2.11",
+            "0.2.12",
+            "0.2.13",
+            "0.2.14",
+            "0.2.14.post1",
+            "0.2.14.post2",
+            "0.2.15",
+            "0.2.2",
+            "0.2.3",
+            "0.2.4",
+            "0.2.5",
+            "0.2.6",
+            "0.2.7",
+            "0.2.8",
+            "0.2.9",
+            "0.2.9.post1",
+            "0.3.0",
+            "0.3.1",
+            "0.3.1.post1",
+            "0.3.1.post2",
+            "0.3.1.post3",
+            "0.3.2",
+            "0.3.3",
+            "0.3.3.post1",
+            "0.3.4",
+            "0.3.4.post1",
+            "0.3.4.post2",
+            "0.3.5",
+            "0.3.5.post1",
+            "0.3.5.post2",
+            "0.3.6",
+            "0.3.6.post1",
+            "0.3.6.post2",
+            "0.3.6.post3",
+            "0.4.0",
+            "0.4.0.post1",
+            "0.4.0.post2",
+            "0.4.1",
+            "0.4.1.post1",
+            "0.4.1.post2",
+            "0.4.1.post3",
+            "0.4.1.post4",
+            "0.4.1.post5",
+            "0.4.1.post6",
+            "0.4.1.post7",
+            "0.4.10",
+            "0.4.10.post1",
+            "0.4.10.post2",
+            "0.4.2",
+            "0.4.2.post1",
+            "0.4.2.post2",
+            "0.4.2.post3",
+            "0.4.2.post4",
+            "0.4.3",
+            "0.4.3.post1",
+            "0.4.3.post2",
+            "0.4.3.post3",
+            "0.4.3.post4",
+            "0.4.4",
+            "0.4.4.post1",
+            "0.4.4.post2",
+            "0.4.4.post3",
+            "0.4.4.post4",
+            "0.4.5",
+            "0.4.5.post1",
+            "0.4.5.post2",
+            "0.4.5.post3",
+            "0.4.6",
+            "0.4.6.post1",
+            "0.4.6.post2",
+            "0.4.6.post3",
+            "0.4.6.post4",
+            "0.4.6.post5",
+            "0.4.7",
+            "0.4.7.post1",
+            "0.4.8",
+            "0.4.8.post1",
+            "0.4.9",
+            "0.4.9.post1",
+            "0.4.9.post2",
+            "0.4.9.post3",
+            "0.4.9.post4",
+            "0.4.9.post5",
+            "0.4.9.post6",
+            "0.5.0rc0",
+            "0.5.0rc1",
+            "0.5.0rc2",
+            "0.5.1",
+            "0.5.1.post1",
+            "0.5.1.post2",
+            "0.5.1.post3",
+            "0.5.10rc0",
+            "0.5.2",
+            "0.5.2rc0",
+            "0.5.2rc1",
+            "0.5.2rc2",
+            "0.5.3",
+            "0.5.3.post1",
+            "0.5.3.post2",
+            "0.5.3.post3",
+            "0.5.3rc0",
+            "0.5.3rc2",
+            "0.5.4",
+            "0.5.4.post1",
+            "0.5.4.post2",
+            "0.5.4.post3",
+            "0.5.5",
+            "0.5.5.post1",
+            "0.5.5.post2",
+            "0.5.5.post3",
+            "0.5.6",
+            "0.5.6.post1",
+            "0.5.6.post2",
+            "0.5.7",
+            "0.5.8",
+            "0.5.8.post1",
+            "0.5.9"
+          ],
+          "database_specific": {
+            "last_known_affected_version_range": "<= 0.5.9",
+            "source": "https://github.com/github/advisory-database/blob/main/advisories/github-reviewed/2026/03/GHSA-jx93-g359-86wm/GHSA-jx93-g359-86wm.json"
+          }
+        }
+      ],
+      "schema_version": "1.9.0",
+      "severity": [
+        {
+          "type": "CVSS_V3",
+          "score": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H"
+        }
+      ]
+    }
+  },
+  {
+    "source": "osv",
+    "source_id": "GHSA-rgq9-fqf5-fv58",
+    "cve_id": "CVE-2026-3059",
+    "title": "SGLang's multimodal generation module is vulnerable to unauthenticated remote code execution through the ZMQ broker",
+    "summary": "SGLang's multimodal generation module is vulnerable to unauthenticated remote code execution through the ZMQ broker",
+    "description": "SGLang's multimodal generation module is vulnerable to unauthenticated remote code execution through the ZMQ broker, which deserializes untrusted data using pickle.loads() without authentication.",
+    "severity": "CRITICAL",
+    "cvss_score": 9.8,
+    "cvss_vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+    "cwe_ids": [
+      "CWE-502"
+    ],
+    "affected_packages": [
+      "sglang"
+    ],
+    "affected_versions": "0.1.10; 0.1.11; 0.1.12; 0.1.13; 0.1.14",
+    "fixed_versions": "0.5.10",
+    "references": [
+      "https://github.com/sgl-project/sglang/security/advisories/GHSA-3cp7-c6q2-94xr",
+      "https://nvd.nist.gov/vuln/detail/CVE-2026-3059",
+      "https://github.com/sgl-project/sglang/pull/20904",
+      "https://github.com/sgl-project/sglang",
+      "https://github.com/sgl-project/sglang/blob/main/python/sglang/multimodal_gen/runtime/scheduler_client.py",
+      "https://github.com/sgl-project/sglang/releases/tag/v0.5.10",
+      "https://orca.security/resources/blog/sglang-llm-framework-rce-vulnerabilities"
+    ],
+    "published_at": "2026-03-12T12:30:29Z",
+    "updated_at": "2026-06-29T12:26:50.712384581Z",
+    "raw_json": {
+      "id": "GHSA-rgq9-fqf5-fv58",
+      "summary": "SGLang's multimodal generation module is vulnerable to unauthenticated remote code execution through the ZMQ broker",
+      "details": "SGLang's multimodal generation module is vulnerable to unauthenticated remote code execution through the ZMQ broker, which deserializes untrusted data using pickle.loads() without authentication.",
+      "aliases": [
+        "CVE-2026-3059",
+        "GHSA-3cp7-c6q2-94xr",
+        "PYSEC-2026-539"
+      ],
+      "modified": "2026-06-29T12:26:50.712384581Z",
+      "published": "2026-03-12T12:30:29Z",
+      "database_specific": {
+        "nvd_published_at": "2026-03-12T12:15:59Z",
+        "cwe_ids": [
+          "CWE-502"
+        ],
+        "severity": "CRITICAL",
+        "github_reviewed": true,
+        "github_reviewed_at": "2026-03-12T17:38:58Z"
+      },
+      "references": [
+        {
+          "type": "WEB",
+          "url": "https://github.com/sgl-project/sglang/security/advisories/GHSA-3cp7-c6q2-94xr"
+        },
+        {
+          "type": "ADVISORY",
+          "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-3059"
+        },
+        {
+          "type": "WEB",
+          "url": "https://github.com/sgl-project/sglang/pull/20904"
+        },
+        {
+          "type": "PACKAGE",
+          "url": "https://github.com/sgl-project/sglang"
+        },
+        {
+          "type": "WEB",
+          "url": "https://github.com/sgl-project/sglang/blob/main/python/sglang/multimodal_gen/runtime/scheduler_client.py"
+        },
+        {
+          "type": "WEB",
+          "url": "https://github.com/sgl-project/sglang/releases/tag/v0.5.10"
+        },
+        {
+          "type": "WEB",
+          "url": "https://orca.security/resources/blog/sglang-llm-framework-rce-vulnerabilities"
+        }
+      ],
+      "affected": [
+        {
+          "package": {
+            "name": "sglang",
+            "ecosystem": "PyPI",
+            "purl": "pkg:pypi/sglang"
+          },
+          "ranges": [
+            {
+              "type": "ECOSYSTEM",
+              "events": [
+                {
+                  "introduced": "0"
+                },
+                {
+                  "fixed": "0.5.10"
+                }
+              ]
+            }
+          ],
+          "versions": [
+            "0.1.10",
+            "0.1.11",
+            "0.1.12",
+            "0.1.13",
+            "0.1.14",
+            "0.1.15",
+            "0.1.16",
+            "0.1.17",
+            "0.1.18",
+            "0.1.19",
+            "0.1.20",
+            "0.1.21",
+            "0.1.22",
+            "0.1.24",
+            "0.1.25",
+            "0.1.26",
+            "0.1.3",
+            "0.1.4",
+            "0.1.5",
+            "0.1.6",
+            "0.1.7",
+            "0.1.9",
+            "0.2.0",
+            "0.2.1",
+            "0.2.10",
+            "0.2.11",
+            "0.2.12",
+            "0.2.13",
+            "0.2.14",
+            "0.2.14.post1",
+            "0.2.14.post2",
+            "0.2.15",
+            "0.2.2",
+            "0.2.3",
+            "0.2.4",
+            "0.2.5",
+            "0.2.6",
+            "0.2.7",
+            "0.2.8",
+            "0.2.9",
+            "0.2.9.post1",
+            "0.3.0",
+            "0.3.1",
+            "0.3.1.post1",
+            "0.3.1.post2",
+            "0.3.1.post3",
+            "0.3.2",
+            "0.3.3",
+            "0.3.3.post1",
+            "0.3.4",
+            "0.3.4.post1",
+            "0.3.4.post2",
+            "0.3.5",
+            "0.3.5.post1",
+            "0.3.5.post2",
+            "0.3.6",
+            "0.3.6.post1",
+            "0.3.6.post2",
+            "0.3.6.post3",
+            "0.4.0",
+            "0.4.0.post1",
+            "0.4.0.post2",
+            "0.4.1",
+            "0.4.1.post1",
+            "0.4.1.post2",
+            "0.4.1.post3",
+            "0.4.1.post4",
+            "0.4.1.post5",
+            "0.4.1.post6",
+            "0.4.1.post7",
+            "0.4.10",
+            "0.4.10.post1",
+            "0.4.10.post2",
+            "0.4.2",
+            "0.4.2.post1",
+            "0.4.2.post2",
+            "0.4.2.post3",
+            "0.4.2.post4",
+            "0.4.3",
+            "0.4.3.post1",
+            "0.4.3.post2",
+            "0.4.3.post3",
+            "0.4.3.post4",
+            "0.4.4",
+            "0.4.4.post1",
+            "0.4.4.post2",
+            "0.4.4.post3",
+            "0.4.4.post4",
+            "0.4.5",
+            "0.4.5.post1",
+            "0.4.5.post2",
+            "0.4.5.post3",
+            "0.4.6",
+            "0.4.6.post1",
+            "0.4.6.post2",
+            "0.4.6.post3",
+            "0.4.6.post4",
+            "0.4.6.post5",
+            "0.4.7",
+            "0.4.7.post1",
+            "0.4.8",
+            "0.4.8.post1",
+            "0.4.9",
+            "0.4.9.post1",
+            "0.4.9.post2",
+            "0.4.9.post3",
+            "0.4.9.post4",
+            "0.4.9.post5",
+            "0.4.9.post6",
+            "0.5.0rc0",
+            "0.5.0rc1",
+            "0.5.0rc2",
+            "0.5.1",
+            "0.5.1.post1",
+            "0.5.1.post2",
+            "0.5.1.post3",
+            "0.5.10rc0",
+            "0.5.2",
+            "0.5.2rc0",
+            "0.5.2rc1",
+            "0.5.2rc2",
+            "0.5.3",
+            "0.5.3.post1",
+            "0.5.3.post2",
+            "0.5.3.post3",
+            "0.5.3rc0",
+            "0.5.3rc2",
+            "0.5.4",
+            "0.5.4.post1",
+            "0.5.4.post2",
+            "0.5.4.post3",
+            "0.5.5",
+            "0.5.5.post1",
+            "0.5.5.post2",
+            "0.5.5.post3",
+            "0.5.6",
+            "0.5.6.post1",
+            "0.5.6.post2",
+            "0.5.7",
+            "0.5.8",
+            "0.5.8.post1",
+            "0.5.9"
+          ],
+          "database_specific": {
+            "source": "https://github.com/github/advisory-database/blob/main/advisories/github-reviewed/2026/03/GHSA-rgq9-fqf5-fv58/GHSA-rgq9-fqf5-fv58.json",
+            "last_known_affected_version_range": "<= 0.5.9"
+          }
+        }
+      ],
+      "schema_version": "1.9.0",
+      "severity": [
+        {
+          "type": "CVSS_V3",
+          "score": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H"
         }
       ]
     }
@@ -125251,6 +126255,262 @@
   },
   {
     "source": "osv",
+    "source_id": "GHSA-6m5f-673f-5vh7",
+    "cve_id": "CVE-2026-7669",
+    "title": "SGLang has an Improper Input Validation/Injection Issue",
+    "summary": "SGLang has an Improper Input Validation/Injection Issue",
+    "description": "A vulnerability was detected in sgl-project SGLang up to 0.5.9. Impacted is the function get_tokenizer of the file python/sglang/srt/utils/hf_transformers_utils.py of the component HuggingFace Transformer Handler. The manipulation results in deserialization. The attack can be executed remotely. A high complexity level is associated with this attack. The exploitability is considered difficult. The vendor was contacted early about this disclosure but did not respond in any way.",
+    "severity": "MEDIUM",
+    "cvss_score": 5.6,
+    "cvss_vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:L/I:L/A:L",
+    "cwe_ids": [
+      "CWE-20",
+      "CWE-74"
+    ],
+    "affected_packages": [
+      "sglang"
+    ],
+    "affected_versions": "0.1.10; 0.1.11; 0.1.12; 0.1.13; 0.1.14",
+    "fixed_versions": null,
+    "references": [
+      "https://nvd.nist.gov/vuln/detail/CVE-2026-7669",
+      "https://github.com/gouldnicholas/CVE-2026-7669-PoC",
+      "https://github.com/sgl-project/sglang",
+      "https://vuldb.com/submit/799263",
+      "https://vuldb.com/vuln/360817",
+      "https://vuldb.com/vuln/360817/cti"
+    ],
+    "published_at": "2026-05-03T00:31:37Z",
+    "updated_at": "2026-07-13T16:43:02.235489118Z",
+    "raw_json": {
+      "id": "GHSA-6m5f-673f-5vh7",
+      "summary": "SGLang has an Improper Input Validation/Injection Issue",
+      "details": "A vulnerability was detected in sgl-project SGLang up to 0.5.9. Impacted is the function get_tokenizer of the file python/sglang/srt/utils/hf_transformers_utils.py of the component HuggingFace Transformer Handler. The manipulation results in deserialization. The attack can be executed remotely. A high complexity level is associated with this attack. The exploitability is considered difficult. The vendor was contacted early about this disclosure but did not respond in any way.",
+      "aliases": [
+        "CVE-2026-7669",
+        "PYSEC-2026-3062"
+      ],
+      "modified": "2026-07-13T16:43:02.235489118Z",
+      "published": "2026-05-03T00:31:37Z",
+      "database_specific": {
+        "cwe_ids": [
+          "CWE-20",
+          "CWE-74"
+        ],
+        "severity": "MODERATE",
+        "github_reviewed": true,
+        "github_reviewed_at": "2026-05-07T21:09:28Z",
+        "nvd_published_at": "2026-05-02T22:16:24Z"
+      },
+      "references": [
+        {
+          "type": "ADVISORY",
+          "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-7669"
+        },
+        {
+          "type": "WEB",
+          "url": "https://github.com/gouldnicholas/CVE-2026-7669-PoC"
+        },
+        {
+          "type": "PACKAGE",
+          "url": "https://github.com/sgl-project/sglang"
+        },
+        {
+          "type": "WEB",
+          "url": "https://vuldb.com/submit/799263"
+        },
+        {
+          "type": "WEB",
+          "url": "https://vuldb.com/vuln/360817"
+        },
+        {
+          "type": "WEB",
+          "url": "https://vuldb.com/vuln/360817/cti"
+        }
+      ],
+      "affected": [
+        {
+          "package": {
+            "name": "sglang",
+            "ecosystem": "PyPI",
+            "purl": "pkg:pypi/sglang"
+          },
+          "ranges": [
+            {
+              "type": "ECOSYSTEM",
+              "events": [
+                {
+                  "introduced": "0"
+                },
+                {
+                  "last_affected": "0.5.9"
+                }
+              ]
+            }
+          ],
+          "versions": [
+            "0.1.10",
+            "0.1.11",
+            "0.1.12",
+            "0.1.13",
+            "0.1.14",
+            "0.1.15",
+            "0.1.16",
+            "0.1.17",
+            "0.1.18",
+            "0.1.19",
+            "0.1.20",
+            "0.1.21",
+            "0.1.22",
+            "0.1.24",
+            "0.1.25",
+            "0.1.26",
+            "0.1.3",
+            "0.1.4",
+            "0.1.5",
+            "0.1.6",
+            "0.1.7",
+            "0.1.9",
+            "0.2.0",
+            "0.2.1",
+            "0.2.10",
+            "0.2.11",
+            "0.2.12",
+            "0.2.13",
+            "0.2.14",
+            "0.2.14.post1",
+            "0.2.14.post2",
+            "0.2.15",
+            "0.2.2",
+            "0.2.3",
+            "0.2.4",
+            "0.2.5",
+            "0.2.6",
+            "0.2.7",
+            "0.2.8",
+            "0.2.9",
+            "0.2.9.post1",
+            "0.3.0",
+            "0.3.1",
+            "0.3.1.post1",
+            "0.3.1.post2",
+            "0.3.1.post3",
+            "0.3.2",
+            "0.3.3",
+            "0.3.3.post1",
+            "0.3.4",
+            "0.3.4.post1",
+            "0.3.4.post2",
+            "0.3.5",
+            "0.3.5.post1",
+            "0.3.5.post2",
+            "0.3.6",
+            "0.3.6.post1",
+            "0.3.6.post2",
+            "0.3.6.post3",
+            "0.4.0",
+            "0.4.0.post1",
+            "0.4.0.post2",
+            "0.4.1",
+            "0.4.1.post1",
+            "0.4.1.post2",
+            "0.4.1.post3",
+            "0.4.1.post4",
+            "0.4.1.post5",
+            "0.4.1.post6",
+            "0.4.1.post7",
+            "0.4.10",
+            "0.4.10.post1",
+            "0.4.10.post2",
+            "0.4.2",
+            "0.4.2.post1",
+            "0.4.2.post2",
+            "0.4.2.post3",
+            "0.4.2.post4",
+            "0.4.3",
+            "0.4.3.post1",
+            "0.4.3.post2",
+            "0.4.3.post3",
+            "0.4.3.post4",
+            "0.4.4",
+            "0.4.4.post1",
+            "0.4.4.post2",
+            "0.4.4.post3",
+            "0.4.4.post4",
+            "0.4.5",
+            "0.4.5.post1",
+            "0.4.5.post2",
+            "0.4.5.post3",
+            "0.4.6",
+            "0.4.6.post1",
+            "0.4.6.post2",
+            "0.4.6.post3",
+            "0.4.6.post4",
+            "0.4.6.post5",
+            "0.4.7",
+            "0.4.7.post1",
+            "0.4.8",
+            "0.4.8.post1",
+            "0.4.9",
+            "0.4.9.post1",
+            "0.4.9.post2",
+            "0.4.9.post3",
+            "0.4.9.post4",
+            "0.4.9.post5",
+            "0.4.9.post6",
+            "0.5.0rc0",
+            "0.5.0rc1",
+            "0.5.0rc2",
+            "0.5.1",
+            "0.5.1.post1",
+            "0.5.1.post2",
+            "0.5.1.post3",
+            "0.5.2",
+            "0.5.2rc0",
+            "0.5.2rc1",
+            "0.5.2rc2",
+            "0.5.3",
+            "0.5.3.post1",
+            "0.5.3.post2",
+            "0.5.3.post3",
+            "0.5.3rc0",
+            "0.5.3rc2",
+            "0.5.4",
+            "0.5.4.post1",
+            "0.5.4.post2",
+            "0.5.4.post3",
+            "0.5.5",
+            "0.5.5.post1",
+            "0.5.5.post2",
+            "0.5.5.post3",
+            "0.5.6",
+            "0.5.6.post1",
+            "0.5.6.post2",
+            "0.5.7",
+            "0.5.8",
+            "0.5.8.post1",
+            "0.5.9"
+          ],
+          "database_specific": {
+            "source": "https://github.com/github/advisory-database/blob/main/advisories/github-reviewed/2026/05/GHSA-6m5f-673f-5vh7/GHSA-6m5f-673f-5vh7.json"
+          }
+        }
+      ],
+      "schema_version": "1.9.0",
+      "severity": [
+        {
+          "type": "CVSS_V3",
+          "score": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:L/I:L/A:L"
+        },
+        {
+          "type": "CVSS_V4",
+          "score": "CVSS:4.0/AV:N/AC:H/AT:N/PR:N/UI:N/VC:L/VI:L/VA:L/SC:N/SI:N/SA:N"
+        }
+      ]
+    }
+  },
+  {
+    "source": "osv",
     "source_id": "GHSA-qm77-8qjp-4vcm",
     "cve_id": "CVE-2026-41358",
     "title": "OpenClaw: Slack thread context could include messages from non-allowlisted senders",
@@ -143954,6 +145214,412 @@
   },
   {
     "source": "osv",
+    "source_id": "GHSA-36m8-w8qf-g76p",
+    "cve_id": "CVE-2026-7304",
+    "title": "SGLang: Unauthenticated RCE via --enable-custom-logit-processor",
+    "summary": "SGLang: Unauthenticated RCE via --enable-custom-logit-processor",
+    "description": "SGLang's multimodal generation runtime is vulnerable to unauthenticated remote code execution when the --enable-custom-logit-processor option is enabled, as Python objects loaded via dill.loads() will be deserialized without validation.",
+    "severity": "CRITICAL",
+    "cvss_score": 9.8,
+    "cvss_vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+    "cwe_ids": [
+      "CWE-502"
+    ],
+    "affected_packages": [
+      "sglang"
+    ],
+    "affected_versions": ">=0.4.1.post7; 0.4.1.post7; 0.4.10; 0.4.10.post1; 0.4.10.post2",
+    "fixed_versions": null,
+    "references": [
+      "https://nvd.nist.gov/vuln/detail/CVE-2026-7304",
+      "https://antiproof.ai/blog/three-rces-in-sglang",
+      "https://github.com/sgl-project/sglang",
+      "https://github.com/sgl-project/sglang/tree/main/python/sglang"
+    ],
+    "published_at": "2026-05-18T12:31:47Z",
+    "updated_at": "2026-06-29T12:26:45.976954513Z",
+    "raw_json": {
+      "id": "GHSA-36m8-w8qf-g76p",
+      "summary": "SGLang: Unauthenticated RCE via --enable-custom-logit-processor",
+      "details": "SGLang's multimodal generation runtime is vulnerable to unauthenticated remote code execution when the --enable-custom-logit-processor option is enabled, as Python objects loaded via dill.loads() will be deserialized without validation.",
+      "aliases": [
+        "CVE-2026-7304",
+        "PYSEC-2026-535"
+      ],
+      "modified": "2026-06-29T12:26:45.976954513Z",
+      "published": "2026-05-18T12:31:47Z",
+      "database_specific": {
+        "severity": "CRITICAL",
+        "github_reviewed": true,
+        "github_reviewed_at": "2026-05-29T17:29:23Z",
+        "nvd_published_at": "2026-05-18T12:16:16Z",
+        "cwe_ids": [
+          "CWE-502"
+        ]
+      },
+      "references": [
+        {
+          "type": "ADVISORY",
+          "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-7304"
+        },
+        {
+          "type": "WEB",
+          "url": "https://antiproof.ai/blog/three-rces-in-sglang"
+        },
+        {
+          "type": "PACKAGE",
+          "url": "https://github.com/sgl-project/sglang"
+        },
+        {
+          "type": "WEB",
+          "url": "https://github.com/sgl-project/sglang/tree/main/python/sglang"
+        }
+      ],
+      "affected": [
+        {
+          "package": {
+            "name": "sglang",
+            "ecosystem": "PyPI",
+            "purl": "pkg:pypi/sglang"
+          },
+          "ranges": [
+            {
+              "type": "ECOSYSTEM",
+              "events": [
+                {
+                  "introduced": "0.4.1.post7"
+                },
+                {
+                  "last_affected": "0.5.12"
+                }
+              ]
+            }
+          ],
+          "versions": [
+            "0.4.1.post7",
+            "0.4.10",
+            "0.4.10.post1",
+            "0.4.10.post2",
+            "0.4.2",
+            "0.4.2.post1",
+            "0.4.2.post2",
+            "0.4.2.post3",
+            "0.4.2.post4",
+            "0.4.3",
+            "0.4.3.post1",
+            "0.4.3.post2",
+            "0.4.3.post3",
+            "0.4.3.post4",
+            "0.4.4",
+            "0.4.4.post1",
+            "0.4.4.post2",
+            "0.4.4.post3",
+            "0.4.4.post4",
+            "0.4.5",
+            "0.4.5.post1",
+            "0.4.5.post2",
+            "0.4.5.post3",
+            "0.4.6",
+            "0.4.6.post1",
+            "0.4.6.post2",
+            "0.4.6.post3",
+            "0.4.6.post4",
+            "0.4.6.post5",
+            "0.4.7",
+            "0.4.7.post1",
+            "0.4.8",
+            "0.4.8.post1",
+            "0.4.9",
+            "0.4.9.post1",
+            "0.4.9.post2",
+            "0.4.9.post3",
+            "0.4.9.post4",
+            "0.4.9.post5",
+            "0.4.9.post6",
+            "0.5.0rc0",
+            "0.5.0rc1",
+            "0.5.0rc2",
+            "0.5.1",
+            "0.5.1.post1",
+            "0.5.1.post2",
+            "0.5.1.post3",
+            "0.5.10",
+            "0.5.10.post1",
+            "0.5.10rc0",
+            "0.5.11",
+            "0.5.12",
+            "0.5.2",
+            "0.5.2rc0",
+            "0.5.2rc1",
+            "0.5.2rc2",
+            "0.5.3",
+            "0.5.3.post1",
+            "0.5.3.post2",
+            "0.5.3.post3",
+            "0.5.3rc0",
+            "0.5.3rc2",
+            "0.5.4",
+            "0.5.4.post1",
+            "0.5.4.post2",
+            "0.5.4.post3",
+            "0.5.5",
+            "0.5.5.post1",
+            "0.5.5.post2",
+            "0.5.5.post3",
+            "0.5.6",
+            "0.5.6.post1",
+            "0.5.6.post2",
+            "0.5.7",
+            "0.5.8",
+            "0.5.8.post1",
+            "0.5.9"
+          ],
+          "database_specific": {
+            "source": "https://github.com/github/advisory-database/blob/main/advisories/github-reviewed/2026/05/GHSA-36m8-w8qf-g76p/GHSA-36m8-w8qf-g76p.json"
+          }
+        }
+      ],
+      "schema_version": "1.9.0",
+      "severity": [
+        {
+          "type": "CVSS_V3",
+          "score": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H"
+        }
+      ]
+    }
+  },
+  {
+    "source": "osv",
+    "source_id": "GHSA-gwv6-pq6m-p3rq",
+    "cve_id": "CVE-2026-7301",
+    "title": "SGLanG: Multimodal scheduler deserializes untrusted pickle data on 0.0.0.0 ROUTER socket",
+    "summary": "SGLanG: Multimodal scheduler deserializes untrusted pickle data on 0.0.0.0 ROUTER socket",
+    "description": "SGLang's multimodal generation runtime scheduler's ROUTER socket binds to 0.0.0.0 by default and contains a sink that calls pickle.loads() on incoming messages, enabling RCE when exposed to the internet.",
+    "severity": "CRITICAL",
+    "cvss_score": 9.8,
+    "cvss_vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+    "cwe_ids": [
+      "CWE-502"
+    ],
+    "affected_packages": [
+      "sglang"
+    ],
+    "affected_versions": ">=0.5.5; 0.5.10; 0.5.10.post1; 0.5.10rc0; 0.5.11",
+    "fixed_versions": null,
+    "references": [
+      "https://nvd.nist.gov/vuln/detail/CVE-2026-7301",
+      "https://antiproof.ai/blog/three-rces-in-sglang",
+      "https://github.com/sgl-project/sglang",
+      "https://github.com/sgl-project/sglang/tree/main/python/sglang"
+    ],
+    "published_at": "2026-05-18T12:31:47Z",
+    "updated_at": "2026-06-29T12:26:50.090921908Z",
+    "raw_json": {
+      "id": "GHSA-gwv6-pq6m-p3rq",
+      "summary": "SGLanG: Multimodal scheduler deserializes untrusted pickle data on 0.0.0.0 ROUTER socket",
+      "details": "SGLang's multimodal generation runtime scheduler's ROUTER socket binds to 0.0.0.0 by default and contains a sink that calls pickle.loads() on incoming messages, enabling RCE when exposed to the internet.",
+      "aliases": [
+        "CVE-2026-7301",
+        "PYSEC-2026-536"
+      ],
+      "modified": "2026-06-29T12:26:50.090921908Z",
+      "published": "2026-05-18T12:31:47Z",
+      "database_specific": {
+        "cwe_ids": [
+          "CWE-502"
+        ],
+        "severity": "CRITICAL",
+        "github_reviewed": true,
+        "github_reviewed_at": "2026-05-29T17:23:09Z",
+        "nvd_published_at": "2026-05-18T12:16:16Z"
+      },
+      "references": [
+        {
+          "type": "ADVISORY",
+          "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-7301"
+        },
+        {
+          "type": "WEB",
+          "url": "https://antiproof.ai/blog/three-rces-in-sglang"
+        },
+        {
+          "type": "PACKAGE",
+          "url": "https://github.com/sgl-project/sglang"
+        },
+        {
+          "type": "WEB",
+          "url": "https://github.com/sgl-project/sglang/tree/main/python/sglang"
+        }
+      ],
+      "affected": [
+        {
+          "package": {
+            "name": "sglang",
+            "ecosystem": "PyPI",
+            "purl": "pkg:pypi/sglang"
+          },
+          "ranges": [
+            {
+              "type": "ECOSYSTEM",
+              "events": [
+                {
+                  "introduced": "0.5.5"
+                },
+                {
+                  "last_affected": "0.5.12"
+                }
+              ]
+            }
+          ],
+          "versions": [
+            "0.5.10",
+            "0.5.10.post1",
+            "0.5.10rc0",
+            "0.5.11",
+            "0.5.12",
+            "0.5.5",
+            "0.5.5.post1",
+            "0.5.5.post2",
+            "0.5.5.post3",
+            "0.5.6",
+            "0.5.6.post1",
+            "0.5.6.post2",
+            "0.5.7",
+            "0.5.8",
+            "0.5.8.post1",
+            "0.5.9"
+          ],
+          "database_specific": {
+            "source": "https://github.com/github/advisory-database/blob/main/advisories/github-reviewed/2026/05/GHSA-gwv6-pq6m-p3rq/GHSA-gwv6-pq6m-p3rq.json"
+          }
+        }
+      ],
+      "schema_version": "1.9.0",
+      "severity": [
+        {
+          "type": "CVSS_V3",
+          "score": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H"
+        }
+      ]
+    }
+  },
+  {
+    "source": "osv",
+    "source_id": "GHSA-qwrp-wghp-94q2",
+    "cve_id": "CVE-2026-7302",
+    "title": "SGLang's multimodal generation runtime has an unauthenticated path traversal vulnerability",
+    "summary": "SGLang's multimodal generation runtime has an unauthenticated path traversal vulnerability",
+    "description": "SGLang's multimodal generation runtime is vulnerable to an unauthenticated path traversal vulnerability, allowing an attacker to write arbitrary files anywhere the server process has write access, by including ../ sequences in the upload filename when sent to specific endpoints.",
+    "severity": "CRITICAL",
+    "cvss_score": 9.1,
+    "cvss_vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:H/A:H",
+    "cwe_ids": [
+      "CWE-35"
+    ],
+    "affected_packages": [
+      "sglang"
+    ],
+    "affected_versions": ">=0.5.5; 0.5.10; 0.5.10.post1; 0.5.10rc0; 0.5.11",
+    "fixed_versions": null,
+    "references": [
+      "https://nvd.nist.gov/vuln/detail/CVE-2026-7302",
+      "https://antiproof.ai/blog/three-rces-in-sglang",
+      "https://github.com/sgl-project/sglang",
+      "https://github.com/sgl-project/sglang/tree/main/python/sglang"
+    ],
+    "published_at": "2026-05-18T12:31:47Z",
+    "updated_at": "2026-06-29T12:26:46.757767068Z",
+    "raw_json": {
+      "id": "GHSA-qwrp-wghp-94q2",
+      "summary": "SGLang's multimodal generation runtime has an unauthenticated path traversal vulnerability",
+      "details": "SGLang's multimodal generation runtime is vulnerable to an unauthenticated path traversal vulnerability, allowing an attacker to write arbitrary files anywhere the server process has write access, by including ../ sequences in the upload filename when sent to specific endpoints.",
+      "aliases": [
+        "CVE-2026-7302",
+        "PYSEC-2026-538"
+      ],
+      "modified": "2026-06-29T12:26:46.757767068Z",
+      "published": "2026-05-18T12:31:47Z",
+      "database_specific": {
+        "nvd_published_at": "2026-05-18T12:16:16Z",
+        "cwe_ids": [
+          "CWE-35"
+        ],
+        "severity": "CRITICAL",
+        "github_reviewed": true,
+        "github_reviewed_at": "2026-05-29T17:26:20Z"
+      },
+      "references": [
+        {
+          "type": "ADVISORY",
+          "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-7302"
+        },
+        {
+          "type": "WEB",
+          "url": "https://antiproof.ai/blog/three-rces-in-sglang"
+        },
+        {
+          "type": "PACKAGE",
+          "url": "https://github.com/sgl-project/sglang"
+        },
+        {
+          "type": "WEB",
+          "url": "https://github.com/sgl-project/sglang/tree/main/python/sglang"
+        }
+      ],
+      "affected": [
+        {
+          "package": {
+            "name": "sglang",
+            "ecosystem": "PyPI",
+            "purl": "pkg:pypi/sglang"
+          },
+          "ranges": [
+            {
+              "type": "ECOSYSTEM",
+              "events": [
+                {
+                  "introduced": "0.5.5"
+                },
+                {
+                  "last_affected": "0.5.12"
+                }
+              ]
+            }
+          ],
+          "versions": [
+            "0.5.10",
+            "0.5.10.post1",
+            "0.5.10rc0",
+            "0.5.11",
+            "0.5.12",
+            "0.5.5",
+            "0.5.5.post1",
+            "0.5.5.post2",
+            "0.5.5.post3",
+            "0.5.6",
+            "0.5.6.post1",
+            "0.5.6.post2",
+            "0.5.7",
+            "0.5.8",
+            "0.5.8.post1",
+            "0.5.9"
+          ],
+          "database_specific": {
+            "source": "https://github.com/github/advisory-database/blob/main/advisories/github-reviewed/2026/05/GHSA-qwrp-wghp-94q2/GHSA-qwrp-wghp-94q2.json"
+          }
+        }
+      ],
+      "schema_version": "1.9.0",
+      "severity": [
+        {
+          "type": "CVSS_V3",
+          "score": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:H/A:H"
+        }
+      ]
+    }
+  },
+  {
+    "source": "osv",
     "source_id": "GHSA-f4j7-r4q5-qw2c",
     "cve_id": "CVE-2026-45829",
     "title": "ChromaDB Python project has a pre-authentication code injection vulnerability",
@@ -147966,6 +149632,273 @@
   },
   {
     "source": "osv",
+    "source_id": "GHSA-m2jr-x4gq-5rmj",
+    "cve_id": "CVE-2026-10300",
+    "title": "SGLang: Reachable Assertion via  lora_path  in LoRAManager enables remote Denial of Dervice",
+    "summary": "SGLang: Reachable Assertion via  lora_path  in LoRAManager enables remote Denial of Dervice",
+    "description": "A security vulnerability has been detected in SGLang 0.5.10.post1. Impacted is an unknown function of the file python/sglang/srt/lora/lora_manager.py of the component Inference HTTP Endpoint. Such manipulation of the argument lora_path leads to reachable assertion. The attack can be launched remotely. A high complexity level is associated with this attack. The exploitability is considered difficult. The exploit has been disclosed publicly and may be used. The pull request to fix this issue awaits acceptance.",
+    "severity": "LOW",
+    "cvss_score": 3.7,
+    "cvss_vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:N/I:N/A:L",
+    "cwe_ids": [
+      "CWE-617"
+    ],
+    "affected_packages": [
+      "sglang"
+    ],
+    "affected_versions": "0.1.10; 0.1.11; 0.1.12; 0.1.13; 0.1.14",
+    "fixed_versions": null,
+    "references": [
+      "https://nvd.nist.gov/vuln/detail/CVE-2026-10300",
+      "https://github.com/sgl-project/sglang/issues/23141",
+      "https://github.com/sgl-project/sglang/pull/25078",
+      "https://github.com/sgl-project/sglang",
+      "https://vuldb.com/cve/CVE-2026-10300",
+      "https://vuldb.com/submit/828086",
+      "https://vuldb.com/vuln/367593",
+      "https://vuldb.com/vuln/367593/cti"
+    ],
+    "published_at": "2026-06-02T00:31:58Z",
+    "updated_at": "2026-07-13T16:43:01.549365609Z",
+    "raw_json": {
+      "id": "GHSA-m2jr-x4gq-5rmj",
+      "summary": "SGLang: Reachable Assertion via  lora_path  in LoRAManager enables remote Denial of Dervice",
+      "details": "A security vulnerability has been detected in SGLang 0.5.10.post1. Impacted is an unknown function of the file python/sglang/srt/lora/lora_manager.py of the component Inference HTTP Endpoint. Such manipulation of the argument lora_path leads to reachable assertion. The attack can be launched remotely. A high complexity level is associated with this attack. The exploitability is considered difficult. The exploit has been disclosed publicly and may be used. The pull request to fix this issue awaits acceptance.",
+      "aliases": [
+        "CVE-2026-10300",
+        "PYSEC-2026-3064"
+      ],
+      "modified": "2026-07-13T16:43:01.549365609Z",
+      "published": "2026-06-02T00:31:58Z",
+      "database_specific": {
+        "severity": "LOW",
+        "github_reviewed": true,
+        "github_reviewed_at": "2026-07-09T13:43:55Z",
+        "nvd_published_at": "2026-06-01T23:16:19Z",
+        "cwe_ids": [
+          "CWE-617"
+        ]
+      },
+      "references": [
+        {
+          "type": "ADVISORY",
+          "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-10300"
+        },
+        {
+          "type": "WEB",
+          "url": "https://github.com/sgl-project/sglang/issues/23141"
+        },
+        {
+          "type": "WEB",
+          "url": "https://github.com/sgl-project/sglang/pull/25078"
+        },
+        {
+          "type": "WEB",
+          "url": "https://github.com/sgl-project/sglang"
+        },
+        {
+          "type": "WEB",
+          "url": "https://vuldb.com/cve/CVE-2026-10300"
+        },
+        {
+          "type": "WEB",
+          "url": "https://vuldb.com/submit/828086"
+        },
+        {
+          "type": "WEB",
+          "url": "https://vuldb.com/vuln/367593"
+        },
+        {
+          "type": "WEB",
+          "url": "https://vuldb.com/vuln/367593/cti"
+        }
+      ],
+      "affected": [
+        {
+          "package": {
+            "name": "sglang",
+            "ecosystem": "PyPI",
+            "purl": "pkg:pypi/sglang"
+          },
+          "ranges": [
+            {
+              "type": "ECOSYSTEM",
+              "events": [
+                {
+                  "introduced": "0"
+                },
+                {
+                  "last_affected": "0.5.10.post1"
+                }
+              ]
+            }
+          ],
+          "versions": [
+            "0.1.10",
+            "0.1.11",
+            "0.1.12",
+            "0.1.13",
+            "0.1.14",
+            "0.1.15",
+            "0.1.16",
+            "0.1.17",
+            "0.1.18",
+            "0.1.19",
+            "0.1.20",
+            "0.1.21",
+            "0.1.22",
+            "0.1.24",
+            "0.1.25",
+            "0.1.26",
+            "0.1.3",
+            "0.1.4",
+            "0.1.5",
+            "0.1.6",
+            "0.1.7",
+            "0.1.9",
+            "0.2.0",
+            "0.2.1",
+            "0.2.10",
+            "0.2.11",
+            "0.2.12",
+            "0.2.13",
+            "0.2.14",
+            "0.2.14.post1",
+            "0.2.14.post2",
+            "0.2.15",
+            "0.2.2",
+            "0.2.3",
+            "0.2.4",
+            "0.2.5",
+            "0.2.6",
+            "0.2.7",
+            "0.2.8",
+            "0.2.9",
+            "0.2.9.post1",
+            "0.3.0",
+            "0.3.1",
+            "0.3.1.post1",
+            "0.3.1.post2",
+            "0.3.1.post3",
+            "0.3.2",
+            "0.3.3",
+            "0.3.3.post1",
+            "0.3.4",
+            "0.3.4.post1",
+            "0.3.4.post2",
+            "0.3.5",
+            "0.3.5.post1",
+            "0.3.5.post2",
+            "0.3.6",
+            "0.3.6.post1",
+            "0.3.6.post2",
+            "0.3.6.post3",
+            "0.4.0",
+            "0.4.0.post1",
+            "0.4.0.post2",
+            "0.4.1",
+            "0.4.1.post1",
+            "0.4.1.post2",
+            "0.4.1.post3",
+            "0.4.1.post4",
+            "0.4.1.post5",
+            "0.4.1.post6",
+            "0.4.1.post7",
+            "0.4.10",
+            "0.4.10.post1",
+            "0.4.10.post2",
+            "0.4.2",
+            "0.4.2.post1",
+            "0.4.2.post2",
+            "0.4.2.post3",
+            "0.4.2.post4",
+            "0.4.3",
+            "0.4.3.post1",
+            "0.4.3.post2",
+            "0.4.3.post3",
+            "0.4.3.post4",
+            "0.4.4",
+            "0.4.4.post1",
+            "0.4.4.post2",
+            "0.4.4.post3",
+            "0.4.4.post4",
+            "0.4.5",
+            "0.4.5.post1",
+            "0.4.5.post2",
+            "0.4.5.post3",
+            "0.4.6",
+            "0.4.6.post1",
+            "0.4.6.post2",
+            "0.4.6.post3",
+            "0.4.6.post4",
+            "0.4.6.post5",
+            "0.4.7",
+            "0.4.7.post1",
+            "0.4.8",
+            "0.4.8.post1",
+            "0.4.9",
+            "0.4.9.post1",
+            "0.4.9.post2",
+            "0.4.9.post3",
+            "0.4.9.post4",
+            "0.4.9.post5",
+            "0.4.9.post6",
+            "0.5.0rc0",
+            "0.5.0rc1",
+            "0.5.0rc2",
+            "0.5.1",
+            "0.5.1.post1",
+            "0.5.1.post2",
+            "0.5.1.post3",
+            "0.5.10",
+            "0.5.10.post1",
+            "0.5.10rc0",
+            "0.5.2",
+            "0.5.2rc0",
+            "0.5.2rc1",
+            "0.5.2rc2",
+            "0.5.3",
+            "0.5.3.post1",
+            "0.5.3.post2",
+            "0.5.3.post3",
+            "0.5.3rc0",
+            "0.5.3rc2",
+            "0.5.4",
+            "0.5.4.post1",
+            "0.5.4.post2",
+            "0.5.4.post3",
+            "0.5.5",
+            "0.5.5.post1",
+            "0.5.5.post2",
+            "0.5.5.post3",
+            "0.5.6",
+            "0.5.6.post1",
+            "0.5.6.post2",
+            "0.5.7",
+            "0.5.8",
+            "0.5.8.post1",
+            "0.5.9"
+          ],
+          "database_specific": {
+            "source": "https://github.com/github/advisory-database/blob/main/advisories/github-reviewed/2026/06/GHSA-m2jr-x4gq-5rmj/GHSA-m2jr-x4gq-5rmj.json"
+          }
+        }
+      ],
+      "schema_version": "1.9.0",
+      "severity": [
+        {
+          "type": "CVSS_V3",
+          "score": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:N/I:N/A:L"
+        },
+        {
+          "type": "CVSS_V4",
+          "score": "CVSS:4.0/AV:N/AC:H/AT:N/PR:N/UI:N/VC:N/VI:N/VA:L/SC:N/SI:N/SA:N/E:P"
+        }
+      ]
+    }
+  },
+  {
+    "source": "osv",
     "source_id": "GHSA-3c3g-7hwg-9qmr",
     "cve_id": "CVE-2026-10566",
     "title": " FoundationAgents MetaGPT: Deserialization through flawed argument mapping via Message.check_instruct_content()",
@@ -148108,6 +150041,274 @@
         {
           "type": "CVSS_V4",
           "score": "CVSS:4.0/AV:L/AC:L/AT:N/PR:L/UI:N/VC:L/VI:L/VA:L/SC:N/SI:N/SA:N/E:P"
+        }
+      ]
+    }
+  },
+  {
+    "source": "osv",
+    "source_id": "GHSA-jrcc-j37m-v8fg",
+    "cve_id": "CVE-2026-10775",
+    "title": "SGLang is Vulnerable to DoS via the data_hash Function",
+    "summary": "SGLang is Vulnerable to DoS via the data_hash Function",
+    "description": "A vulnerability was determined in sgl-project SGLang up to 0.5.11. Affected by this vulnerability is the function data_hash of the component Cache Handler. This manipulation causes denial of service. The attack is restricted to local execution. A high degree of complexity is needed for the attack. The exploitation appears to be difficult. The exploit has been publicly disclosed and may be utilized. The pull request to fix this issue awaits acceptance.",
+    "severity": "LOW",
+    "cvss_score": 3.6,
+    "cvss_vector": "CVSS:3.1/AV:L/AC:H/PR:L/UI:N/S:U/C:N/I:L/A:L",
+    "cwe_ids": [
+      "CWE-404"
+    ],
+    "affected_packages": [
+      "sglang"
+    ],
+    "affected_versions": "0.1.10; 0.1.11; 0.1.12; 0.1.13; 0.1.14",
+    "fixed_versions": null,
+    "references": [
+      "https://nvd.nist.gov/vuln/detail/CVE-2026-10775",
+      "https://github.com/sgl-project/sglang/issues/25462",
+      "https://github.com/sgl-project/sglang/pull/22033",
+      "https://github.com/sgl-project/sglang",
+      "https://vuldb.com/cve/CVE-2026-10775",
+      "https://vuldb.com/submit/831438",
+      "https://vuldb.com/vuln/368138",
+      "https://vuldb.com/vuln/368138/cti"
+    ],
+    "published_at": "2026-06-04T00:30:25Z",
+    "updated_at": "2026-08-19T12:55:40.635417226Z",
+    "raw_json": {
+      "id": "GHSA-jrcc-j37m-v8fg",
+      "summary": "SGLang is Vulnerable to DoS via the data_hash Function",
+      "details": "A vulnerability was determined in sgl-project SGLang up to 0.5.11. Affected by this vulnerability is the function data_hash of the component Cache Handler. This manipulation causes denial of service. The attack is restricted to local execution. A high degree of complexity is needed for the attack. The exploitation appears to be difficult. The exploit has been publicly disclosed and may be utilized. The pull request to fix this issue awaits acceptance.",
+      "aliases": [
+        "CVE-2026-10775",
+        "PYSEC-2026-3695"
+      ],
+      "modified": "2026-08-19T12:55:40.635417226Z",
+      "published": "2026-06-04T00:30:25Z",
+      "database_specific": {
+        "cwe_ids": [
+          "CWE-404"
+        ],
+        "severity": "LOW",
+        "github_reviewed": true,
+        "github_reviewed_at": "2026-08-17T21:52:47Z",
+        "nvd_published_at": "2026-06-03T23:16:17Z"
+      },
+      "references": [
+        {
+          "type": "ADVISORY",
+          "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-10775"
+        },
+        {
+          "type": "WEB",
+          "url": "https://github.com/sgl-project/sglang/issues/25462"
+        },
+        {
+          "type": "WEB",
+          "url": "https://github.com/sgl-project/sglang/pull/22033"
+        },
+        {
+          "type": "PACKAGE",
+          "url": "https://github.com/sgl-project/sglang"
+        },
+        {
+          "type": "WEB",
+          "url": "https://vuldb.com/cve/CVE-2026-10775"
+        },
+        {
+          "type": "WEB",
+          "url": "https://vuldb.com/submit/831438"
+        },
+        {
+          "type": "WEB",
+          "url": "https://vuldb.com/vuln/368138"
+        },
+        {
+          "type": "WEB",
+          "url": "https://vuldb.com/vuln/368138/cti"
+        }
+      ],
+      "affected": [
+        {
+          "package": {
+            "name": "sglang",
+            "ecosystem": "PyPI",
+            "purl": "pkg:pypi/sglang"
+          },
+          "ranges": [
+            {
+              "type": "ECOSYSTEM",
+              "events": [
+                {
+                  "introduced": "0"
+                },
+                {
+                  "last_affected": "0.5.11"
+                }
+              ]
+            }
+          ],
+          "versions": [
+            "0.1.10",
+            "0.1.11",
+            "0.1.12",
+            "0.1.13",
+            "0.1.14",
+            "0.1.15",
+            "0.1.16",
+            "0.1.17",
+            "0.1.18",
+            "0.1.19",
+            "0.1.20",
+            "0.1.21",
+            "0.1.22",
+            "0.1.24",
+            "0.1.25",
+            "0.1.26",
+            "0.1.3",
+            "0.1.4",
+            "0.1.5",
+            "0.1.6",
+            "0.1.7",
+            "0.1.9",
+            "0.2.0",
+            "0.2.1",
+            "0.2.10",
+            "0.2.11",
+            "0.2.12",
+            "0.2.13",
+            "0.2.14",
+            "0.2.14.post1",
+            "0.2.14.post2",
+            "0.2.15",
+            "0.2.2",
+            "0.2.3",
+            "0.2.4",
+            "0.2.5",
+            "0.2.6",
+            "0.2.7",
+            "0.2.8",
+            "0.2.9",
+            "0.2.9.post1",
+            "0.3.0",
+            "0.3.1",
+            "0.3.1.post1",
+            "0.3.1.post2",
+            "0.3.1.post3",
+            "0.3.2",
+            "0.3.3",
+            "0.3.3.post1",
+            "0.3.4",
+            "0.3.4.post1",
+            "0.3.4.post2",
+            "0.3.5",
+            "0.3.5.post1",
+            "0.3.5.post2",
+            "0.3.6",
+            "0.3.6.post1",
+            "0.3.6.post2",
+            "0.3.6.post3",
+            "0.4.0",
+            "0.4.0.post1",
+            "0.4.0.post2",
+            "0.4.1",
+            "0.4.1.post1",
+            "0.4.1.post2",
+            "0.4.1.post3",
+            "0.4.1.post4",
+            "0.4.1.post5",
+            "0.4.1.post6",
+            "0.4.1.post7",
+            "0.4.10",
+            "0.4.10.post1",
+            "0.4.10.post2",
+            "0.4.2",
+            "0.4.2.post1",
+            "0.4.2.post2",
+            "0.4.2.post3",
+            "0.4.2.post4",
+            "0.4.3",
+            "0.4.3.post1",
+            "0.4.3.post2",
+            "0.4.3.post3",
+            "0.4.3.post4",
+            "0.4.4",
+            "0.4.4.post1",
+            "0.4.4.post2",
+            "0.4.4.post3",
+            "0.4.4.post4",
+            "0.4.5",
+            "0.4.5.post1",
+            "0.4.5.post2",
+            "0.4.5.post3",
+            "0.4.6",
+            "0.4.6.post1",
+            "0.4.6.post2",
+            "0.4.6.post3",
+            "0.4.6.post4",
+            "0.4.6.post5",
+            "0.4.7",
+            "0.4.7.post1",
+            "0.4.8",
+            "0.4.8.post1",
+            "0.4.9",
+            "0.4.9.post1",
+            "0.4.9.post2",
+            "0.4.9.post3",
+            "0.4.9.post4",
+            "0.4.9.post5",
+            "0.4.9.post6",
+            "0.5.0rc0",
+            "0.5.0rc1",
+            "0.5.0rc2",
+            "0.5.1",
+            "0.5.1.post1",
+            "0.5.1.post2",
+            "0.5.1.post3",
+            "0.5.10",
+            "0.5.10.post1",
+            "0.5.10rc0",
+            "0.5.11",
+            "0.5.2",
+            "0.5.2rc0",
+            "0.5.2rc1",
+            "0.5.2rc2",
+            "0.5.3",
+            "0.5.3.post1",
+            "0.5.3.post2",
+            "0.5.3.post3",
+            "0.5.3rc0",
+            "0.5.3rc2",
+            "0.5.4",
+            "0.5.4.post1",
+            "0.5.4.post2",
+            "0.5.4.post3",
+            "0.5.5",
+            "0.5.5.post1",
+            "0.5.5.post2",
+            "0.5.5.post3",
+            "0.5.6",
+            "0.5.6.post1",
+            "0.5.6.post2",
+            "0.5.7",
+            "0.5.8",
+            "0.5.8.post1",
+            "0.5.9"
+          ],
+          "database_specific": {
+            "source": "https://github.com/github/advisory-database/blob/main/advisories/github-reviewed/2026/06/GHSA-jrcc-j37m-v8fg/GHSA-jrcc-j37m-v8fg.json"
+          }
+        }
+      ],
+      "schema_version": "1.9.0",
+      "severity": [
+        {
+          "type": "CVSS_V3",
+          "score": "CVSS:3.1/AV:L/AC:H/PR:L/UI:N/S:U/C:N/I:L/A:L"
+        },
+        {
+          "type": "CVSS_V4",
+          "score": "CVSS:4.0/AV:L/AC:H/AT:N/PR:L/UI:N/VC:N/VI:L/VA:L/SC:N/SI:N/SA:N/E:P"
         }
       ]
     }
@@ -172530,6 +174731,512 @@
   },
   {
     "source": "osv",
+    "source_id": "PYSEC-2026-537",
+    "cve_id": "CVE-2026-3060",
+    "title": "SGLang's encoder parallel disaggregation system is vulnerable to unauthenticated remote code execution through the disaggregation module",
+    "summary": "SGLang's encoder parallel disaggregation system is vulnerable to unauthenticated remote code execution through the disaggregation module",
+    "description": "SGLang's encoder parallel disaggregation system is vulnerable to unauthenticated remote code execution through the disaggregation module, which deserializes untrusted data using pickle.loads() without authentication.",
+    "severity": "CRITICAL",
+    "cvss_score": 9.8,
+    "cvss_vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+    "cwe_ids": [],
+    "affected_packages": [
+      "sglang"
+    ],
+    "affected_versions": "0.1.10; 0.1.11; 0.1.12; 0.1.13; 0.1.14",
+    "fixed_versions": "0.5.10",
+    "references": [
+      "https://nvd.nist.gov/vuln/detail/CVE-2026-3060",
+      "https://github.com/sgl-project/sglang/pull/20904",
+      "https://github.com/sgl-project/sglang",
+      "https://github.com/sgl-project/sglang/blob/main/python/sglang/srt/disaggregation/encode_receiver.py",
+      "https://github.com/sgl-project/sglang/releases/tag/v0.5.10",
+      "https://orca.security/resources/blog/sglang-llm-framework-rce-vulnerabilities",
+      "https://pypi.org/project/sglang",
+      "https://github.com/advisories/GHSA-jx93-g359-86wm"
+    ],
+    "published_at": "2026-06-29T11:50:44.656805Z",
+    "updated_at": "2026-07-13T16:15:33.280535890Z",
+    "raw_json": {
+      "id": "PYSEC-2026-537",
+      "summary": "SGLang's encoder parallel disaggregation system is vulnerable to unauthenticated remote code execution through the disaggregation module",
+      "details": "SGLang's encoder parallel disaggregation system is vulnerable to unauthenticated remote code execution through the disaggregation module, which deserializes untrusted data using pickle.loads() without authentication.",
+      "aliases": [
+        "CVE-2026-3060",
+        "GHSA-jx93-g359-86wm"
+      ],
+      "modified": "2026-07-13T16:15:33.280535890Z",
+      "published": "2026-06-29T11:50:44.656805Z",
+      "references": [
+        {
+          "type": "ADVISORY",
+          "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-3060"
+        },
+        {
+          "type": "WEB",
+          "url": "https://github.com/sgl-project/sglang/pull/20904"
+        },
+        {
+          "type": "PACKAGE",
+          "url": "https://github.com/sgl-project/sglang"
+        },
+        {
+          "type": "WEB",
+          "url": "https://github.com/sgl-project/sglang/blob/main/python/sglang/srt/disaggregation/encode_receiver.py"
+        },
+        {
+          "type": "WEB",
+          "url": "https://github.com/sgl-project/sglang/releases/tag/v0.5.10"
+        },
+        {
+          "type": "WEB",
+          "url": "https://orca.security/resources/blog/sglang-llm-framework-rce-vulnerabilities"
+        },
+        {
+          "type": "PACKAGE",
+          "url": "https://pypi.org/project/sglang"
+        },
+        {
+          "type": "ADVISORY",
+          "url": "https://github.com/advisories/GHSA-jx93-g359-86wm"
+        }
+      ],
+      "affected": [
+        {
+          "package": {
+            "name": "sglang",
+            "ecosystem": "PyPI",
+            "purl": "pkg:pypi/sglang"
+          },
+          "ranges": [
+            {
+              "type": "ECOSYSTEM",
+              "events": [
+                {
+                  "introduced": "0"
+                },
+                {
+                  "fixed": "0.5.10"
+                }
+              ]
+            }
+          ],
+          "versions": [
+            "0.1.10",
+            "0.1.11",
+            "0.1.12",
+            "0.1.13",
+            "0.1.14",
+            "0.1.15",
+            "0.1.16",
+            "0.1.17",
+            "0.1.18",
+            "0.1.19",
+            "0.1.20",
+            "0.1.21",
+            "0.1.22",
+            "0.1.24",
+            "0.1.25",
+            "0.1.26",
+            "0.1.3",
+            "0.1.4",
+            "0.1.5",
+            "0.1.6",
+            "0.1.7",
+            "0.1.9",
+            "0.2.0",
+            "0.2.1",
+            "0.2.10",
+            "0.2.11",
+            "0.2.12",
+            "0.2.13",
+            "0.2.14",
+            "0.2.14.post1",
+            "0.2.14.post2",
+            "0.2.15",
+            "0.2.2",
+            "0.2.3",
+            "0.2.4",
+            "0.2.5",
+            "0.2.6",
+            "0.2.7",
+            "0.2.8",
+            "0.2.9",
+            "0.2.9.post1",
+            "0.3.0",
+            "0.3.1",
+            "0.3.1.post1",
+            "0.3.1.post2",
+            "0.3.1.post3",
+            "0.3.2",
+            "0.3.3",
+            "0.3.3.post1",
+            "0.3.4",
+            "0.3.4.post1",
+            "0.3.4.post2",
+            "0.3.5",
+            "0.3.5.post1",
+            "0.3.5.post2",
+            "0.3.6",
+            "0.3.6.post1",
+            "0.3.6.post2",
+            "0.3.6.post3",
+            "0.4.0",
+            "0.4.0.post1",
+            "0.4.0.post2",
+            "0.4.1",
+            "0.4.1.post1",
+            "0.4.1.post2",
+            "0.4.1.post3",
+            "0.4.1.post4",
+            "0.4.1.post5",
+            "0.4.1.post6",
+            "0.4.1.post7",
+            "0.4.10",
+            "0.4.10.post1",
+            "0.4.10.post2",
+            "0.4.2",
+            "0.4.2.post1",
+            "0.4.2.post2",
+            "0.4.2.post3",
+            "0.4.2.post4",
+            "0.4.3",
+            "0.4.3.post1",
+            "0.4.3.post2",
+            "0.4.3.post3",
+            "0.4.3.post4",
+            "0.4.4",
+            "0.4.4.post1",
+            "0.4.4.post2",
+            "0.4.4.post3",
+            "0.4.4.post4",
+            "0.4.5",
+            "0.4.5.post1",
+            "0.4.5.post2",
+            "0.4.5.post3",
+            "0.4.6",
+            "0.4.6.post1",
+            "0.4.6.post2",
+            "0.4.6.post3",
+            "0.4.6.post4",
+            "0.4.6.post5",
+            "0.4.7",
+            "0.4.7.post1",
+            "0.4.8",
+            "0.4.8.post1",
+            "0.4.9",
+            "0.4.9.post1",
+            "0.4.9.post2",
+            "0.4.9.post3",
+            "0.4.9.post4",
+            "0.4.9.post5",
+            "0.4.9.post6",
+            "0.5.0rc0",
+            "0.5.0rc1",
+            "0.5.0rc2",
+            "0.5.1",
+            "0.5.1.post1",
+            "0.5.1.post2",
+            "0.5.1.post3",
+            "0.5.10rc0",
+            "0.5.2",
+            "0.5.2rc0",
+            "0.5.2rc1",
+            "0.5.2rc2",
+            "0.5.3",
+            "0.5.3.post1",
+            "0.5.3.post2",
+            "0.5.3.post3",
+            "0.5.3rc0",
+            "0.5.3rc2",
+            "0.5.4",
+            "0.5.4.post1",
+            "0.5.4.post2",
+            "0.5.4.post3",
+            "0.5.5",
+            "0.5.5.post1",
+            "0.5.5.post2",
+            "0.5.5.post3",
+            "0.5.6",
+            "0.5.6.post1",
+            "0.5.6.post2",
+            "0.5.7",
+            "0.5.8",
+            "0.5.8.post1",
+            "0.5.9"
+          ],
+          "database_specific": {
+            "source": "https://github.com/pypa/advisory-database/blob/main/vulns/sglang/PYSEC-2026-537.yaml"
+          }
+        }
+      ],
+      "schema_version": "1.7.5",
+      "severity": [
+        {
+          "type": "CVSS_V3",
+          "score": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H"
+        }
+      ]
+    }
+  },
+  {
+    "source": "osv",
+    "source_id": "PYSEC-2026-539",
+    "cve_id": "CVE-2026-3059",
+    "title": "SGLang's multimodal generation module is vulnerable to unauthenticated remote code execution through the ZMQ broker",
+    "summary": "SGLang's multimodal generation module is vulnerable to unauthenticated remote code execution through the ZMQ broker",
+    "description": "SGLang's multimodal generation module is vulnerable to unauthenticated remote code execution through the ZMQ broker, which deserializes untrusted data using pickle.loads() without authentication.",
+    "severity": "CRITICAL",
+    "cvss_score": 9.8,
+    "cvss_vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+    "cwe_ids": [],
+    "affected_packages": [
+      "sglang"
+    ],
+    "affected_versions": "0.1.10; 0.1.11; 0.1.12; 0.1.13; 0.1.14",
+    "fixed_versions": "0.5.10",
+    "references": [
+      "https://github.com/sgl-project/sglang/security/advisories/GHSA-3cp7-c6q2-94xr",
+      "https://nvd.nist.gov/vuln/detail/CVE-2026-3059",
+      "https://github.com/sgl-project/sglang/pull/20904",
+      "https://github.com/sgl-project/sglang",
+      "https://github.com/sgl-project/sglang/blob/main/python/sglang/multimodal_gen/runtime/scheduler_client.py",
+      "https://github.com/sgl-project/sglang/releases/tag/v0.5.10",
+      "https://orca.security/resources/blog/sglang-llm-framework-rce-vulnerabilities",
+      "https://pypi.org/project/sglang",
+      "https://github.com/advisories/GHSA-rgq9-fqf5-fv58"
+    ],
+    "published_at": "2026-06-29T11:50:45.317059Z",
+    "updated_at": "2026-07-13T16:15:33.436475286Z",
+    "raw_json": {
+      "id": "PYSEC-2026-539",
+      "summary": "SGLang's multimodal generation module is vulnerable to unauthenticated remote code execution through the ZMQ broker",
+      "details": "SGLang's multimodal generation module is vulnerable to unauthenticated remote code execution through the ZMQ broker, which deserializes untrusted data using pickle.loads() without authentication.",
+      "aliases": [
+        "CVE-2026-3059",
+        "GHSA-3cp7-c6q2-94xr",
+        "GHSA-rgq9-fqf5-fv58"
+      ],
+      "modified": "2026-07-13T16:15:33.436475286Z",
+      "published": "2026-06-29T11:50:45.317059Z",
+      "references": [
+        {
+          "type": "WEB",
+          "url": "https://github.com/sgl-project/sglang/security/advisories/GHSA-3cp7-c6q2-94xr"
+        },
+        {
+          "type": "ADVISORY",
+          "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-3059"
+        },
+        {
+          "type": "WEB",
+          "url": "https://github.com/sgl-project/sglang/pull/20904"
+        },
+        {
+          "type": "PACKAGE",
+          "url": "https://github.com/sgl-project/sglang"
+        },
+        {
+          "type": "WEB",
+          "url": "https://github.com/sgl-project/sglang/blob/main/python/sglang/multimodal_gen/runtime/scheduler_client.py"
+        },
+        {
+          "type": "WEB",
+          "url": "https://github.com/sgl-project/sglang/releases/tag/v0.5.10"
+        },
+        {
+          "type": "WEB",
+          "url": "https://orca.security/resources/blog/sglang-llm-framework-rce-vulnerabilities"
+        },
+        {
+          "type": "PACKAGE",
+          "url": "https://pypi.org/project/sglang"
+        },
+        {
+          "type": "ADVISORY",
+          "url": "https://github.com/advisories/GHSA-rgq9-fqf5-fv58"
+        }
+      ],
+      "affected": [
+        {
+          "package": {
+            "name": "sglang",
+            "ecosystem": "PyPI",
+            "purl": "pkg:pypi/sglang"
+          },
+          "ranges": [
+            {
+              "type": "ECOSYSTEM",
+              "events": [
+                {
+                  "introduced": "0"
+                },
+                {
+                  "fixed": "0.5.10"
+                }
+              ]
+            }
+          ],
+          "versions": [
+            "0.1.10",
+            "0.1.11",
+            "0.1.12",
+            "0.1.13",
+            "0.1.14",
+            "0.1.15",
+            "0.1.16",
+            "0.1.17",
+            "0.1.18",
+            "0.1.19",
+            "0.1.20",
+            "0.1.21",
+            "0.1.22",
+            "0.1.24",
+            "0.1.25",
+            "0.1.26",
+            "0.1.3",
+            "0.1.4",
+            "0.1.5",
+            "0.1.6",
+            "0.1.7",
+            "0.1.9",
+            "0.2.0",
+            "0.2.1",
+            "0.2.10",
+            "0.2.11",
+            "0.2.12",
+            "0.2.13",
+            "0.2.14",
+            "0.2.14.post1",
+            "0.2.14.post2",
+            "0.2.15",
+            "0.2.2",
+            "0.2.3",
+            "0.2.4",
+            "0.2.5",
+            "0.2.6",
+            "0.2.7",
+            "0.2.8",
+            "0.2.9",
+            "0.2.9.post1",
+            "0.3.0",
+            "0.3.1",
+            "0.3.1.post1",
+            "0.3.1.post2",
+            "0.3.1.post3",
+            "0.3.2",
+            "0.3.3",
+            "0.3.3.post1",
+            "0.3.4",
+            "0.3.4.post1",
+            "0.3.4.post2",
+            "0.3.5",
+            "0.3.5.post1",
+            "0.3.5.post2",
+            "0.3.6",
+            "0.3.6.post1",
+            "0.3.6.post2",
+            "0.3.6.post3",
+            "0.4.0",
+            "0.4.0.post1",
+            "0.4.0.post2",
+            "0.4.1",
+            "0.4.1.post1",
+            "0.4.1.post2",
+            "0.4.1.post3",
+            "0.4.1.post4",
+            "0.4.1.post5",
+            "0.4.1.post6",
+            "0.4.1.post7",
+            "0.4.10",
+            "0.4.10.post1",
+            "0.4.10.post2",
+            "0.4.2",
+            "0.4.2.post1",
+            "0.4.2.post2",
+            "0.4.2.post3",
+            "0.4.2.post4",
+            "0.4.3",
+            "0.4.3.post1",
+            "0.4.3.post2",
+            "0.4.3.post3",
+            "0.4.3.post4",
+            "0.4.4",
+            "0.4.4.post1",
+            "0.4.4.post2",
+            "0.4.4.post3",
+            "0.4.4.post4",
+            "0.4.5",
+            "0.4.5.post1",
+            "0.4.5.post2",
+            "0.4.5.post3",
+            "0.4.6",
+            "0.4.6.post1",
+            "0.4.6.post2",
+            "0.4.6.post3",
+            "0.4.6.post4",
+            "0.4.6.post5",
+            "0.4.7",
+            "0.4.7.post1",
+            "0.4.8",
+            "0.4.8.post1",
+            "0.4.9",
+            "0.4.9.post1",
+            "0.4.9.post2",
+            "0.4.9.post3",
+            "0.4.9.post4",
+            "0.4.9.post5",
+            "0.4.9.post6",
+            "0.5.0rc0",
+            "0.5.0rc1",
+            "0.5.0rc2",
+            "0.5.1",
+            "0.5.1.post1",
+            "0.5.1.post2",
+            "0.5.1.post3",
+            "0.5.10rc0",
+            "0.5.2",
+            "0.5.2rc0",
+            "0.5.2rc1",
+            "0.5.2rc2",
+            "0.5.3",
+            "0.5.3.post1",
+            "0.5.3.post2",
+            "0.5.3.post3",
+            "0.5.3rc0",
+            "0.5.3rc2",
+            "0.5.4",
+            "0.5.4.post1",
+            "0.5.4.post2",
+            "0.5.4.post3",
+            "0.5.5",
+            "0.5.5.post1",
+            "0.5.5.post2",
+            "0.5.5.post3",
+            "0.5.6",
+            "0.5.6.post1",
+            "0.5.6.post2",
+            "0.5.7",
+            "0.5.8",
+            "0.5.8.post1",
+            "0.5.9"
+          ],
+          "database_specific": {
+            "source": "https://github.com/pypa/advisory-database/blob/main/vulns/sglang/PYSEC-2026-539.yaml"
+          }
+        }
+      ],
+      "schema_version": "1.7.5",
+      "severity": [
+        {
+          "type": "CVSS_V3",
+          "score": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H"
+        }
+      ]
+    }
+  },
+  {
+    "source": "osv",
     "source_id": "PYSEC-2026-391",
     "cve_id": "CVE-2026-42208",
     "title": "LiteLLM has SQL Injection in Proxy API key verification",
@@ -173846,6 +176553,295 @@
   },
   {
     "source": "osv",
+    "source_id": "PYSEC-2026-535",
+    "cve_id": "CVE-2026-7304",
+    "title": "SGLang: Unauthenticated RCE via --enable-custom-logit-processor",
+    "summary": "SGLang: Unauthenticated RCE via --enable-custom-logit-processor",
+    "description": "SGLang's multimodal generation runtime is vulnerable to unauthenticated remote code execution when the --enable-custom-logit-processor option is enabled, as Python objects loaded via dill.loads() will be deserialized without validation.",
+    "severity": "CRITICAL",
+    "cvss_score": 9.8,
+    "cvss_vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+    "cwe_ids": [],
+    "affected_packages": [
+      "sglang"
+    ],
+    "affected_versions": ">=0.4.1.post7; 0.4.1.post7; 0.4.10; 0.4.10.post1; 0.4.10.post2",
+    "fixed_versions": null,
+    "references": [
+      "https://nvd.nist.gov/vuln/detail/CVE-2026-7304",
+      "https://antiproof.ai/blog/three-rces-in-sglang",
+      "https://github.com/sgl-project/sglang",
+      "https://github.com/sgl-project/sglang/tree/main/python/sglang",
+      "https://pypi.org/project/sglang",
+      "https://github.com/advisories/GHSA-36m8-w8qf-g76p"
+    ],
+    "published_at": "2026-06-29T11:50:49.669447Z",
+    "updated_at": "2026-07-01T20:23:04.977005Z",
+    "raw_json": {
+      "id": "PYSEC-2026-535",
+      "summary": "SGLang: Unauthenticated RCE via --enable-custom-logit-processor",
+      "details": "SGLang's multimodal generation runtime is vulnerable to unauthenticated remote code execution when the --enable-custom-logit-processor option is enabled, as Python objects loaded via dill.loads() will be deserialized without validation.",
+      "aliases": [
+        "CVE-2026-7304",
+        "GHSA-36m8-w8qf-g76p"
+      ],
+      "modified": "2026-07-01T20:23:04.977005Z",
+      "published": "2026-06-29T11:50:49.669447Z",
+      "references": [
+        {
+          "type": "ADVISORY",
+          "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-7304"
+        },
+        {
+          "type": "WEB",
+          "url": "https://antiproof.ai/blog/three-rces-in-sglang"
+        },
+        {
+          "type": "PACKAGE",
+          "url": "https://github.com/sgl-project/sglang"
+        },
+        {
+          "type": "WEB",
+          "url": "https://github.com/sgl-project/sglang/tree/main/python/sglang"
+        },
+        {
+          "type": "PACKAGE",
+          "url": "https://pypi.org/project/sglang"
+        },
+        {
+          "type": "ADVISORY",
+          "url": "https://github.com/advisories/GHSA-36m8-w8qf-g76p"
+        }
+      ],
+      "affected": [
+        {
+          "package": {
+            "name": "sglang",
+            "ecosystem": "PyPI",
+            "purl": "pkg:pypi/sglang"
+          },
+          "ranges": [
+            {
+              "type": "ECOSYSTEM",
+              "events": [
+                {
+                  "introduced": "0.4.1.post7"
+                },
+                {
+                  "last_affected": "0.5.12"
+                }
+              ]
+            }
+          ],
+          "versions": [
+            "0.4.1.post7",
+            "0.4.10",
+            "0.4.10.post1",
+            "0.4.10.post2",
+            "0.4.2",
+            "0.4.2.post1",
+            "0.4.2.post2",
+            "0.4.2.post3",
+            "0.4.2.post4",
+            "0.4.3",
+            "0.4.3.post1",
+            "0.4.3.post2",
+            "0.4.3.post3",
+            "0.4.3.post4",
+            "0.4.4",
+            "0.4.4.post1",
+            "0.4.4.post2",
+            "0.4.4.post3",
+            "0.4.4.post4",
+            "0.4.5",
+            "0.4.5.post1",
+            "0.4.5.post2",
+            "0.4.5.post3",
+            "0.4.6",
+            "0.4.6.post1",
+            "0.4.6.post2",
+            "0.4.6.post3",
+            "0.4.6.post4",
+            "0.4.6.post5",
+            "0.4.7",
+            "0.4.7.post1",
+            "0.4.8",
+            "0.4.8.post1",
+            "0.4.9",
+            "0.4.9.post1",
+            "0.4.9.post2",
+            "0.4.9.post3",
+            "0.4.9.post4",
+            "0.4.9.post5",
+            "0.4.9.post6",
+            "0.5.0rc0",
+            "0.5.0rc1",
+            "0.5.0rc2",
+            "0.5.1",
+            "0.5.1.post1",
+            "0.5.1.post2",
+            "0.5.1.post3",
+            "0.5.10",
+            "0.5.10.post1",
+            "0.5.10rc0",
+            "0.5.11",
+            "0.5.12",
+            "0.5.2",
+            "0.5.2rc0",
+            "0.5.2rc1",
+            "0.5.2rc2",
+            "0.5.3",
+            "0.5.3.post1",
+            "0.5.3.post2",
+            "0.5.3.post3",
+            "0.5.3rc0",
+            "0.5.3rc2",
+            "0.5.4",
+            "0.5.4.post1",
+            "0.5.4.post2",
+            "0.5.4.post3",
+            "0.5.5",
+            "0.5.5.post1",
+            "0.5.5.post2",
+            "0.5.5.post3",
+            "0.5.6",
+            "0.5.6.post1",
+            "0.5.6.post2",
+            "0.5.7",
+            "0.5.8",
+            "0.5.8.post1",
+            "0.5.9"
+          ],
+          "database_specific": {
+            "source": "https://github.com/pypa/advisory-database/blob/main/vulns/sglang/PYSEC-2026-535.yaml"
+          }
+        }
+      ],
+      "schema_version": "1.7.5",
+      "severity": [
+        {
+          "type": "CVSS_V3",
+          "score": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H"
+        }
+      ]
+    }
+  },
+  {
+    "source": "osv",
+    "source_id": "PYSEC-2026-536",
+    "cve_id": "CVE-2026-7301",
+    "title": "SGLanG: Multimodal scheduler deserializes untrusted pickle data on 0.0.0.0 ROUTER socket",
+    "summary": "SGLanG: Multimodal scheduler deserializes untrusted pickle data on 0.0.0.0 ROUTER socket",
+    "description": "SGLang's multimodal generation runtime scheduler's ROUTER socket binds to 0.0.0.0 by default and contains a sink that calls pickle.loads() on incoming messages, enabling RCE when exposed to the internet.",
+    "severity": "CRITICAL",
+    "cvss_score": 9.8,
+    "cvss_vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+    "cwe_ids": [],
+    "affected_packages": [
+      "sglang"
+    ],
+    "affected_versions": ">=0.5.5; 0.5.10; 0.5.10.post1; 0.5.10rc0; 0.5.11",
+    "fixed_versions": null,
+    "references": [
+      "https://nvd.nist.gov/vuln/detail/CVE-2026-7301",
+      "https://antiproof.ai/blog/three-rces-in-sglang",
+      "https://github.com/sgl-project/sglang",
+      "https://github.com/sgl-project/sglang/tree/main/python/sglang",
+      "https://pypi.org/project/sglang",
+      "https://github.com/advisories/GHSA-gwv6-pq6m-p3rq"
+    ],
+    "published_at": "2026-06-29T11:50:49.817132Z",
+    "updated_at": "2026-07-01T20:23:04.984433Z",
+    "raw_json": {
+      "id": "PYSEC-2026-536",
+      "summary": "SGLanG: Multimodal scheduler deserializes untrusted pickle data on 0.0.0.0 ROUTER socket",
+      "details": "SGLang's multimodal generation runtime scheduler's ROUTER socket binds to 0.0.0.0 by default and contains a sink that calls pickle.loads() on incoming messages, enabling RCE when exposed to the internet.",
+      "aliases": [
+        "CVE-2026-7301",
+        "GHSA-gwv6-pq6m-p3rq"
+      ],
+      "modified": "2026-07-01T20:23:04.984433Z",
+      "published": "2026-06-29T11:50:49.817132Z",
+      "references": [
+        {
+          "type": "ADVISORY",
+          "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-7301"
+        },
+        {
+          "type": "WEB",
+          "url": "https://antiproof.ai/blog/three-rces-in-sglang"
+        },
+        {
+          "type": "PACKAGE",
+          "url": "https://github.com/sgl-project/sglang"
+        },
+        {
+          "type": "WEB",
+          "url": "https://github.com/sgl-project/sglang/tree/main/python/sglang"
+        },
+        {
+          "type": "PACKAGE",
+          "url": "https://pypi.org/project/sglang"
+        },
+        {
+          "type": "ADVISORY",
+          "url": "https://github.com/advisories/GHSA-gwv6-pq6m-p3rq"
+        }
+      ],
+      "affected": [
+        {
+          "package": {
+            "name": "sglang",
+            "ecosystem": "PyPI",
+            "purl": "pkg:pypi/sglang"
+          },
+          "ranges": [
+            {
+              "type": "ECOSYSTEM",
+              "events": [
+                {
+                  "introduced": "0.5.5"
+                },
+                {
+                  "last_affected": "0.5.12"
+                }
+              ]
+            }
+          ],
+          "versions": [
+            "0.5.10",
+            "0.5.10.post1",
+            "0.5.10rc0",
+            "0.5.11",
+            "0.5.12",
+            "0.5.5",
+            "0.5.5.post1",
+            "0.5.5.post2",
+            "0.5.5.post3",
+            "0.5.6",
+            "0.5.6.post1",
+            "0.5.6.post2",
+            "0.5.7",
+            "0.5.8",
+            "0.5.8.post1",
+            "0.5.9"
+          ],
+          "database_specific": {
+            "source": "https://github.com/pypa/advisory-database/blob/main/vulns/sglang/PYSEC-2026-536.yaml"
+          }
+        }
+      ],
+      "schema_version": "1.7.5",
+      "severity": [
+        {
+          "type": "CVSS_V3",
+          "score": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H"
+        }
+      ]
+    }
+  },
+  {
+    "source": "osv",
     "source_id": "PYSEC-2026-435",
     "cve_id": "CVE-2026-44551",
     "title": "Open WebUI has an LDAP Empty Password Authentication Bypass",
@@ -174084,6 +177080,120 @@
         {
           "type": "CVSS_V3",
           "score": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:N"
+        }
+      ]
+    }
+  },
+  {
+    "source": "osv",
+    "source_id": "PYSEC-2026-538",
+    "cve_id": "CVE-2026-7302",
+    "title": "SGLang's multimodal generation runtime has an unauthenticated path traversal vulnerability",
+    "summary": "SGLang's multimodal generation runtime has an unauthenticated path traversal vulnerability",
+    "description": "SGLang's multimodal generation runtime is vulnerable to an unauthenticated path traversal vulnerability, allowing an attacker to write arbitrary files anywhere the server process has write access, by including ../ sequences in the upload filename when sent to specific endpoints.",
+    "severity": "CRITICAL",
+    "cvss_score": 9.1,
+    "cvss_vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:H/A:H",
+    "cwe_ids": [],
+    "affected_packages": [
+      "sglang"
+    ],
+    "affected_versions": ">=0.5.5; 0.5.10; 0.5.10.post1; 0.5.10rc0; 0.5.11",
+    "fixed_versions": null,
+    "references": [
+      "https://nvd.nist.gov/vuln/detail/CVE-2026-7302",
+      "https://antiproof.ai/blog/three-rces-in-sglang",
+      "https://github.com/sgl-project/sglang",
+      "https://github.com/sgl-project/sglang/tree/main/python/sglang",
+      "https://pypi.org/project/sglang",
+      "https://github.com/advisories/GHSA-qwrp-wghp-94q2"
+    ],
+    "published_at": "2026-06-29T11:50:50.577356Z",
+    "updated_at": "2026-07-01T20:23:05.004815Z",
+    "raw_json": {
+      "id": "PYSEC-2026-538",
+      "summary": "SGLang's multimodal generation runtime has an unauthenticated path traversal vulnerability",
+      "details": "SGLang's multimodal generation runtime is vulnerable to an unauthenticated path traversal vulnerability, allowing an attacker to write arbitrary files anywhere the server process has write access, by including ../ sequences in the upload filename when sent to specific endpoints.",
+      "aliases": [
+        "CVE-2026-7302",
+        "GHSA-qwrp-wghp-94q2"
+      ],
+      "modified": "2026-07-01T20:23:05.004815Z",
+      "published": "2026-06-29T11:50:50.577356Z",
+      "references": [
+        {
+          "type": "ADVISORY",
+          "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-7302"
+        },
+        {
+          "type": "WEB",
+          "url": "https://antiproof.ai/blog/three-rces-in-sglang"
+        },
+        {
+          "type": "PACKAGE",
+          "url": "https://github.com/sgl-project/sglang"
+        },
+        {
+          "type": "WEB",
+          "url": "https://github.com/sgl-project/sglang/tree/main/python/sglang"
+        },
+        {
+          "type": "PACKAGE",
+          "url": "https://pypi.org/project/sglang"
+        },
+        {
+          "type": "ADVISORY",
+          "url": "https://github.com/advisories/GHSA-qwrp-wghp-94q2"
+        }
+      ],
+      "affected": [
+        {
+          "package": {
+            "name": "sglang",
+            "ecosystem": "PyPI",
+            "purl": "pkg:pypi/sglang"
+          },
+          "ranges": [
+            {
+              "type": "ECOSYSTEM",
+              "events": [
+                {
+                  "introduced": "0.5.5"
+                },
+                {
+                  "last_affected": "0.5.12"
+                }
+              ]
+            }
+          ],
+          "versions": [
+            "0.5.10",
+            "0.5.10.post1",
+            "0.5.10rc0",
+            "0.5.11",
+            "0.5.12",
+            "0.5.5",
+            "0.5.5.post1",
+            "0.5.5.post2",
+            "0.5.5.post3",
+            "0.5.6",
+            "0.5.6.post1",
+            "0.5.6.post2",
+            "0.5.7",
+            "0.5.8",
+            "0.5.8.post1",
+            "0.5.9"
+          ],
+          "database_specific": {
+            "source": "https://github.com/pypa/advisory-database/blob/main/vulns/sglang/PYSEC-2026-538.yaml"
+          }
+        }
+      ],
+      "schema_version": "1.7.5",
+      "severity": [
+        {
+          "type": "CVSS_V3",
+          "score": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:H/A:H"
         }
       ]
     }
@@ -197346,6 +200456,244 @@
   },
   {
     "source": "osv",
+    "source_id": "PYSEC-2026-1919",
+    "cve_id": "CVE-2025-10164",
+    "title": "SGLang Remote Code Execution Vulnerability via Unsafe Deserialization in update_weights_from_tensor",
+    "summary": "SGLang Remote Code Execution Vulnerability via Unsafe Deserialization in update_weights_from_tensor",
+    "description": "A security flaw has been discovered in lmsys sglang 0.4.6. Affected by this vulnerability is the function main of the file /update_weights_from_tensor. The manipulation of the argument serialized_named_tensors results in deserialization. The attack can be launched remotely. The exploit has been released to the public and may be exploited. The vendor was contacted early about this disclosure but did not respond in any way.",
+    "severity": "HIGH",
+    "cvss_score": 7.3,
+    "cvss_vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:L/A:L",
+    "cwe_ids": [],
+    "affected_packages": [
+      "sglang"
+    ],
+    "affected_versions": "0.1.10; 0.1.11; 0.1.12; 0.1.13; 0.1.14",
+    "fixed_versions": "0.5.4",
+    "references": [
+      "https://nvd.nist.gov/vuln/detail/CVE-2025-10164",
+      "https://github.com/sgl-project/sglang/commit/49afb3d9d9deedf6dea3a6dd5c50e85e7d8bcb07",
+      "https://github.com/sgl-project/sglang",
+      "https://vuldb.com/?ctiid.323203",
+      "https://vuldb.com/?id.323203",
+      "https://vuldb.com/?submit.635919",
+      "https://pypi.org/project/sglang",
+      "https://github.com/advisories/GHSA-9w53-xr52-mwgj"
+    ],
+    "published_at": "2026-07-07T16:03:04.360123Z",
+    "updated_at": "2026-07-07T17:48:10.269625963Z",
+    "raw_json": {
+      "id": "PYSEC-2026-1919",
+      "summary": "SGLang Remote Code Execution Vulnerability via Unsafe Deserialization in update_weights_from_tensor",
+      "details": "A security flaw has been discovered in lmsys sglang 0.4.6. Affected by this vulnerability is the function main of the file /update_weights_from_tensor. The manipulation of the argument serialized_named_tensors results in deserialization. The attack can be launched remotely. The exploit has been released to the public and may be exploited. The vendor was contacted early about this disclosure but did not respond in any way.",
+      "aliases": [
+        "CVE-2025-10164",
+        "GHSA-9w53-xr52-mwgj"
+      ],
+      "modified": "2026-07-07T17:48:10.269625963Z",
+      "published": "2026-07-07T16:03:04.360123Z",
+      "references": [
+        {
+          "type": "ADVISORY",
+          "url": "https://nvd.nist.gov/vuln/detail/CVE-2025-10164"
+        },
+        {
+          "type": "WEB",
+          "url": "https://github.com/sgl-project/sglang/commit/49afb3d9d9deedf6dea3a6dd5c50e85e7d8bcb07"
+        },
+        {
+          "type": "PACKAGE",
+          "url": "https://github.com/sgl-project/sglang"
+        },
+        {
+          "type": "WEB",
+          "url": "https://vuldb.com/?ctiid.323203"
+        },
+        {
+          "type": "WEB",
+          "url": "https://vuldb.com/?id.323203"
+        },
+        {
+          "type": "WEB",
+          "url": "https://vuldb.com/?submit.635919"
+        },
+        {
+          "type": "PACKAGE",
+          "url": "https://pypi.org/project/sglang"
+        },
+        {
+          "type": "ADVISORY",
+          "url": "https://github.com/advisories/GHSA-9w53-xr52-mwgj"
+        }
+      ],
+      "affected": [
+        {
+          "package": {
+            "name": "sglang",
+            "ecosystem": "PyPI",
+            "purl": "pkg:pypi/sglang"
+          },
+          "ranges": [
+            {
+              "type": "ECOSYSTEM",
+              "events": [
+                {
+                  "introduced": "0"
+                },
+                {
+                  "fixed": "0.5.4"
+                }
+              ]
+            }
+          ],
+          "versions": [
+            "0.1.10",
+            "0.1.11",
+            "0.1.12",
+            "0.1.13",
+            "0.1.14",
+            "0.1.15",
+            "0.1.16",
+            "0.1.17",
+            "0.1.18",
+            "0.1.19",
+            "0.1.20",
+            "0.1.21",
+            "0.1.22",
+            "0.1.24",
+            "0.1.25",
+            "0.1.26",
+            "0.1.3",
+            "0.1.4",
+            "0.1.5",
+            "0.1.6",
+            "0.1.7",
+            "0.1.9",
+            "0.2.0",
+            "0.2.1",
+            "0.2.10",
+            "0.2.11",
+            "0.2.12",
+            "0.2.13",
+            "0.2.14",
+            "0.2.14.post1",
+            "0.2.14.post2",
+            "0.2.15",
+            "0.2.2",
+            "0.2.3",
+            "0.2.4",
+            "0.2.5",
+            "0.2.6",
+            "0.2.7",
+            "0.2.8",
+            "0.2.9",
+            "0.2.9.post1",
+            "0.3.0",
+            "0.3.1",
+            "0.3.1.post1",
+            "0.3.1.post2",
+            "0.3.1.post3",
+            "0.3.2",
+            "0.3.3",
+            "0.3.3.post1",
+            "0.3.4",
+            "0.3.4.post1",
+            "0.3.4.post2",
+            "0.3.5",
+            "0.3.5.post1",
+            "0.3.5.post2",
+            "0.3.6",
+            "0.3.6.post1",
+            "0.3.6.post2",
+            "0.3.6.post3",
+            "0.4.0",
+            "0.4.0.post1",
+            "0.4.0.post2",
+            "0.4.1",
+            "0.4.1.post1",
+            "0.4.1.post2",
+            "0.4.1.post3",
+            "0.4.1.post4",
+            "0.4.1.post5",
+            "0.4.1.post6",
+            "0.4.1.post7",
+            "0.4.10",
+            "0.4.10.post1",
+            "0.4.10.post2",
+            "0.4.2",
+            "0.4.2.post1",
+            "0.4.2.post2",
+            "0.4.2.post3",
+            "0.4.2.post4",
+            "0.4.3",
+            "0.4.3.post1",
+            "0.4.3.post2",
+            "0.4.3.post3",
+            "0.4.3.post4",
+            "0.4.4",
+            "0.4.4.post1",
+            "0.4.4.post2",
+            "0.4.4.post3",
+            "0.4.4.post4",
+            "0.4.5",
+            "0.4.5.post1",
+            "0.4.5.post2",
+            "0.4.5.post3",
+            "0.4.6",
+            "0.4.6.post1",
+            "0.4.6.post2",
+            "0.4.6.post3",
+            "0.4.6.post4",
+            "0.4.6.post5",
+            "0.4.7",
+            "0.4.7.post1",
+            "0.4.8",
+            "0.4.8.post1",
+            "0.4.9",
+            "0.4.9.post1",
+            "0.4.9.post2",
+            "0.4.9.post3",
+            "0.4.9.post4",
+            "0.4.9.post5",
+            "0.4.9.post6",
+            "0.5.0rc0",
+            "0.5.0rc1",
+            "0.5.0rc2",
+            "0.5.1",
+            "0.5.1.post1",
+            "0.5.1.post2",
+            "0.5.1.post3",
+            "0.5.2",
+            "0.5.2rc0",
+            "0.5.2rc1",
+            "0.5.2rc2",
+            "0.5.3",
+            "0.5.3.post1",
+            "0.5.3.post2",
+            "0.5.3.post3",
+            "0.5.3rc0",
+            "0.5.3rc2"
+          ],
+          "database_specific": {
+            "source": "https://github.com/pypa/advisory-database/blob/main/vulns/sglang/PYSEC-2026-1919.yaml"
+          }
+        }
+      ],
+      "schema_version": "1.7.5",
+      "severity": [
+        {
+          "type": "CVSS_V3",
+          "score": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:L/A:L"
+        },
+        {
+          "type": "CVSS_V4",
+          "score": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:L/VI:L/VA:L/SC:N/SI:N/SA:N/E:P"
+        }
+      ]
+    }
+  },
+  {
+    "source": "osv",
     "source_id": "PYSEC-2026-1562",
     "cve_id": "CVE-2025-7647",
     "title": "llama-index-core insecurely handles temporary files",
@@ -203443,6 +206791,256 @@
   },
   {
     "source": "osv",
+    "source_id": "PYSEC-2026-3063",
+    "cve_id": "CVE-2026-3989",
+    "title": "SGLangs `replay_request_dump.py` contains an insecure pickle.load() without validation and proper deserialization",
+    "summary": "SGLangs `replay_request_dump.py` contains an insecure pickle.load() without validation and proper deserialization",
+    "description": "SGLangs `replay_request_dump.py` contains an insecure pickle.load() without validation and proper deserialization. An attacker can take advantage of this by providing a malicious .pkl file, which will execute the attackers code on the device running the script.",
+    "severity": "HIGH",
+    "cvss_score": 7.8,
+    "cvss_vector": "CVSS:3.1/AV:L/AC:L/PR:N/UI:R/S:U/C:H/I:H/A:H",
+    "cwe_ids": [],
+    "affected_packages": [
+      "sglang"
+    ],
+    "affected_versions": "0.1.10; 0.1.11; 0.1.12; 0.1.13; 0.1.14",
+    "fixed_versions": "0.5.10",
+    "references": [
+      "https://nvd.nist.gov/vuln/detail/CVE-2026-3989",
+      "https://github.com/sgl-project/sglang/pull/20904",
+      "https://github.com/sgl-project/sglang",
+      "https://github.com/sgl-project/sglang/blob/main/scripts/playground/replay_request_dump.py",
+      "https://github.com/sgl-project/sglang/releases/tag/v0.5.10",
+      "https://orca.security/resources/blog/sglang-llm-framework-rce-vulnerabilities",
+      "https://pypi.org/project/sglang",
+      "https://github.com/advisories/GHSA-hvwj-8w5g-28rg"
+    ],
+    "published_at": "2026-07-13T14:36:42.325880Z",
+    "updated_at": "2026-07-13T16:32:48.453310935Z",
+    "raw_json": {
+      "id": "PYSEC-2026-3063",
+      "summary": "SGLangs `replay_request_dump.py` contains an insecure pickle.load() without validation and proper deserialization",
+      "details": "SGLangs `replay_request_dump.py` contains an insecure pickle.load() without validation and proper deserialization. An attacker can take advantage of this by providing a malicious .pkl file, which will execute the attackers code on the device running the script.",
+      "aliases": [
+        "CVE-2026-3989",
+        "GHSA-hvwj-8w5g-28rg"
+      ],
+      "modified": "2026-07-13T16:32:48.453310935Z",
+      "published": "2026-07-13T14:36:42.325880Z",
+      "references": [
+        {
+          "type": "ADVISORY",
+          "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-3989"
+        },
+        {
+          "type": "WEB",
+          "url": "https://github.com/sgl-project/sglang/pull/20904"
+        },
+        {
+          "type": "PACKAGE",
+          "url": "https://github.com/sgl-project/sglang"
+        },
+        {
+          "type": "WEB",
+          "url": "https://github.com/sgl-project/sglang/blob/main/scripts/playground/replay_request_dump.py"
+        },
+        {
+          "type": "WEB",
+          "url": "https://github.com/sgl-project/sglang/releases/tag/v0.5.10"
+        },
+        {
+          "type": "WEB",
+          "url": "https://orca.security/resources/blog/sglang-llm-framework-rce-vulnerabilities"
+        },
+        {
+          "type": "PACKAGE",
+          "url": "https://pypi.org/project/sglang"
+        },
+        {
+          "type": "ADVISORY",
+          "url": "https://github.com/advisories/GHSA-hvwj-8w5g-28rg"
+        }
+      ],
+      "affected": [
+        {
+          "package": {
+            "name": "sglang",
+            "ecosystem": "PyPI",
+            "purl": "pkg:pypi/sglang"
+          },
+          "ranges": [
+            {
+              "type": "ECOSYSTEM",
+              "events": [
+                {
+                  "introduced": "0"
+                },
+                {
+                  "fixed": "0.5.10"
+                }
+              ]
+            }
+          ],
+          "versions": [
+            "0.1.10",
+            "0.1.11",
+            "0.1.12",
+            "0.1.13",
+            "0.1.14",
+            "0.1.15",
+            "0.1.16",
+            "0.1.17",
+            "0.1.18",
+            "0.1.19",
+            "0.1.20",
+            "0.1.21",
+            "0.1.22",
+            "0.1.24",
+            "0.1.25",
+            "0.1.26",
+            "0.1.3",
+            "0.1.4",
+            "0.1.5",
+            "0.1.6",
+            "0.1.7",
+            "0.1.9",
+            "0.2.0",
+            "0.2.1",
+            "0.2.10",
+            "0.2.11",
+            "0.2.12",
+            "0.2.13",
+            "0.2.14",
+            "0.2.14.post1",
+            "0.2.14.post2",
+            "0.2.15",
+            "0.2.2",
+            "0.2.3",
+            "0.2.4",
+            "0.2.5",
+            "0.2.6",
+            "0.2.7",
+            "0.2.8",
+            "0.2.9",
+            "0.2.9.post1",
+            "0.3.0",
+            "0.3.1",
+            "0.3.1.post1",
+            "0.3.1.post2",
+            "0.3.1.post3",
+            "0.3.2",
+            "0.3.3",
+            "0.3.3.post1",
+            "0.3.4",
+            "0.3.4.post1",
+            "0.3.4.post2",
+            "0.3.5",
+            "0.3.5.post1",
+            "0.3.5.post2",
+            "0.3.6",
+            "0.3.6.post1",
+            "0.3.6.post2",
+            "0.3.6.post3",
+            "0.4.0",
+            "0.4.0.post1",
+            "0.4.0.post2",
+            "0.4.1",
+            "0.4.1.post1",
+            "0.4.1.post2",
+            "0.4.1.post3",
+            "0.4.1.post4",
+            "0.4.1.post5",
+            "0.4.1.post6",
+            "0.4.1.post7",
+            "0.4.10",
+            "0.4.10.post1",
+            "0.4.10.post2",
+            "0.4.2",
+            "0.4.2.post1",
+            "0.4.2.post2",
+            "0.4.2.post3",
+            "0.4.2.post4",
+            "0.4.3",
+            "0.4.3.post1",
+            "0.4.3.post2",
+            "0.4.3.post3",
+            "0.4.3.post4",
+            "0.4.4",
+            "0.4.4.post1",
+            "0.4.4.post2",
+            "0.4.4.post3",
+            "0.4.4.post4",
+            "0.4.5",
+            "0.4.5.post1",
+            "0.4.5.post2",
+            "0.4.5.post3",
+            "0.4.6",
+            "0.4.6.post1",
+            "0.4.6.post2",
+            "0.4.6.post3",
+            "0.4.6.post4",
+            "0.4.6.post5",
+            "0.4.7",
+            "0.4.7.post1",
+            "0.4.8",
+            "0.4.8.post1",
+            "0.4.9",
+            "0.4.9.post1",
+            "0.4.9.post2",
+            "0.4.9.post3",
+            "0.4.9.post4",
+            "0.4.9.post5",
+            "0.4.9.post6",
+            "0.5.0rc0",
+            "0.5.0rc1",
+            "0.5.0rc2",
+            "0.5.1",
+            "0.5.1.post1",
+            "0.5.1.post2",
+            "0.5.1.post3",
+            "0.5.10rc0",
+            "0.5.2",
+            "0.5.2rc0",
+            "0.5.2rc1",
+            "0.5.2rc2",
+            "0.5.3",
+            "0.5.3.post1",
+            "0.5.3.post2",
+            "0.5.3.post3",
+            "0.5.3rc0",
+            "0.5.3rc2",
+            "0.5.4",
+            "0.5.4.post1",
+            "0.5.4.post2",
+            "0.5.4.post3",
+            "0.5.5",
+            "0.5.5.post1",
+            "0.5.5.post2",
+            "0.5.5.post3",
+            "0.5.6",
+            "0.5.6.post1",
+            "0.5.6.post2",
+            "0.5.7",
+            "0.5.8",
+            "0.5.8.post1",
+            "0.5.9"
+          ],
+          "database_specific": {
+            "source": "https://github.com/pypa/advisory-database/blob/main/vulns/sglang/PYSEC-2026-3063.yaml"
+          }
+        }
+      ],
+      "schema_version": "1.7.5",
+      "severity": [
+        {
+          "type": "CVSS_V3",
+          "score": "CVSS:3.1/AV:L/AC:L/PR:N/UI:R/S:U/C:H/I:H/A:H"
+        }
+      ]
+    }
+  },
+  {
+    "source": "osv",
     "source_id": "PYSEC-2026-2764",
     "cve_id": "CVE-2026-28786",
     "title": "Open WebUI vulnerable to Path Traversal in `POST /api/v1/audio/transcriptions`",
@@ -207877,6 +211475,259 @@
         {
           "type": "CVSS_V4",
           "score": "CVSS:4.0/AV:N/AC:L/AT:P/PR:L/UI:N/VC:H/VI:H/VA:H/SC:H/SI:N/SA:N"
+        }
+      ]
+    }
+  },
+  {
+    "source": "osv",
+    "source_id": "PYSEC-2026-3062",
+    "cve_id": "CVE-2026-7669",
+    "title": "SGLang has an Improper Input Validation/Injection Issue",
+    "summary": "SGLang has an Improper Input Validation/Injection Issue",
+    "description": "A vulnerability was detected in sgl-project SGLang up to 0.5.9. Impacted is the function get_tokenizer of the file python/sglang/srt/utils/hf_transformers_utils.py of the component HuggingFace Transformer Handler. The manipulation results in deserialization. The attack can be executed remotely. A high complexity level is associated with this attack. The exploitability is considered difficult. The vendor was contacted early about this disclosure but did not respond in any way.",
+    "severity": "MEDIUM",
+    "cvss_score": 5.6,
+    "cvss_vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:L/I:L/A:L",
+    "cwe_ids": [],
+    "affected_packages": [
+      "sglang"
+    ],
+    "affected_versions": "0.1.10; 0.1.11; 0.1.12; 0.1.13; 0.1.14",
+    "fixed_versions": null,
+    "references": [
+      "https://nvd.nist.gov/vuln/detail/CVE-2026-7669",
+      "https://github.com/gouldnicholas/CVE-2026-7669-PoC",
+      "https://github.com/sgl-project/sglang",
+      "https://vuldb.com/submit/799263",
+      "https://vuldb.com/vuln/360817",
+      "https://vuldb.com/vuln/360817/cti",
+      "https://pypi.org/project/sglang",
+      "https://github.com/advisories/GHSA-6m5f-673f-5vh7"
+    ],
+    "published_at": "2026-07-13T15:02:56.168010Z",
+    "updated_at": "2026-07-13T16:32:48.412027207Z",
+    "raw_json": {
+      "id": "PYSEC-2026-3062",
+      "summary": "SGLang has an Improper Input Validation/Injection Issue",
+      "details": "A vulnerability was detected in sgl-project SGLang up to 0.5.9. Impacted is the function get_tokenizer of the file python/sglang/srt/utils/hf_transformers_utils.py of the component HuggingFace Transformer Handler. The manipulation results in deserialization. The attack can be executed remotely. A high complexity level is associated with this attack. The exploitability is considered difficult. The vendor was contacted early about this disclosure but did not respond in any way.",
+      "aliases": [
+        "CVE-2026-7669",
+        "GHSA-6m5f-673f-5vh7"
+      ],
+      "modified": "2026-07-13T16:32:48.412027207Z",
+      "published": "2026-07-13T15:02:56.168010Z",
+      "references": [
+        {
+          "type": "ADVISORY",
+          "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-7669"
+        },
+        {
+          "type": "WEB",
+          "url": "https://github.com/gouldnicholas/CVE-2026-7669-PoC"
+        },
+        {
+          "type": "PACKAGE",
+          "url": "https://github.com/sgl-project/sglang"
+        },
+        {
+          "type": "WEB",
+          "url": "https://vuldb.com/submit/799263"
+        },
+        {
+          "type": "WEB",
+          "url": "https://vuldb.com/vuln/360817"
+        },
+        {
+          "type": "WEB",
+          "url": "https://vuldb.com/vuln/360817/cti"
+        },
+        {
+          "type": "PACKAGE",
+          "url": "https://pypi.org/project/sglang"
+        },
+        {
+          "type": "ADVISORY",
+          "url": "https://github.com/advisories/GHSA-6m5f-673f-5vh7"
+        }
+      ],
+      "affected": [
+        {
+          "package": {
+            "name": "sglang",
+            "ecosystem": "PyPI",
+            "purl": "pkg:pypi/sglang"
+          },
+          "ranges": [
+            {
+              "type": "ECOSYSTEM",
+              "events": [
+                {
+                  "introduced": "0"
+                },
+                {
+                  "last_affected": "0.5.9"
+                }
+              ]
+            }
+          ],
+          "versions": [
+            "0.1.10",
+            "0.1.11",
+            "0.1.12",
+            "0.1.13",
+            "0.1.14",
+            "0.1.15",
+            "0.1.16",
+            "0.1.17",
+            "0.1.18",
+            "0.1.19",
+            "0.1.20",
+            "0.1.21",
+            "0.1.22",
+            "0.1.24",
+            "0.1.25",
+            "0.1.26",
+            "0.1.3",
+            "0.1.4",
+            "0.1.5",
+            "0.1.6",
+            "0.1.7",
+            "0.1.9",
+            "0.2.0",
+            "0.2.1",
+            "0.2.10",
+            "0.2.11",
+            "0.2.12",
+            "0.2.13",
+            "0.2.14",
+            "0.2.14.post1",
+            "0.2.14.post2",
+            "0.2.15",
+            "0.2.2",
+            "0.2.3",
+            "0.2.4",
+            "0.2.5",
+            "0.2.6",
+            "0.2.7",
+            "0.2.8",
+            "0.2.9",
+            "0.2.9.post1",
+            "0.3.0",
+            "0.3.1",
+            "0.3.1.post1",
+            "0.3.1.post2",
+            "0.3.1.post3",
+            "0.3.2",
+            "0.3.3",
+            "0.3.3.post1",
+            "0.3.4",
+            "0.3.4.post1",
+            "0.3.4.post2",
+            "0.3.5",
+            "0.3.5.post1",
+            "0.3.5.post2",
+            "0.3.6",
+            "0.3.6.post1",
+            "0.3.6.post2",
+            "0.3.6.post3",
+            "0.4.0",
+            "0.4.0.post1",
+            "0.4.0.post2",
+            "0.4.1",
+            "0.4.1.post1",
+            "0.4.1.post2",
+            "0.4.1.post3",
+            "0.4.1.post4",
+            "0.4.1.post5",
+            "0.4.1.post6",
+            "0.4.1.post7",
+            "0.4.10",
+            "0.4.10.post1",
+            "0.4.10.post2",
+            "0.4.2",
+            "0.4.2.post1",
+            "0.4.2.post2",
+            "0.4.2.post3",
+            "0.4.2.post4",
+            "0.4.3",
+            "0.4.3.post1",
+            "0.4.3.post2",
+            "0.4.3.post3",
+            "0.4.3.post4",
+            "0.4.4",
+            "0.4.4.post1",
+            "0.4.4.post2",
+            "0.4.4.post3",
+            "0.4.4.post4",
+            "0.4.5",
+            "0.4.5.post1",
+            "0.4.5.post2",
+            "0.4.5.post3",
+            "0.4.6",
+            "0.4.6.post1",
+            "0.4.6.post2",
+            "0.4.6.post3",
+            "0.4.6.post4",
+            "0.4.6.post5",
+            "0.4.7",
+            "0.4.7.post1",
+            "0.4.8",
+            "0.4.8.post1",
+            "0.4.9",
+            "0.4.9.post1",
+            "0.4.9.post2",
+            "0.4.9.post3",
+            "0.4.9.post4",
+            "0.4.9.post5",
+            "0.4.9.post6",
+            "0.5.0rc0",
+            "0.5.0rc1",
+            "0.5.0rc2",
+            "0.5.1",
+            "0.5.1.post1",
+            "0.5.1.post2",
+            "0.5.1.post3",
+            "0.5.2",
+            "0.5.2rc0",
+            "0.5.2rc1",
+            "0.5.2rc2",
+            "0.5.3",
+            "0.5.3.post1",
+            "0.5.3.post2",
+            "0.5.3.post3",
+            "0.5.3rc0",
+            "0.5.3rc2",
+            "0.5.4",
+            "0.5.4.post1",
+            "0.5.4.post2",
+            "0.5.4.post3",
+            "0.5.5",
+            "0.5.5.post1",
+            "0.5.5.post2",
+            "0.5.5.post3",
+            "0.5.6",
+            "0.5.6.post1",
+            "0.5.6.post2",
+            "0.5.7",
+            "0.5.8",
+            "0.5.8.post1",
+            "0.5.9"
+          ],
+          "database_specific": {
+            "source": "https://github.com/pypa/advisory-database/blob/main/vulns/sglang/PYSEC-2026-3062.yaml"
+          }
+        }
+      ],
+      "schema_version": "1.7.5",
+      "severity": [
+        {
+          "type": "CVSS_V3",
+          "score": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:L/I:L/A:L"
+        },
+        {
+          "type": "CVSS_V4",
+          "score": "CVSS:4.0/AV:N/AC:H/AT:N/PR:N/UI:N/VC:L/VI:L/VA:L/SC:N/SI:N/SA:N"
         }
       ]
     }
@@ -225588,6 +229439,272 @@
         {
           "type": "CVSS_V4",
           "score": "CVSS:4.0/AV:N/AC:H/AT:N/PR:N/UI:N/VC:L/VI:L/VA:L/SC:N/SI:N/SA:N/E:P"
+        }
+      ]
+    }
+  },
+  {
+    "source": "osv",
+    "source_id": "PYSEC-2026-3064",
+    "cve_id": "CVE-2026-10300",
+    "title": "SGLang: Reachable Assertion via  lora_path  in LoRAManager enables remote Denial of Dervice",
+    "summary": "SGLang: Reachable Assertion via  lora_path  in LoRAManager enables remote Denial of Dervice",
+    "description": "A security vulnerability has been detected in SGLang 0.5.10.post1. Impacted is an unknown function of the file python/sglang/srt/lora/lora_manager.py of the component Inference HTTP Endpoint. Such manipulation of the argument lora_path leads to reachable assertion. The attack can be launched remotely. A high complexity level is associated with this attack. The exploitability is considered difficult. The exploit has been disclosed publicly and may be used. The pull request to fix this issue awaits acceptance.",
+    "severity": "LOW",
+    "cvss_score": 3.7,
+    "cvss_vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:N/I:N/A:L",
+    "cwe_ids": [],
+    "affected_packages": [
+      "sglang"
+    ],
+    "affected_versions": "0.1.10; 0.1.11; 0.1.12; 0.1.13; 0.1.14",
+    "fixed_versions": null,
+    "references": [
+      "https://nvd.nist.gov/vuln/detail/CVE-2026-10300",
+      "https://github.com/sgl-project/sglang/issues/23141",
+      "https://github.com/sgl-project/sglang/pull/25078",
+      "https://github.com/sgl-project/sglang",
+      "https://vuldb.com/cve/CVE-2026-10300",
+      "https://vuldb.com/submit/828086",
+      "https://vuldb.com/vuln/367593",
+      "https://vuldb.com/vuln/367593/cti",
+      "https://pypi.org/project/sglang",
+      "https://github.com/advisories/GHSA-m2jr-x4gq-5rmj"
+    ],
+    "published_at": "2026-07-13T15:35:23.866026Z",
+    "updated_at": "2026-07-13T16:32:49.216514631Z",
+    "raw_json": {
+      "id": "PYSEC-2026-3064",
+      "summary": "SGLang: Reachable Assertion via  lora_path  in LoRAManager enables remote Denial of Dervice",
+      "details": "A security vulnerability has been detected in SGLang 0.5.10.post1. Impacted is an unknown function of the file python/sglang/srt/lora/lora_manager.py of the component Inference HTTP Endpoint. Such manipulation of the argument lora_path leads to reachable assertion. The attack can be launched remotely. A high complexity level is associated with this attack. The exploitability is considered difficult. The exploit has been disclosed publicly and may be used. The pull request to fix this issue awaits acceptance.",
+      "aliases": [
+        "CVE-2026-10300",
+        "GHSA-m2jr-x4gq-5rmj"
+      ],
+      "modified": "2026-07-13T16:32:49.216514631Z",
+      "published": "2026-07-13T15:35:23.866026Z",
+      "references": [
+        {
+          "type": "ADVISORY",
+          "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-10300"
+        },
+        {
+          "type": "WEB",
+          "url": "https://github.com/sgl-project/sglang/issues/23141"
+        },
+        {
+          "type": "WEB",
+          "url": "https://github.com/sgl-project/sglang/pull/25078"
+        },
+        {
+          "type": "WEB",
+          "url": "https://github.com/sgl-project/sglang"
+        },
+        {
+          "type": "WEB",
+          "url": "https://vuldb.com/cve/CVE-2026-10300"
+        },
+        {
+          "type": "WEB",
+          "url": "https://vuldb.com/submit/828086"
+        },
+        {
+          "type": "WEB",
+          "url": "https://vuldb.com/vuln/367593"
+        },
+        {
+          "type": "WEB",
+          "url": "https://vuldb.com/vuln/367593/cti"
+        },
+        {
+          "type": "PACKAGE",
+          "url": "https://pypi.org/project/sglang"
+        },
+        {
+          "type": "ADVISORY",
+          "url": "https://github.com/advisories/GHSA-m2jr-x4gq-5rmj"
+        }
+      ],
+      "affected": [
+        {
+          "package": {
+            "name": "sglang",
+            "ecosystem": "PyPI",
+            "purl": "pkg:pypi/sglang"
+          },
+          "ranges": [
+            {
+              "type": "ECOSYSTEM",
+              "events": [
+                {
+                  "introduced": "0"
+                },
+                {
+                  "last_affected": "0.5.10.post1"
+                }
+              ]
+            }
+          ],
+          "versions": [
+            "0.1.10",
+            "0.1.11",
+            "0.1.12",
+            "0.1.13",
+            "0.1.14",
+            "0.1.15",
+            "0.1.16",
+            "0.1.17",
+            "0.1.18",
+            "0.1.19",
+            "0.1.20",
+            "0.1.21",
+            "0.1.22",
+            "0.1.24",
+            "0.1.25",
+            "0.1.26",
+            "0.1.3",
+            "0.1.4",
+            "0.1.5",
+            "0.1.6",
+            "0.1.7",
+            "0.1.9",
+            "0.2.0",
+            "0.2.1",
+            "0.2.10",
+            "0.2.11",
+            "0.2.12",
+            "0.2.13",
+            "0.2.14",
+            "0.2.14.post1",
+            "0.2.14.post2",
+            "0.2.15",
+            "0.2.2",
+            "0.2.3",
+            "0.2.4",
+            "0.2.5",
+            "0.2.6",
+            "0.2.7",
+            "0.2.8",
+            "0.2.9",
+            "0.2.9.post1",
+            "0.3.0",
+            "0.3.1",
+            "0.3.1.post1",
+            "0.3.1.post2",
+            "0.3.1.post3",
+            "0.3.2",
+            "0.3.3",
+            "0.3.3.post1",
+            "0.3.4",
+            "0.3.4.post1",
+            "0.3.4.post2",
+            "0.3.5",
+            "0.3.5.post1",
+            "0.3.5.post2",
+            "0.3.6",
+            "0.3.6.post1",
+            "0.3.6.post2",
+            "0.3.6.post3",
+            "0.4.0",
+            "0.4.0.post1",
+            "0.4.0.post2",
+            "0.4.1",
+            "0.4.1.post1",
+            "0.4.1.post2",
+            "0.4.1.post3",
+            "0.4.1.post4",
+            "0.4.1.post5",
+            "0.4.1.post6",
+            "0.4.1.post7",
+            "0.4.10",
+            "0.4.10.post1",
+            "0.4.10.post2",
+            "0.4.2",
+            "0.4.2.post1",
+            "0.4.2.post2",
+            "0.4.2.post3",
+            "0.4.2.post4",
+            "0.4.3",
+            "0.4.3.post1",
+            "0.4.3.post2",
+            "0.4.3.post3",
+            "0.4.3.post4",
+            "0.4.4",
+            "0.4.4.post1",
+            "0.4.4.post2",
+            "0.4.4.post3",
+            "0.4.4.post4",
+            "0.4.5",
+            "0.4.5.post1",
+            "0.4.5.post2",
+            "0.4.5.post3",
+            "0.4.6",
+            "0.4.6.post1",
+            "0.4.6.post2",
+            "0.4.6.post3",
+            "0.4.6.post4",
+            "0.4.6.post5",
+            "0.4.7",
+            "0.4.7.post1",
+            "0.4.8",
+            "0.4.8.post1",
+            "0.4.9",
+            "0.4.9.post1",
+            "0.4.9.post2",
+            "0.4.9.post3",
+            "0.4.9.post4",
+            "0.4.9.post5",
+            "0.4.9.post6",
+            "0.5.0rc0",
+            "0.5.0rc1",
+            "0.5.0rc2",
+            "0.5.1",
+            "0.5.1.post1",
+            "0.5.1.post2",
+            "0.5.1.post3",
+            "0.5.10",
+            "0.5.10.post1",
+            "0.5.10rc0",
+            "0.5.2",
+            "0.5.2rc0",
+            "0.5.2rc1",
+            "0.5.2rc2",
+            "0.5.3",
+            "0.5.3.post1",
+            "0.5.3.post2",
+            "0.5.3.post3",
+            "0.5.3rc0",
+            "0.5.3rc2",
+            "0.5.4",
+            "0.5.4.post1",
+            "0.5.4.post2",
+            "0.5.4.post3",
+            "0.5.5",
+            "0.5.5.post1",
+            "0.5.5.post2",
+            "0.5.5.post3",
+            "0.5.6",
+            "0.5.6.post1",
+            "0.5.6.post2",
+            "0.5.7",
+            "0.5.8",
+            "0.5.8.post1",
+            "0.5.9"
+          ],
+          "database_specific": {
+            "source": "https://github.com/pypa/advisory-database/blob/main/vulns/sglang/PYSEC-2026-3064.yaml"
+          }
+        }
+      ],
+      "schema_version": "1.7.5",
+      "severity": [
+        {
+          "type": "CVSS_V3",
+          "score": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:N/I:N/A:L"
+        },
+        {
+          "type": "CVSS_V4",
+          "score": "CVSS:4.0/AV:N/AC:H/AT:N/PR:N/UI:N/VC:N/VI:N/VA:L/SC:N/SI:N/SA:N/E:P"
         }
       ]
     }
@@ -256265,6 +260382,273 @@
         {
           "type": "CVSS_V3",
           "score": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H"
+        }
+      ]
+    }
+  },
+  {
+    "source": "osv",
+    "source_id": "PYSEC-2026-3695",
+    "cve_id": "CVE-2026-10775",
+    "title": "SGLang is Vulnerable to DoS via the data_hash Function",
+    "summary": "SGLang is Vulnerable to DoS via the data_hash Function",
+    "description": "A vulnerability was determined in sgl-project SGLang up to 0.5.11. Affected by this vulnerability is the function data_hash of the component Cache Handler. This manipulation causes denial of service. The attack is restricted to local execution. A high degree of complexity is needed for the attack. The exploitation appears to be difficult. The exploit has been publicly disclosed and may be utilized. The pull request to fix this issue awaits acceptance.",
+    "severity": "LOW",
+    "cvss_score": 3.6,
+    "cvss_vector": "CVSS:3.1/AV:L/AC:H/PR:L/UI:N/S:U/C:N/I:L/A:L",
+    "cwe_ids": [],
+    "affected_packages": [
+      "sglang"
+    ],
+    "affected_versions": "0.1.10; 0.1.11; 0.1.12; 0.1.13; 0.1.14",
+    "fixed_versions": null,
+    "references": [
+      "https://nvd.nist.gov/vuln/detail/CVE-2026-10775",
+      "https://github.com/sgl-project/sglang/issues/25462",
+      "https://github.com/sgl-project/sglang/pull/22033",
+      "https://github.com/sgl-project/sglang",
+      "https://vuldb.com/cve/CVE-2026-10775",
+      "https://vuldb.com/submit/831438",
+      "https://vuldb.com/vuln/368138",
+      "https://vuldb.com/vuln/368138/cti",
+      "https://pypi.org/project/sglang",
+      "https://github.com/advisories/GHSA-jrcc-j37m-v8fg"
+    ],
+    "published_at": "2026-08-19T11:56:24.847653Z",
+    "updated_at": "2026-08-19T12:45:06.857032943Z",
+    "raw_json": {
+      "id": "PYSEC-2026-3695",
+      "summary": "SGLang is Vulnerable to DoS via the data_hash Function",
+      "details": "A vulnerability was determined in sgl-project SGLang up to 0.5.11. Affected by this vulnerability is the function data_hash of the component Cache Handler. This manipulation causes denial of service. The attack is restricted to local execution. A high degree of complexity is needed for the attack. The exploitation appears to be difficult. The exploit has been publicly disclosed and may be utilized. The pull request to fix this issue awaits acceptance.",
+      "aliases": [
+        "CVE-2026-10775",
+        "GHSA-jrcc-j37m-v8fg"
+      ],
+      "modified": "2026-08-19T12:45:06.857032943Z",
+      "published": "2026-08-19T11:56:24.847653Z",
+      "references": [
+        {
+          "type": "ADVISORY",
+          "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-10775"
+        },
+        {
+          "type": "WEB",
+          "url": "https://github.com/sgl-project/sglang/issues/25462"
+        },
+        {
+          "type": "WEB",
+          "url": "https://github.com/sgl-project/sglang/pull/22033"
+        },
+        {
+          "type": "PACKAGE",
+          "url": "https://github.com/sgl-project/sglang"
+        },
+        {
+          "type": "WEB",
+          "url": "https://vuldb.com/cve/CVE-2026-10775"
+        },
+        {
+          "type": "WEB",
+          "url": "https://vuldb.com/submit/831438"
+        },
+        {
+          "type": "WEB",
+          "url": "https://vuldb.com/vuln/368138"
+        },
+        {
+          "type": "WEB",
+          "url": "https://vuldb.com/vuln/368138/cti"
+        },
+        {
+          "type": "PACKAGE",
+          "url": "https://pypi.org/project/sglang"
+        },
+        {
+          "type": "ADVISORY",
+          "url": "https://github.com/advisories/GHSA-jrcc-j37m-v8fg"
+        }
+      ],
+      "affected": [
+        {
+          "package": {
+            "name": "sglang",
+            "ecosystem": "PyPI",
+            "purl": "pkg:pypi/sglang"
+          },
+          "ranges": [
+            {
+              "type": "ECOSYSTEM",
+              "events": [
+                {
+                  "introduced": "0"
+                },
+                {
+                  "last_affected": "0.5.11"
+                }
+              ]
+            }
+          ],
+          "versions": [
+            "0.1.10",
+            "0.1.11",
+            "0.1.12",
+            "0.1.13",
+            "0.1.14",
+            "0.1.15",
+            "0.1.16",
+            "0.1.17",
+            "0.1.18",
+            "0.1.19",
+            "0.1.20",
+            "0.1.21",
+            "0.1.22",
+            "0.1.24",
+            "0.1.25",
+            "0.1.26",
+            "0.1.3",
+            "0.1.4",
+            "0.1.5",
+            "0.1.6",
+            "0.1.7",
+            "0.1.9",
+            "0.2.0",
+            "0.2.1",
+            "0.2.10",
+            "0.2.11",
+            "0.2.12",
+            "0.2.13",
+            "0.2.14",
+            "0.2.14.post1",
+            "0.2.14.post2",
+            "0.2.15",
+            "0.2.2",
+            "0.2.3",
+            "0.2.4",
+            "0.2.5",
+            "0.2.6",
+            "0.2.7",
+            "0.2.8",
+            "0.2.9",
+            "0.2.9.post1",
+            "0.3.0",
+            "0.3.1",
+            "0.3.1.post1",
+            "0.3.1.post2",
+            "0.3.1.post3",
+            "0.3.2",
+            "0.3.3",
+            "0.3.3.post1",
+            "0.3.4",
+            "0.3.4.post1",
+            "0.3.4.post2",
+            "0.3.5",
+            "0.3.5.post1",
+            "0.3.5.post2",
+            "0.3.6",
+            "0.3.6.post1",
+            "0.3.6.post2",
+            "0.3.6.post3",
+            "0.4.0",
+            "0.4.0.post1",
+            "0.4.0.post2",
+            "0.4.1",
+            "0.4.1.post1",
+            "0.4.1.post2",
+            "0.4.1.post3",
+            "0.4.1.post4",
+            "0.4.1.post5",
+            "0.4.1.post6",
+            "0.4.1.post7",
+            "0.4.10",
+            "0.4.10.post1",
+            "0.4.10.post2",
+            "0.4.2",
+            "0.4.2.post1",
+            "0.4.2.post2",
+            "0.4.2.post3",
+            "0.4.2.post4",
+            "0.4.3",
+            "0.4.3.post1",
+            "0.4.3.post2",
+            "0.4.3.post3",
+            "0.4.3.post4",
+            "0.4.4",
+            "0.4.4.post1",
+            "0.4.4.post2",
+            "0.4.4.post3",
+            "0.4.4.post4",
+            "0.4.5",
+            "0.4.5.post1",
+            "0.4.5.post2",
+            "0.4.5.post3",
+            "0.4.6",
+            "0.4.6.post1",
+            "0.4.6.post2",
+            "0.4.6.post3",
+            "0.4.6.post4",
+            "0.4.6.post5",
+            "0.4.7",
+            "0.4.7.post1",
+            "0.4.8",
+            "0.4.8.post1",
+            "0.4.9",
+            "0.4.9.post1",
+            "0.4.9.post2",
+            "0.4.9.post3",
+            "0.4.9.post4",
+            "0.4.9.post5",
+            "0.4.9.post6",
+            "0.5.0rc0",
+            "0.5.0rc1",
+            "0.5.0rc2",
+            "0.5.1",
+            "0.5.1.post1",
+            "0.5.1.post2",
+            "0.5.1.post3",
+            "0.5.10",
+            "0.5.10.post1",
+            "0.5.10rc0",
+            "0.5.11",
+            "0.5.2",
+            "0.5.2rc0",
+            "0.5.2rc1",
+            "0.5.2rc2",
+            "0.5.3",
+            "0.5.3.post1",
+            "0.5.3.post2",
+            "0.5.3.post3",
+            "0.5.3rc0",
+            "0.5.3rc2",
+            "0.5.4",
+            "0.5.4.post1",
+            "0.5.4.post2",
+            "0.5.4.post3",
+            "0.5.5",
+            "0.5.5.post1",
+            "0.5.5.post2",
+            "0.5.5.post3",
+            "0.5.6",
+            "0.5.6.post1",
+            "0.5.6.post2",
+            "0.5.7",
+            "0.5.8",
+            "0.5.8.post1",
+            "0.5.9"
+          ],
+          "database_specific": {
+            "source": "https://github.com/pypa/advisory-database/blob/main/vulns/sglang/PYSEC-2026-3695.yaml"
+          }
+        }
+      ],
+      "schema_version": "1.9.0",
+      "severity": [
+        {
+          "type": "CVSS_V3",
+          "score": "CVSS:3.1/AV:L/AC:H/PR:L/UI:N/S:U/C:N/I:L/A:L"
+        },
+        {
+          "type": "CVSS_V4",
+          "score": "CVSS:4.0/AV:L/AC:H/AT:N/PR:L/UI:N/VC:N/VI:L/VA:L/SC:N/SI:N/SA:N/E:P"
         }
       ]
     }

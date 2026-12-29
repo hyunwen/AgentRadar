@@ -3,8 +3,8 @@
 This repository systematically documents, categorizes, and tracks security vulnerabilities (CVEs) related to LLM Agents, multi-agent frameworks, and tool execution environments (2023–2026).
 
 ## Statistics Summary
-- **Total Agent CVEs**: 1194
-- **Last Updated**: 2026-12-29 23:33:29
+- **Total Agent CVEs**: 1204
+- **Last Updated**: 2026-12-29 23:37:50
 
 ### By Framework / Ecosystem
 | Framework / Component | CVE Count | Knowledge Directory |
@@ -19,6 +19,7 @@ This repository systematically documents, categorizes, and tracks security vulne
 | **LlamaIndex** | 28 | [View Directory](./llamaindex/) |
 | **Hermes Agent** | 13 | [View Directory](./hermes_agent/) |
 | **MetaGPT** | 10 | [View Directory](./metagpt/) |
+| **SGLang** | 10 | [View Directory](./sglang/) |
 | **Chroma** | 4 | [View Directory](./chroma/) |
 | **Aider** | 3 | [View Directory](./aider/) |
 | **Semantic Kernel** | 3 | [View Directory](./semantic_kernel/) |
@@ -40,9 +41,9 @@ This repository systematically documents, categorizes, and tracks security vulne
 ### By Vulnerability Category
 | Vulnerability Category | Count |
 | :--- | :--- |
-| `Remote Code Execution (RCE) / Sandbox Escape` | 582 |
-| `Other Agent Vulnerability` | 328 |
-| `Sensitive Data / Key Leakage` | 159 |
+| `Remote Code Execution (RCE) / Sandbox Escape` | 587 |
+| `Other Agent Vulnerability` | 332 |
+| `Sensitive Data / Key Leakage` | 160 |
 | `SSRF / Unrestricted Network Access` | 47 |
 | `Insecure Tool Call / Tool Abuse` | 43 |
 | `Prompt Injection / Jailbreak` | 35 |
@@ -50,8 +51,8 @@ This repository systematically documents, categorizes, and tracks security vulne
 ### By Severity
 | Severity | Count |
 | :--- | :--- |
-| `MEDIUM` | 500 |
-| `HIGH` | 496 |
-| `CRITICAL` | 106 |
-| `LOW` | 76 |
+| `MEDIUM` | 501 |
+| `HIGH` | 498 |
+| `CRITICAL` | 111 |
+| `LOW` | 78 |
 | `UNKNOWN` | 16 |

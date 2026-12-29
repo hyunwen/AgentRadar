@@ -11,7 +11,7 @@
 AgentRadar provides an end-to-end security framework to discover, evaluate, catalog, and query vulnerabilities (CVEs) across LLM Agent frameworks, multi-agent collaboration ecosystems, orchestration libraries, and execution sandboxes:
 
 1. **Multi-Source Aggregation**: Ingests from **Google OSV (`osv.dev`)**, **GitHub Advisory Database (GHSA)**, and **NVD 2.0 REST API**, deduplicated and cross-referenced with alias linking.
-2. **Pre-Fetched Offline Seed Dataset**: Includes **1,556 complete raw advisories** (`data/seeds/osv_advisories.json`) covering 109+ Agent packages for instant offline bootstrapping without network re-crawling.
+2. **Pre-Fetched Offline Seed Dataset**: Includes **1,576 complete raw advisories** (`data/seeds/osv_advisories.json`) covering 112+ Agent packages for instant offline bootstrapping without network re-crawling.
 3. **3-Tier Cascade Filtering Criteria**:
    - **Layer 1: Ecosystem Package & Repo Whitelist** (covers LangChain, AutoGen, CrewAI, Dify, Flowise, LlamaIndex, LiteLLM, vLLM, Ollama, Claude Code, Windsurf, OpenCode, Hermes, and more).
    - **Layer 2: Keywords & CWE Heuristics** (matches Prompt Injection, Insecure Tool Call, Sandbox Escape; blocks User-Agent and SNMP noise).
@@ -81,7 +81,7 @@ AgentRadar/
 ├── data/
 │   ├── cve.db                     # SQLite database (watermarks & CVE records)
 │   ├── seeds/
-│   │   └── osv_advisories.json    # Pre-fetched offline OSV seed dataset (1,556 items)
+│   │   └── osv_advisories.json    # Pre-fetched offline OSV seed dataset (1,576 items)
 │   ├── knowledge_base/            # Markdown knowledge cards by framework and year
 │   │   ├── README.md              # Auto-generated global knowledge base dashboard
 │   │   ├── langchain/
@@ -150,7 +150,7 @@ NVD_API_KEY=""
 ## 💻 CLI Usage
 
 ### 1. Bootstrap Knowledge Base (`seed`)
-Populate the knowledge base using the pre-fetched offline OSV seed dataset (1,556 advisories) with real-time terminal progress bars:
+Populate the knowledge base using the pre-fetched offline OSV seed dataset (1,576 advisories) with real-time terminal progress bars:
 ```bash
 # Full LLM evaluation and Qdrant vector indexing
 agentradar seed --backend qdrant

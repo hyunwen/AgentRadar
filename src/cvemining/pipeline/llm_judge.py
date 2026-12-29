@@ -116,7 +116,7 @@ class LLMJudge:
 
         # Check framework hint or infer from text
         framework = framework_hint or "Unknown"
-        for fw in ["LangChain", "AutoGen", "CrewAI", "MetaGPT", "Dify", "Flowise", "LlamaIndex", "LiteLLM", "vLLM", "Ollama", "Chroma"]:
+        for fw in ["LangChain", "AutoGen", "CrewAI", "MetaGPT", "Dify", "Flowise", "LlamaIndex", "LiteLLM", "vLLM", "SGLang", "Ollama", "Chroma"]:
             if fw.lower() in text or fw.lower() in [p.lower() for p in advisory.affected_packages]:
                 framework = fw
                 break
