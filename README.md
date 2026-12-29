@@ -4,6 +4,10 @@
   <b>An automated system dedicated to collecting, filtering, analyzing, and building a structured knowledge base of Large Language Model (LLM) Agent CVEs — featuring a Two-Tier Reachability Scanner and Model Context Protocol (MCP) Server.</b>
 </p>
 
+<p align="center">
+  <b>English</b> | <a href="./README_zh.md">简体中文</a>
+</p>
+
 ---
 
 ## 🌟 Core Features & Architecture
