@@ -132,6 +132,102 @@ class ScanReport:
             "topology": self.topology,
         }
 
+    def to_sarif(self) -> Dict[str, Any]:
+        """Convert scan report into SARIF v2.1.0 format for GitHub Code Scanning and DevSecOps CI."""
+        level_map = {
+            "CRITICAL": "error",
+            "HIGH": "error",
+            "MEDIUM": "warning",
+            "LOW": "note",
+        }
+        score_map = {
+            "CRITICAL": "9.0",
+            "HIGH": "7.5",
+            "MEDIUM": "5.0",
+            "LOW": "2.5",
+        }
+
+        rules_by_id: Dict[str, Dict[str, Any]] = {}
+        results: List[Dict[str, Any]] = []
+
+        target_root: Optional[Path] = None
+        if self.target_path and self.target_path != "<environment>":
+            p = Path(self.target_path)
+            if p.exists():
+                target_root = p if p.is_dir() else p.parent
+
+        for f in self.findings:
+            rule_prefix = f.id.split("-")[0] if "-" in f.id else f.auditor_name
+            rule_id = f"AgentRadar/{f.auditor_name}/{rule_prefix}"
+            sev = f.severity.upper()
+            level = level_map.get(sev, "warning")
+
+            if rule_id not in rules_by_id:
+                rules_by_id[rule_id] = {
+                    "id": rule_id,
+                    "name": f"{f.auditor_name}:{rule_prefix}",
+                    "shortDescription": {"text": f.title},
+                    "fullDescription": {"text": f.details or f.title},
+                    "help": {"text": f.remediation or "Review and remediate finding."},
+                    "defaultConfiguration": {"level": level},
+                    "properties": {
+                        "tags": ["security", "llm-agent", f.auditor_name.lower()],
+                        "security-severity": score_map.get(sev, "5.0"),
+                    },
+                }
+
+            # Normalize artifact URI relative to target root when possible
+            uri = f.file_path.replace("\\", "/")
+            if target_root and f.file_path != "manifest":
+                try:
+                    uri = Path(f.file_path).resolve().relative_to(target_root.resolve()).as_posix()
+                except Exception:
+                    pass
+
+            result_entry: Dict[str, Any] = {
+                "ruleId": rule_id,
+                "level": level,
+                "message": {"text": f"{f.title}: {f.details}"},
+                "locations": [
+                    {
+                        "physicalLocation": {
+                            "artifactLocation": {"uri": uri},
+                            "region": {"startLine": max(1, int(f.line_number or 1))},
+                        }
+                    }
+                ],
+                "properties": {
+                    "findingId": f.id,
+                    "auditor": f.auditor_name,
+                    "severity": sev,
+                    "category": f.category,
+                    "remediation": f.remediation,
+                },
+            }
+            if f.cve_id:
+                result_entry["properties"]["cveId"] = f.cve_id
+            if f.llm_verdict:
+                result_entry["properties"]["aiVerdict"] = f.llm_verdict
+            results.append(result_entry)
+
+        return {
+            "$schema": "https://raw.githubusercontent.com/oasis-tcs/sarif-spec/master/Schemata/sarif-schema-2.1.0.json",
+            "version": "2.1.0",
+            "runs": [
+                {
+                    "tool": {
+                        "driver": {
+                            "name": "AgentRadar",
+                            "informationUri": "https://github.com/hyunwen/AgentRadar",
+                            "version": "0.1.0",
+                            "rules": list(rules_by_id.values()),
+                        }
+                    },
+                    "results": results,
+                }
+            ],
+        }
+
     def export_audit_packs(self, output_path: Path, include_false_positives: bool = False) -> None:
         """
         Export reachable vulnerability findings and high-severity issues into an Audit Prompt Pack.

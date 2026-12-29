@@ -29,6 +29,30 @@ from .seed_data import CANONICAL_AGENT_CVES
 console = Console()
 
 
+def _warn_if_db_empty(db: Optional[DatabaseManager] = None) -> bool:
+    """Print friendly first-run guidance when local SQLite CVE database is missing or unseeded."""
+    db_path = db.db_path if db else settings.db_path
+    if not db_path.exists():
+        console.print(
+            "[yellow]Notice: Local CVE database not found.[/yellow] "
+            "Run [bold cyan]agentradar seed --skip-llm --skip-index[/bold cyan] "
+            "to initialize 1,576 offline advisories in seconds."
+        )
+        return True
+    try:
+        mgr = db or DatabaseManager()
+        if mgr.get_stats().get("total_agent_cves", 0) == 0:
+            console.print(
+                "[yellow]Notice: Local CVE database is empty.[/yellow] "
+                "Run [bold cyan]agentradar seed --skip-llm --skip-index[/bold cyan] "
+                "to populate the knowledge base."
+            )
+            return True
+    except Exception:
+        pass
+    return False
+
+
 @click.group()
 def cli():
     """LLM Agents CVE Mining & Knowledge Base CLI."""
@@ -111,6 +135,7 @@ def sync_command(full: bool, sources: str, limit: Optional[int], keyword: Option
 @click.option("--backend", "-b", type=click.Choice(["qdrant", "chroma", "local"]), default=None, help="Vector database backend to query (overrides VECTOR_DB_TYPE).")
 def query_command(search_text: str, framework: Optional[str], limit: int, backend: Optional[str]):
     """Semantic vector search across LLM Agent CVE knowledge base."""
+    _warn_if_db_empty()
     vector_store = VectorStore(backend=backend)
     results = vector_store.search(query=search_text, limit=limit, framework=framework)
 
@@ -145,6 +170,8 @@ def query_command(search_text: str, framework: Optional[str], limit: int, backen
 def stats_command(include_duplicates: bool):
     """Display knowledge base statistics."""
     db = DatabaseManager()
+    if _warn_if_db_empty(db):
+        return
     stats = db.get_stats(include_duplicates=include_duplicates)
 
     console.print(f"[bold cyan]LLM Agent CVE Knowledge Base Statistics[/bold cyan]")
@@ -185,6 +212,8 @@ def stats_command(include_duplicates: bool):
 def list_command(framework: Optional[str], category: Optional[str], severity: Optional[str], include_duplicates: bool, limit: int):
     """List stored CVEs with optional filters."""
     db = DatabaseManager()
+    if _warn_if_db_empty(db):
+        return
     cves = db.list_cves(framework=framework, category=category, severity=severity, include_duplicates=include_duplicates, limit=limit)
 
     if not cves:
@@ -219,6 +248,8 @@ def list_command(framework: Optional[str], category: Optional[str], severity: Op
 def export_command(fmt: str, output: Optional[str]):
     """Export all LLM Agent CVEs to JSON or CSV."""
     db = DatabaseManager()
+    if _warn_if_db_empty(db):
+        return
     cves = db.list_cves(limit=100000)
 
     default_filename = f"llm_agent_cves.{fmt}"
@@ -249,7 +280,7 @@ def export_command(fmt: str, output: Optional[str]):
 @click.option("--reachability/--no-reachability", default=True, help="Enable/disable Tier 2 AST source code reachability analysis.")
 @click.option("--skip-llm", is_flag=True, default=False, help="Skip calling external LLM API (force offline AST-only mode).")
 @click.option("--export-audit-pack", "-e", default=None, help="Export comprehensive Audit Prompt Pack markdown file for AI security agents.")
-@click.option("--format", "-f", "output_format", type=click.Choice(["table", "json"]), default="table", help="Output format.")
+@click.option("--format", "-f", "output_format", type=click.Choice(["table", "json", "sarif"]), default="table", help="Output format (table, json, or sarif for GitHub Code Scanning).")
 @click.option("--min-severity", type=click.Choice(["LOW", "MEDIUM", "HIGH", "CRITICAL"], case_sensitive=False), default=None, help="Minimum vulnerability severity.")
 @click.option("--ai-limit", type=int, default=None, help="Maximum number of findings to deeply audit with AI/RAG (default: all).")
 @click.option("--include-false-positives", is_flag=True, default=False, help="Include findings flagged as FALSE_POSITIVE or HARDENED by AI in exported audit pack.")
@@ -282,6 +313,9 @@ def scan_command(
     has_env_llm = bool(settings.openai_api_key)
     should_skip_llm = skip_llm
 
+    if output_format == "table" and (not mod_list or any(m.lower() in ("dependency", "all") for m in mod_list)):
+        _warn_if_db_empty(scanner.db)
+
     if output_format == "table":
         if not should_skip_llm:
             if has_env_llm:
@@ -299,6 +333,9 @@ def scan_command(
             console.print(f"Active Modules: [bold green]{', '.join(mod_list)}[/bold green]")
         else:
             console.print("Active Modules: [bold green]all (dependency, tool, ssrf, sandbox, memory, xss, file)[/bold green]")
+
+    if output_format == "table" and (not mod_list or any(m.lower() in ("dependency", "all") for m in mod_list)):
+        _warn_if_db_empty(scanner.db)
 
     if output_format == "table":
         with Progress(
@@ -343,6 +380,9 @@ def scan_command(
 
     if output_format == "json":
         click.echo(json.dumps(report.to_dict(), indent=2, ensure_ascii=False))
+        return
+    if output_format == "sarif":
+        click.echo(json.dumps(report.to_sarif(), indent=2, ensure_ascii=False))
         return
 
     # Render Terminal Summary
