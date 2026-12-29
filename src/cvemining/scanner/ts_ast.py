@@ -47,6 +47,17 @@ class TSCall:
     args_text: str
     first_arg_is_dynamic: bool
     node_text: str
+    arg_texts: List[str] = field(default_factory=list)
+    first_arg_type: str = ""
+
+
+@dataclass
+class TSNewExpr:
+    constructor: str
+    resolved_constructor: str
+    line_number: int
+    args_text: str
+    node_text: str
 
 
 @dataclass
@@ -85,11 +96,22 @@ class TreeSitterAnalyzer:
         return src_bytes[node.start_byte : node.end_byte].decode("utf-8", errors="ignore")
 
     @staticmethod
-    def _strip_quotes(s: str) -> str:
+    def strip_quotes(s: str) -> str:
         s = s.strip()
         if len(s) >= 2 and s[0] in ('"', "'", "`") and s[-1] == s[0]:
             return s[1:-1]
         return s
+
+    @staticmethod
+    def normalize_module(name: str) -> str:
+        """Strip leading 'node:' prefix from Node.js built-in module names."""
+        if name.startswith("node:"):
+            return name[5:]
+        return name
+
+    @classmethod
+    def _strip_quotes(cls, s: str) -> str:
+        return cls.strip_quotes(s)
 
     @classmethod
     def _parse(cls, content: str, suffix: str) -> Tuple[Optional[Any], bytes]:
@@ -252,9 +274,13 @@ class TreeSitterAnalyzer:
             callee = cls._text(fn, src).strip()
             resolved = cls._resolve_callee(callee, alias_map)
             args_text = cls._text(args, src) if args else "()"
+            arg_texts: List[str] = []
             first_dynamic = False
+            first_arg_type = ""
             if args and args.named_children:
+                arg_texts = [cls._text(a, src).strip() for a in args.named_children]
                 first_node = args.named_children[0]
+                first_arg_type = first_node.type
                 first_dynamic = first_node.type not in ("string", "number", "true", "false", "null", "undefined")
             calls.append(
                 TSCall(
@@ -264,9 +290,85 @@ class TreeSitterAnalyzer:
                     args_text=args_text,
                     first_arg_is_dynamic=first_dynamic,
                     node_text=cls._text(node, src),
+                    arg_texts=arg_texts,
+                    first_arg_type=first_arg_type,
                 )
             )
         return calls
+
+    @classmethod
+    def extract_new_expressions(
+        cls,
+        content: str,
+        suffix: str,
+        alias_map: Optional[Dict[str, str]] = None,
+    ) -> List[TSNewExpr]:
+        """Extract all AST new_expression nodes (e.g. new NodeVM(), new VM()) with alias resolution."""
+        tree, src = cls._parse(content, suffix)
+        if tree is None:
+            return []
+        if alias_map is None:
+            _, alias_map = cls.extract_imports_and_aliases(content, suffix)
+
+        news: List[TSNewExpr] = []
+        for node in cls._walk(tree.root_node):
+            if node.type != "new_expression":
+                continue
+            ctor = node.child_by_field_name("constructor")
+            args = node.child_by_field_name("arguments")
+            if not ctor:
+                continue
+            ctor_name = cls._text(ctor, src).strip()
+            resolved = cls._resolve_callee(ctor_name, alias_map)
+            args_text = cls._text(args, src) if args else "()"
+            news.append(
+                TSNewExpr(
+                    constructor=ctor_name,
+                    resolved_constructor=resolved,
+                    line_number=node.start_point[0] + 1,
+                    args_text=args_text,
+                    node_text=cls._text(node, src),
+                )
+            )
+        return news
+
+    @classmethod
+    def extract_return_expressions(cls, content: str, suffix: str) -> List[Tuple[int, str]]:
+        """Extract (line_number, expr_text) for AST return_statement nodes, ignoring comments/strings."""
+        tree, src = cls._parse(content, suffix)
+        if tree is None:
+            return []
+
+        returns: List[Tuple[int, str]] = []
+        for node in cls._walk(tree.root_node):
+            if node.type != "return_statement":
+                continue
+            if not node.named_children:
+                continue
+            expr = cls._text(node.named_children[0], src).strip()
+            returns.append((node.start_point[0] + 1, expr))
+        return returns
+
+    @classmethod
+    def strip_comments(cls, content: str, suffix: str) -> str:
+        """Replace AST comment nodes with whitespace while preserving newlines and byte alignment."""
+        tree, src = cls._parse(content, suffix)
+        if tree is None:
+            return content
+
+        spans: List[Tuple[int, int]] = []
+        for node in cls._walk(tree.root_node):
+            if node.type == "comment":
+                spans.append((node.start_byte, node.end_byte))
+        if not spans:
+            return content
+
+        buf = bytearray(src)
+        for start, end in spans:
+            for i in range(start, min(end, len(buf))):
+                if buf[i] != 0x0A:  # preserve '\n'
+                    buf[i] = 0x20  # space
+        return buf.decode("utf-8", errors="ignore")
 
     @classmethod
     def extract_jsx_raw_html_attrs(cls, content: str, suffix: str) -> List[JSXRawHtmlAttr]:

@@ -138,7 +138,7 @@ AgentRadar/
 │   ├── scanner/                   # 12 modular auditors, AST/TS analyzers, parity detector & hypothesis packer
 │   ├── mcp/                       # Model Context Protocol server (tools, resources, prompts)
 │   └── storage/                   # SQLite, Markdown card renderer, and Vector Store
-├── tests/                         # Automated test suite (162 tests)
+├── tests/                         # Automated test suite (169 tests)
 ├── .env.example                   # Environment variables template
 ├── pyproject.toml                 # Package metadata and dependencies
 └── README.md
@@ -352,7 +352,7 @@ When connected via MCP, AgentRadar exposes:
 
 ## 🧪 Testing
 
-Run the full automated test suite (162 tests covering collectors, filters, fusion, storage, all 12 auditors, TS/JS tree-sitter AST analyzer, custom rules, parity detector, topology builder, git diff scan, SARIF export, audit packer, and MCP):
+Run the full automated test suite (169 tests covering collectors, filters, fusion, storage, all 12 auditors, TS/JS tree-sitter AST analyzer, custom rules, parity detector, topology builder, git diff scan, SARIF export, audit packer, and MCP):
 ```bash
 pytest -v
 ```

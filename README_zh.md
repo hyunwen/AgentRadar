@@ -138,7 +138,7 @@ AgentRadar/
 │   ├── scanner/                   # 12 大模块化审计器、AST/TS 分析器、基线反差探测器与假说打包器
 │   ├── mcp/                       # Model Context Protocol 服务 (tools, resources, prompts)
 │   └── storage/                   # SQLite、Markdown 卡片渲染与向量存储
-├── tests/                         # 自动化测试套件（162 个测试用例）
+├── tests/                         # 自动化测试套件（169 个测试用例）
 ├── .env.example                   # 环境变量模板
 ├── pyproject.toml                 # 包元数据与依赖
 ├── README.md                      # 英文文档（默认）
@@ -351,7 +351,7 @@ agentradar export --format csv -o data/llm_agent_cves.csv
 
 ## 🧪 测试
 
-运行完整自动化测试套件（共 162 个测试用例，覆盖采集器、过滤器、融合去重、存储、12 大审计器、TS/JS tree-sitter AST 分析器、自定义规则、基线反差探测、攻击面拓扑、增量 diff 扫描、SARIF 导出、假说打包器及 MCP）：
+运行完整自动化测试套件（共 169 个测试用例，覆盖采集器、过滤器、融合去重、存储、12 大审计器、TS/JS tree-sitter AST 分析器、自定义规则、基线反差探测、攻击面拓扑、增量 diff 扫描、SARIF 导出、假说打包器及 MCP）：
 ```bash
 pytest -v
 ```

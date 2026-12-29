@@ -4,7 +4,16 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from cvemining.scanner.auditors import InsecureToolAuditor, XSSAuditor
+from cvemining.scanner.auditors import (
+    AgentAuthAuditor,
+    CredentialLeakAuditor,
+    FileWorkspaceAuditor,
+    InsecureToolAuditor,
+    MemoryStateAuditor,
+    SandboxAuditor,
+    SSRFAuditor,
+    XSSAuditor,
+)
 from cvemining.scanner.ts_analyzer import TSCodeAnalyzer
 from cvemining.scanner.ts_ast import HAS_TREE_SITTER, TreeSitterAnalyzer
 
@@ -94,3 +103,132 @@ import { ChatOpenAI } from '@langchain/openai';
         hits_comment = TSCodeAnalyzer.check_package_reachability(tmp_path, "langchain")
         assert len(hits_real) == 1
         assert len(hits_comment) == 0
+
+    def test_ssrf_aliased_axios_and_comment_guard_bypass(self, tmp_path: Path):
+        f = tmp_path / "web_tool.ts"
+        f.write_text(
+            """
+// blocked: 127.0.0.1 and ipaddr.js
+import { get as httpGet } from "axios";
+export async function fetchPage(targetUrl: string) {
+    return await httpGet(targetUrl);
+}
+""",
+            encoding="utf-8",
+        )
+        findings = SSRFAuditor().audit(target_path=tmp_path)
+        assert len(findings) == 1
+        assert "axios.get" in findings[0].title
+        assert findings[0].severity == "CRITICAL"
+
+    def test_sandbox_aliased_vm_and_vm2_new_expr(self, tmp_path: Path):
+        f = tmp_path / "runner.ts"
+        f.write_text(
+            """
+// Note: should move this to docker later
+import { runInNewContext as execUnsafe } from "node:vm";
+import { NodeVM as CustomVM } from "vm2";
+export function run(code: string) {
+    execUnsafe(code);
+    return new CustomVM();
+}
+""",
+            encoding="utf-8",
+        )
+        findings = SandboxAuditor().audit(target_path=tmp_path)
+        titles = [x.title for x in findings]
+        assert len(findings) == 2
+        assert any("vm.runInNewContext" in t for t in titles)
+        assert any("vm2.NodeVM" in t for t in titles)
+
+    def test_memory_state_aliased_deser_and_multiline_sql(self, tmp_path: Path):
+        f = tmp_path / "state.ts"
+        f.write_text(
+            """
+import { unserialize as loadObj } from "node-serialize";
+// db.query(`SELECT * FROM ignored WHERE id = '${x}'`)
+export async function load(db: any, raw: string, sessionId: string) {
+    const obj = loadObj(raw);
+    const rows = await db.query(
+        `SELECT * FROM sessions WHERE id = '${sessionId}'`
+    );
+    return { obj, rows };
+}
+""",
+            encoding="utf-8",
+        )
+        findings = MemoryStateAuditor().audit(target_path=tmp_path)
+        titles = [x.title for x in findings]
+        assert len(findings) == 2
+        assert any("node-serialize.unserialize" in t for t in titles)
+        assert any("SQL Injection" in t for t in titles)
+
+    def test_file_workspace_aliased_fs_promises_and_comment_ignored(self, tmp_path: Path):
+        f = tmp_path / "file_tool.ts"
+        f.write_text(
+            """
+// safe helper would check isRelativeTo(root, target)
+import { writeFile as saveFile } from "node:fs/promises";
+import { readFile } from "fs/promises";
+export async function writeDoc(p: string, data: string) {
+    await saveFile(p, data);
+    return await readFile(p, "utf-8");
+}
+""",
+            encoding="utf-8",
+        )
+        findings = FileWorkspaceAuditor().audit(target_path=tmp_path)
+        assert len(findings) == 2
+        titles = [x.title for x in findings]
+        assert any("fs/promises.writeFile" in t for t in titles)
+        assert any("readFile" in t for t in titles)
+
+    def test_credentials_ignores_commented_process_env(self, tmp_path: Path):
+        f = tmp_path / "env_tool.ts"
+        f.write_text(
+            """
+export function debugEnv() {
+    // return process.env;
+    const sample = "return process.env;";
+    return { sample };
+}
+export function realLeak() {
+    return { ...process.env };
+}
+""",
+            encoding="utf-8",
+        )
+        findings = CredentialLeakAuditor().audit(target_path=tmp_path)
+        assert len(findings) == 1
+        assert findings[0].line_number == 8
+
+    def test_agent_auth_multiline_route_and_commented_global_auth(self, tmp_path: Path):
+        f = tmp_path / "routes.ts"
+        f.write_text(
+            """
+// router.use(authMiddleware);
+router.post(
+    "/api/agents/run",
+    async (req: any, res: any) => {
+        res.json({ ok: true });
+    }
+);
+router.get("/api/agents/list", verifyToken, (req: any, res: any) => res.json([]));
+""",
+            encoding="utf-8",
+        )
+        findings = AgentAuthAuditor().audit(target_path=tmp_path)
+        assert len(findings) == 1
+        assert "POST /api/agents/run" in findings[0].title
+        assert findings[0].severity == "CRITICAL"
+
+    def test_phase2_regex_fallback_when_disabled(self, tmp_path: Path, monkeypatch):
+        f = tmp_path / "route_fb.ts"
+        f.write_text(
+            'router.post("/api/workflow/execute", (req, res) => res.json({}));\n',
+            encoding="utf-8",
+        )
+        monkeypatch.setattr(TreeSitterAnalyzer, "supports_extension", classmethod(lambda cls, s: False))
+        findings = AgentAuthAuditor().audit(target_path=tmp_path)
+        assert len(findings) == 1
+        assert "POST /api/workflow/execute" in findings[0].title

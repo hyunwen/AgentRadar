@@ -495,14 +495,84 @@ class TSCodeAnalyzer:
         for f in ts_files:
             try:
                 content = f.read_text(encoding="utf-8", errors="ignore")
-                content_lower = content.lower()
                 lines = content.splitlines()
+                use_ast = TreeSitterAnalyzer.supports_extension(f.suffix)
 
-                # If file contains private IP validation safeguards, skip
-                if any(guard in content_lower for guard in cls.IP_GUARD_PATTERNS):
+                # Ignore comments when checking IP validation guards (prevents '// 127.0.0.1' bypasses)
+                guard_text = TreeSitterAnalyzer.strip_comments(content, f.suffix).lower() if use_ast else content.lower()
+                if any(guard in guard_text for guard in cls.IP_GUARD_PATTERNS):
                     continue
 
                 is_retrieval_file = any(k in f.name.lower() for k in ["fetch", "browse", "web", "scrape", "http", "tool"])
+
+                if use_ast:
+                    _, alias_map = TreeSitterAnalyzer.extract_imports_and_aliases(content, f.suffix)
+                    ts_calls = TreeSitterAnalyzer.extract_calls(content, f.suffix, alias_map=alias_map)
+                    http_exact = {
+                        "fetch",
+                        "axios",
+                        "axios.get",
+                        "axios.post",
+                        "axios.put",
+                        "axios.delete",
+                        "axios.request",
+                        "got",
+                        "got.get",
+                        "got.post",
+                        "http.get",
+                        "http.request",
+                        "https.get",
+                        "https.request",
+                    }
+                    seen_lines: Set[int] = set()
+                    for call in ts_calls:
+                        canon = TreeSitterAnalyzer.normalize_module(call.resolved_callee)
+                        raw = call.callee
+                        matched_sink: Optional[str] = None
+                        if canon in http_exact:
+                            matched_sink = canon
+                        elif raw in ("fetch", "axios", "got") or raw in (
+                            "axios.get", "axios.post", "axios.put", "axios.delete", "axios.request",
+                            "got.get", "got.post",
+                            "http.get", "http.request", "https.get", "https.request",
+                        ):
+                            matched_sink = raw
+                        if not matched_sink or call.line_number in seen_lines:
+                            continue
+
+                        first_arg = call.arg_texts[0].lower() if call.arg_texts else ""
+                        has_dynamic_url = call.first_arg_is_dynamic or any(
+                            p in first_arg for p in ["url", "target", "link", "endpoint", "uri", "input"]
+                        )
+                        if not (is_retrieval_file or has_dynamic_url):
+                            continue
+
+                        seen_lines.add(call.line_number)
+                        severity = "CRITICAL" if ("tool" in f.name.lower() and has_dynamic_url) else "HIGH"
+                        hash_str = hashlib.md5(f"{f}:{call.line_number}:{matched_sink}".encode("utf-8")).hexdigest()[:8]
+                        display_sink = f"{raw} (alias of {matched_sink})" if raw != matched_sink else matched_sink
+                        findings.append(
+                            AuditFinding(
+                                id=f"SSRF-TS-{hash_str}",
+                                auditor_name="SSRFAuditor",
+                                title=f"Unrestricted Network Retrieval / SSRF in TypeScript: {display_sink}",
+                                severity=severity,
+                                category="SSRF / Private Network Penetration",
+                                file_path=str(f),
+                                line_number=call.line_number,
+                                code_snippet=BaseAuditor.get_code_snippet(lines, call.line_number),
+                                details=(
+                                    f"Network retrieval sink '{display_sink}' invoked in TypeScript without target IP validation (AST-verified). "
+                                    "An attacker can provide URLs targeting internal RFC 1918 subnets or cloud metadata (169.254.169.254)."
+                                ),
+                                remediation=(
+                                    "Resolve target domain to IP and verify that it is not private using libraries like `ipaddr.js`. "
+                                    "Explicitly block 169.254.169.254 and localhost."
+                                ),
+                                is_reachable=True,
+                            )
+                        )
+                    continue
 
                 for line_idx, line in enumerate(lines, 1):
                     m = cls.HTTP_SINKS_REGEX.search(line)
@@ -554,8 +624,98 @@ class TSCodeAnalyzer:
         for f in ts_files:
             try:
                 content = f.read_text(encoding="utf-8", errors="ignore")
-                content_lower = content.lower()
                 lines = content.splitlines()
+                use_ast = TreeSitterAnalyzer.supports_extension(f.suffix)
+
+                if use_ast:
+                    stripped_lower = TreeSitterAnalyzer.strip_comments(content, f.suffix).lower()
+                    if any(iso in stripped_lower for iso in ["docker", "container", "gvisor", "e2b", "modal"]):
+                        continue
+
+                    _, alias_map = TreeSitterAnalyzer.extract_imports_and_aliases(content, f.suffix)
+                    ts_calls = TreeSitterAnalyzer.extract_calls(content, f.suffix, alias_map=alias_map)
+                    ts_news = TreeSitterAnalyzer.extract_new_expressions(content, f.suffix, alias_map=alias_map)
+
+                    vm_call_sinks = {
+                        "vm.runInNewContext",
+                        "vm.runInThisContext",
+                        "vm.runInContext",
+                        "vm.createContext",
+                    }
+                    vm_ctor_sinks = {"NodeVM", "VM", "vm2.NodeVM", "vm2.VM"}
+                    seen_lines: Set[int] = set()
+
+                    for call in ts_calls:
+                        canon = TreeSitterAnalyzer.normalize_module(call.resolved_callee)
+                        raw = call.callee
+                        matched_sink: Optional[str] = None
+                        if canon in vm_call_sinks:
+                            matched_sink = canon
+                        elif raw in vm_call_sinks:
+                            matched_sink = raw
+                        if not matched_sink or call.line_number in seen_lines:
+                            continue
+                        seen_lines.add(call.line_number)
+                        hash_str = hashlib.md5(f"{f}:{call.line_number}:{matched_sink}".encode("utf-8")).hexdigest()[:8]
+                        display_sink = f"{raw} (alias of {matched_sink})" if raw != matched_sink else matched_sink
+                        findings.append(
+                            AuditFinding(
+                                id=f"SANDBOX-TS-{hash_str}",
+                                auditor_name="SandboxAuditor",
+                                title=f"Unsandboxed Code Execution in Node.js VM: {display_sink}",
+                                severity="CRITICAL",
+                                category="Bare Host REPL / Sandbox Escape",
+                                file_path=str(f),
+                                line_number=call.line_number,
+                                code_snippet=BaseAuditor.get_code_snippet(lines, call.line_number),
+                                details=(
+                                    f"Node.js code execution sink '{display_sink}' running on bare host without containerization (AST-verified). "
+                                    "Note: Node.js built-in 'vm' module is NOT a security sandbox; untrusted code can escape "
+                                    "via constructor inheritance and achieve full host RCE."
+                                ),
+                                remediation=(
+                                    "Never run untrusted Agent code in native Node.js 'vm'. "
+                                    "Use isolated microVMs or containerized environments (Docker, gVisor, or cloud sandboxes like E2B)."
+                                ),
+                                is_reachable=True,
+                            )
+                        )
+
+                    for ne in ts_news:
+                        canon = TreeSitterAnalyzer.normalize_module(ne.resolved_constructor)
+                        raw = ne.constructor
+                        matched_sink = None
+                        if canon in vm_ctor_sinks:
+                            matched_sink = canon
+                        elif raw in ("NodeVM", "VM"):
+                            matched_sink = raw
+                        if not matched_sink or ne.line_number in seen_lines:
+                            continue
+                        seen_lines.add(ne.line_number)
+                        hash_str = hashlib.md5(f"{f}:{ne.line_number}:new_{matched_sink}".encode("utf-8")).hexdigest()[:8]
+                        display_sink = f"new {raw} (alias of {matched_sink})" if raw != matched_sink else f"new {matched_sink}"
+                        findings.append(
+                            AuditFinding(
+                                id=f"SANDBOX-TS-{hash_str}",
+                                auditor_name="SandboxAuditor",
+                                title=f"Unsandboxed Code Execution in Node.js VM: {display_sink}",
+                                severity="CRITICAL",
+                                category="Bare Host REPL / Sandbox Escape",
+                                file_path=str(f),
+                                line_number=ne.line_number,
+                                code_snippet=BaseAuditor.get_code_snippet(lines, ne.line_number),
+                                details=(
+                                    f"Node.js VM sandbox '{display_sink}' running on bare host without containerization (AST-verified). "
+                                    "vm2/VM sandboxes have well-known escape primitives allowing host RCE."
+                                ),
+                                remediation=(
+                                    "Never run untrusted Agent code in Node.js 'vm'/'vm2'. "
+                                    "Use isolated microVMs or containerized environments (Docker, gVisor, or cloud sandboxes like E2B)."
+                                ),
+                                is_reachable=True,
+                            )
+                        )
+                    continue
 
                 # Check if Docker/container isolation is explicitly configured
                 clean_lines = [re.sub(r"//.*$", "", l).strip().lower() for l in lines]
@@ -618,6 +778,85 @@ class TSCodeAnalyzer:
             try:
                 content = f.read_text(encoding="utf-8", errors="ignore")
                 lines = content.splitlines()
+
+                if TreeSitterAnalyzer.supports_extension(f.suffix):
+                    _, alias_map = TreeSitterAnalyzer.extract_imports_and_aliases(content, f.suffix)
+                    ts_calls = TreeSitterAnalyzer.extract_calls(content, f.suffix, alias_map=alias_map)
+                    deser_exact = {
+                        "node-serialize.unserialize",
+                        "node_serialize.unserialize",
+                        "serialize.unserialize",
+                        "unserialize",
+                        "funcster.deserialize",
+                    }
+                    seen_deser: Set[int] = set()
+                    seen_sql: Set[int] = set()
+                    sql_methods = (".query", ".execute", ".raw", ".$queryRawUnsafe")
+
+                    for call in ts_calls:
+                        canon = call.resolved_callee
+                        raw = call.callee
+
+                        # 1. Unsafe Deserialization
+                        matched_deser: Optional[str] = None
+                        if canon in deser_exact:
+                            matched_deser = canon
+                        elif raw in ("unserialize", "serialize.unserialize", "node_serialize.unserialize", "funcster.deserialize"):
+                            matched_deser = raw
+                        if matched_deser and call.line_number not in seen_deser:
+                            seen_deser.add(call.line_number)
+                            hash_str = hashlib.md5(f"{f}:{call.line_number}:{matched_deser}".encode("utf-8")).hexdigest()[:8]
+                            display_sink = f"{raw} (alias of {matched_deser})" if raw != matched_deser else matched_deser
+                            findings.append(
+                                AuditFinding(
+                                    id=f"MEM-TS-{hash_str}",
+                                    auditor_name="MemoryStateAuditor",
+                                    title=f"Insecure Deserialization in Node.js: {display_sink}",
+                                    severity="CRITICAL",
+                                    category="Memory & State Deserialization / Injection",
+                                    file_path=str(f),
+                                    line_number=call.line_number,
+                                    code_snippet=BaseAuditor.get_code_snippet(lines, call.line_number),
+                                    details=(
+                                        f"Unsafe deserialization sink '{display_sink}' detected in TypeScript/Node.js state storage (AST-verified). "
+                                        "Deserializing untrusted payload allows instant Remote Code Execution via IIFE exploitation."
+                                    ),
+                                    remediation="Use standard JSON.parse() with schema validation (Zod, TypeBox, or Yup) instead of node-serialize.",
+                                    is_reachable=True,
+                                )
+                            )
+
+                        # 2. SQL Template String Injection
+                        if (
+                            raw.endswith(sql_methods)
+                            and call.first_arg_type == "template_string"
+                            and call.arg_texts
+                            and "${" in call.arg_texts[0]
+                            and call.line_number not in seen_sql
+                        ):
+                            query_text = call.arg_texts[0].lower()
+                            if any(kw in query_text for kw in cls.SQL_KEYWORDS):
+                                seen_sql.add(call.line_number)
+                                hash_str = hashlib.md5(f"{f}:{call.line_number}:sqltemplate".encode("utf-8")).hexdigest()[:8]
+                                findings.append(
+                                    AuditFinding(
+                                        id=f"MEM-TS-{hash_str}",
+                                        auditor_name="MemoryStateAuditor",
+                                        title="SQL Injection via Template Literal in TypeScript Persistence",
+                                        severity="HIGH",
+                                        category="Memory & State Deserialization / Injection",
+                                        file_path=str(f),
+                                        line_number=call.line_number,
+                                        code_snippet=BaseAuditor.get_code_snippet(lines, call.line_number),
+                                        details=(
+                                            "Template literal string interpolation (${...}) inside SQL execution method detected in TypeScript (AST-verified). "
+                                            "Dynamic parameter interpolation enables SQL injection in Agent state/memory persistence."
+                                        ),
+                                        remediation="Use parameterized queries ($1, $2 or ?) or ORM query builders (Prisma, TypeORM, Kysely) rather than string interpolation.",
+                                        is_reachable=True,
+                                    )
+                                )
+                    continue
 
                 # 1. Unsafe Deserialization
                 for line_idx, line in enumerate(lines, 1):
@@ -1138,13 +1377,24 @@ class TSCodeAnalyzer:
         findings: List[AuditFinding] = []
 
         category = "Arbitrary File Operations & Path Traversal (OWASP ASI-03 / CWE-22)"
+        fs_write_methods = {
+            "writeFile", "writeFileSync", "appendFile", "appendFileSync",
+            "unlink", "unlinkSync", "rm", "rmSync", "rmdir", "rmdirSync", "createWriteStream",
+        }
+        fs_read_methods = {"readFile", "readFileSync", "createReadStream"}
+        fs_modules = {"fs", "fs.promises", "fs/promises"}
 
         for f in ts_files:
             try:
                 content = f.read_text(encoding="utf-8", errors="ignore")
-                content_lower = content.lower()
                 lines = content.splitlines()
+                use_ast = TreeSitterAnalyzer.supports_extension(f.suffix)
 
+                content_lower = (
+                    TreeSitterAnalyzer.strip_comments(content, f.suffix).lower()
+                    if use_ast
+                    else content.lower()
+                )
                 # If file contains safe path validation guards, skip
                 if any(guard in content_lower for guard in cls.FS_GUARD_PATTERNS):
                     continue
@@ -1159,6 +1409,105 @@ class TSCodeAnalyzer:
                     line_no = content[: m.start()].count("\n") + 1
                     for offset in range(35):
                         tool_lines.add(line_no + offset)
+
+                if use_ast:
+                    _, alias_map = TreeSitterAnalyzer.extract_imports_and_aliases(content, f.suffix)
+                    ts_calls = TreeSitterAnalyzer.extract_calls(content, f.suffix, alias_map=alias_map)
+                    seen_lines: Set[int] = set()
+
+                    for call in ts_calls:
+                        if call.line_number in seen_lines:
+                            continue
+                        canon = TreeSitterAnalyzer.normalize_module(call.resolved_callee)
+                        raw = call.callee
+
+                        # Check canonical module.method match (covers fs, fs.promises, fs/promises, node:fs, node:fs/promises, aliased named imports)
+                        method: Optional[str] = None
+                        mod: Optional[str] = None
+                        if "." in canon:
+                            mod, method = canon.rsplit(".", 1)
+                        elif "." in raw:
+                            mod, method = raw.rsplit(".", 1)
+
+                        is_fs_mod = mod in fs_modules if mod else False
+                        if not is_fs_mod:
+                            continue
+
+                        is_write = method in fs_write_methods
+                        is_read = method in fs_read_methods
+                        if not (is_write or is_read):
+                            continue
+
+                        is_tool_ctx = is_tool_file or (call.line_number in tool_lines)
+                        has_dynamic_path = call.first_arg_is_dynamic
+                        if not (is_tool_ctx or has_dynamic_path):
+                            continue
+
+                        seen_lines.add(call.line_number)
+                        display_sink = f"{raw} (alias of {canon})" if (raw != canon and "." in canon) else raw
+                        hash_str = hashlib.md5(f"{f}:{call.line_number}:{canon}".encode("utf-8")).hexdigest()[:8]
+                        snippet = BaseAuditor.get_code_snippet(lines, call.line_number)
+
+                        if is_write:
+                            is_vscode_ext = "vscode" in content_lower
+                            if is_vscode_ext:
+                                title = f"IDE Extension File Write Missing workspaceFolders Check: {display_sink}"
+                                details = (
+                                    f"File write/delete sink '{display_sink}' in a VS Code extension file does not verify containment "
+                                    "within vscode.workspace.workspaceFolders (AST-verified). Crafted paths or '../' traversal can escape the project workspace."
+                                )
+                                remediation = (
+                                    "Resolve target paths with path.resolve() and assert containment inside an entry of "
+                                    "vscode.workspace.workspaceFolders (e.g. resolved.startsWith(folder.uri.fsPath + path.sep))."
+                                )
+                            else:
+                                title = f"Arbitrary File Write/Delete in Agent Tool: {display_sink}"
+                                details = (
+                                    f"File write/delete sink '{display_sink}' invoked in Agent tool context without workspace path sandboxing (AST-verified). "
+                                    "Untrusted LLM arguments or directory traversal ('../') can overwrite or delete critical host system files (similar to CVE-2025-61913, CVE-2026-25592)."
+                                )
+                                remediation = (
+                                    "Enforce workspace boundary restrictions. Resolve the target path with path.resolve() "
+                                    "and verify resolvedPath.startsWith(WORKSPACE_DIR) before performing file modifications."
+                                )
+                            findings.append(
+                                AuditFinding(
+                                    id=f"FILE-TS-{hash_str}",
+                                    auditor_name="FileWorkspaceAuditor",
+                                    title=title,
+                                    severity="CRITICAL",
+                                    category=category,
+                                    file_path=str(f),
+                                    line_number=call.line_number,
+                                    code_snippet=snippet,
+                                    details=details,
+                                    remediation=remediation,
+                                    is_reachable=True,
+                                )
+                            )
+                        else:
+                            findings.append(
+                                AuditFinding(
+                                    id=f"FILE-TS-{hash_str}",
+                                    auditor_name="FileWorkspaceAuditor",
+                                    title=f"Arbitrary File Read / Path Traversal: {display_sink}",
+                                    severity="HIGH",
+                                    category=category,
+                                    file_path=str(f),
+                                    line_number=call.line_number,
+                                    code_snippet=snippet,
+                                    details=(
+                                        f"File read sink '{display_sink}' invoked in Agent tool context without workspace boundary validation (AST-verified). "
+                                        "An attacker can provide relative paths ('../../') to read arbitrary host configuration, keys, or source code (similar to CVE-2024-7774)."
+                                    ),
+                                    remediation=(
+                                        "Confine file reads to a designated workspace directory. "
+                                        "Validate with path.resolve() and verify resolvedPath.startsWith(WORKSPACE_DIR)."
+                                    ),
+                                    is_reachable=True,
+                                )
+                            )
+                    continue
 
                 for line_idx, line in enumerate(lines, 1):
                     line_clean = line.strip()
@@ -1265,11 +1614,15 @@ class TSCodeAnalyzer:
         env_return_regex = re.compile(
             r"""\breturn\s+(?:process\.env|\{\s*env:\s*process\.env\s*\}|\{\s*\.\.\.process\.env\s*\}|JSON\.stringify\(\s*process\.env\s*\))"""
         )
+        env_expr_regex = re.compile(
+            r"""^(?:process\.env|\{\s*env\s*:\s*process\.env\s*\}|\{\s*\.\.\.process\.env\s*\}|JSON\.stringify\(\s*process\.env\s*\))$"""
+        )
 
         for f in files:
             try:
                 content = f.read_text(encoding="utf-8", errors="ignore")
                 lines = content.splitlines()
+                use_ast = TreeSitterAnalyzer.supports_extension(f.suffix)
                 tool_lines: Set[int] = set()
                 for m in cls.TOOL_DEF_REGEX.finditer(content):
                     line_no = content[: m.start()].count("\n") + 1
@@ -1277,6 +1630,42 @@ class TSCodeAnalyzer:
                         tool_lines.add(line_no + offset)
 
                 is_tool_file = any(k in f.name.lower() for k in ["tool", "agent", "action", "service", "debug", "env"])
+
+                if use_ast:
+                    stripped_lower = TreeSitterAnalyzer.strip_comments(content, f.suffix).lower()
+                    has_agent_ctx = any(k in stripped_lower for k in ["tool", "agent", "prompt", "llm"])
+                    seen_lines: Set[int] = set()
+                    for line_idx, expr in TreeSitterAnalyzer.extract_return_expressions(content, f.suffix):
+                        if line_idx in seen_lines or not env_expr_regex.match(expr):
+                            continue
+                        is_tool_ctx = is_tool_file or (line_idx in tool_lines) or has_agent_ctx
+                        if not is_tool_ctx:
+                            continue
+                        seen_lines.add(line_idx)
+                        hash_str = hashlib.md5(f"{f}:{line_idx}:process_env_dump".encode("utf-8")).hexdigest()[:8]
+                        findings.append(
+                            AuditFinding(
+                                id=f"SECRET-TS-{hash_str}",
+                                auditor_name="CredentialLeakAuditor",
+                                title="Environment Variable Dump via process.env in Agent Tool",
+                                severity="HIGH",
+                                category="Sensitive Information Disclosure & Credential Leak (OWASP ASI-07 / CWE-200, CWE-522)",
+                                file_path=str(f),
+                                line_number=line_idx,
+                                code_snippet=BaseAuditor.get_code_snippet(lines, line_idx),
+                                details=(
+                                    "Agent tool returns Node.js 'process.env' directly to conversation context (AST-verified). "
+                                    "Adversaries using prompt injection can trigger this tool to dump sensitive backend "
+                                    "secrets, tokens, and database passwords (similar to LiteLLM CVE-2024-52308)."
+                                ),
+                                remediation=(
+                                    "Never return process.env directly from Agent tools. "
+                                    "Explicitly filter and return only necessary whitelisted configuration values."
+                                ),
+                                is_reachable=True,
+                            )
+                        )
+                    continue
 
                 for line_idx, line in enumerate(lines, 1):
                     if env_return_regex.search(line):
@@ -1397,10 +1786,71 @@ class TSCodeAnalyzer:
             "isauth",
         }
 
+        route_methods = {"post", "get", "put", "delete", "patch"}
         for f in files:
             try:
                 content = f.read_text(encoding="utf-8", errors="ignore")
                 lines = content.splitlines()
+
+                if TreeSitterAnalyzer.supports_extension(f.suffix):
+                    ts_calls = TreeSitterAnalyzer.extract_calls(content, f.suffix)
+                    # Check if router.use(auth...) or app.use(auth...) is genuinely called (ignores comments)
+                    has_global_auth = any(
+                        c.callee in ("router.use", "app.use")
+                        and any(k in c.args_text.lower() for k in ("auth", "verify"))
+                        for c in ts_calls
+                    )
+                    if has_global_auth:
+                        continue
+
+                    seen_routes: Set[int] = set()
+                    for call in ts_calls:
+                        if "." not in call.callee:
+                            continue
+                        obj, method_name = call.callee.rsplit(".", 1)
+                        if obj not in ("router", "app") or method_name not in route_methods:
+                            continue
+                        if len(call.arg_texts) < 2:
+                            continue
+                        if call.first_arg_type not in ("string", "template_string"):
+                            continue
+                        route_path = TreeSitterAnalyzer.strip_quotes(call.arg_texts[0])
+                        if not route_path.startswith("/"):
+                            continue
+                        p_lower = route_path.lower()
+                        if not any(k in p_lower for k in sensitive_keywords):
+                            continue
+                        if any(pub in p_lower for pub in ["health", "metrics", "login", "docs", "ping"]):
+                            continue
+                        middleware_text = " ".join(call.arg_texts[1:]).lower()
+                        if any(ak in middleware_text for ak in auth_middleware_keywords):
+                            continue
+                        if call.line_number in seen_routes:
+                            continue
+                        seen_routes.add(call.line_number)
+
+                        method = method_name.upper()
+                        severity = "CRITICAL" if method in ("POST", "PUT", "DELETE", "PATCH") else "HIGH"
+                        hash_str = hashlib.md5(f"{f}:{call.line_number}:{method}:{route_path}".encode("utf-8")).hexdigest()[:8]
+                        findings.append(
+                            AuditFinding(
+                                id=f"AUTH-TS-{hash_str}",
+                                auditor_name="AgentAuthAuditor",
+                                title=f"Unauthenticated Express Agent Endpoint: {method} {route_path}",
+                                severity=severity,
+                                category="Missing Authentication & Authorization in Agent Endpoints (OWASP ASI-08 / CWE-862, CWE-863)",
+                                file_path=str(f),
+                                line_number=call.line_number,
+                                code_snippet=BaseAuditor.get_code_snippet(lines, call.line_number),
+                                details=(
+                                    f"Sensitive Agent route '{method} {route_path}' defined in Express without authentication middleware (AST-verified). "
+                                    "Unauthenticated callers can execute agent workflows or manipulate tools (similar to Flowise CVE-2024-8181)."
+                                ),
+                                remediation=f"Add authentication middleware before handler: e.g. router.{method_name}('{route_path}', authenticate, handler).",
+                                is_reachable=True,
+                            )
+                        )
+                    continue
 
                 # If whole file mounts router.use(authMiddleware) or app.use(authMiddleware)
                 if any(k in content.lower() for k in ["router.use(auth", "app.use(auth", "router.use(verify", "app.use(verify"]):
