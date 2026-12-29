@@ -98,10 +98,10 @@ AgentRadar/
 │   ├── config.py                  # Pydantic Settings configuration management
 │   ├── collectors/                # Ingestion collectors (OSV, GHSA, NVD 2.0)
 │   ├── pipeline/                  # L1/L2 filter, L3 LLM judge, fusion & progress runner
-│   ├── scanner/                   # 11 modular auditors, AST/TS analyzers, parity detector & hypothesis packer
+│   ├── scanner/                   # 12 modular auditors, AST/TS analyzers, parity detector & hypothesis packer
 │   ├── mcp/                       # Model Context Protocol server (tools, resources, prompts)
 │   └── storage/                   # SQLite, Markdown card renderer, and Vector Store
-├── tests/                         # Automated test suite (126 tests)
+├── tests/                         # Automated test suite (138 tests)
 ├── .env.example                   # Environment variables template
 ├── pyproject.toml                 # Package metadata and dependencies
 └── README.md
@@ -178,7 +178,7 @@ agentradar sync --sources nvd --keyword sglang
 > **Note**: Always pass `--keyword` when syncing from NVD without a recent watermark; otherwise NVD returns unrelated legacy CVEs from 1999 onward.
 
 ### 3. Modular Security & Reachability Scan (`scan`)
-AgentRadar features a pluggable **Modular Multi-Auditor Architecture** supporting both **Python (`.py`)** and **TypeScript / JavaScript (`.ts`, `.tsx`, `.js`, `.jsx`, `.mjs`)** Agent codebases, covering **11 independent vulnerability dimensions**:
+AgentRadar features a pluggable **Modular Multi-Auditor Architecture** supporting both **Python (`.py`)** and **TypeScript / JavaScript (`.ts`, `.tsx`, `.js`, `.jsx`, `.mjs`)** Agent codebases, covering **12 independent vulnerability dimensions**:
 - **`dependency`** (`DependencyAuditor`): Scans manifests (`requirements.txt`, `pyproject.toml`, `package.json`) against 1,200+ known CVEs and verifies AST source code reachability across Python & TypeScript imports.
 - **`tool`** (`InsecureToolAuditor`): Audits custom Python `@tool` and TypeScript `tool(...)` / `DynamicTool` implementations for command injection (`os.system`, `subprocess.run(shell=True)`, `child_process.exec`, `execSync`, `eval`).
 - **`ssrf`** (`SSRFAuditor`): Audits network retrieval tools (`requests`, `httpx`, `fetch()`, `axios`, `got`) for unvalidated internal URL access, RFC 1918 subnets, and cloud metadata endpoints (`169.254.169.254`).
@@ -190,10 +190,11 @@ AgentRadar features a pluggable **Modular Multi-Auditor Architecture** supportin
 - **`loop` / `dos`** (`RunawayAgentAuditor`): Detects unbounded Agent execution loops and `StateGraph` compilations missing `max_iterations`, `max_execution_time`, or `recursion_limit`.
 - **`auth` / `rbac`** (`AgentAuthAuditor`): Detects sensitive Agent/workflow API routes missing authentication dependencies or middleware (FastAPI, Flask, Express, Next.js).
 - **`parity` / `gap` / `baseline`** (`ParityGapDetector`): Detects monorepo security baseline discrepancies (e.g., `dompurify` adopted in one UI package but omitted in another) and local daemon CORS/auth mismatches.
+- **`rce` / `deser` / `ssti` / `zmq`** (`RCEAuditor`): Detects unsafe ML deserialization (`torch.load` without `weights_only=True`, `pickle`/`dill`/`cloudpickle`/`joblib`/`numpy.load(allow_pickle=True)`/`yaml.load`), unauthenticated wildcard ZMQ socket binding & `recv_pyobj()`, unsandboxed SSTI (`jinja2`, `mako`, `ejs`, `nunjucks`, `pug`, `handlebars`), and dynamic `eval`/`exec`/`importlib.import_module` outside `@tool` contexts.
 
 
 ```bash
-# Full-spectrum scan across all 11 auditor modules
+# Full-spectrum scan across all 12 auditor modules
 agentradar scan ./my_agent_project/
 
 # Run targeted auditor modules (e.g. only XSS, workspace file ops, and parity gaps)
@@ -275,7 +276,7 @@ When connected via MCP, AgentRadar exposes:
 ### Tools
 - `search_cve(query, framework, limit)`: Semantic vector search over 1,000+ Agent CVEs.
 - `get_cve_details(cve_id)`: Fetches 7-section root cause, attack vector, and remediation advice.
-- `scan_project(project_path, scan_env, enable_reachability, min_severity, modules)`: Scans across all 11 modular auditors (dependencies, tools, SSRF, sandbox, memory, XSS, file workspace, credential leaks, runaway loops, auth, and parity gaps).
+- `scan_project(project_path, scan_env, enable_reachability, min_severity, modules)`: Scans across all 12 modular auditors (dependencies, tools, SSRF, sandbox, memory, XSS, file workspace, credential leaks, runaway loops, auth, RCE/deser/SSTI/ZMQ, and parity gaps).
 - `audit_code_snippet(code, target_package)`: In-memory AST detection of dangerous sinks (`exec`, `eval`, `popen`) and Agent anti-patterns.
 - `check_package_version(package_name, installed_version)`: Rapid SemVer vulnerability check.
 - `get_kb_stats()`: Global vulnerability metrics and active vector backend.
@@ -292,7 +293,7 @@ When connected via MCP, AgentRadar exposes:
 
 ## 🧪 Testing
 
-Run the full automated test suite (126 tests covering collectors, filters, fusion, storage, all 11 auditors, parity detector, audit packer, and MCP):
+Run the full automated test suite (138 tests covering collectors, filters, fusion, storage, all 12 auditors, parity detector, audit packer, and MCP):
 ```bash
 pytest -v
 ```

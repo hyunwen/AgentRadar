@@ -183,7 +183,7 @@ class AgentMemory:
 class TestAuditorRegistryAndOrchestration:
     def test_registry_selection(self):
         all_auditors = get_all_auditors()
-        assert len(all_auditors) == 11
+        assert len(all_auditors) == 12
 
         tool_only = get_auditors_by_selection(["tool"])
         assert len(tool_only) == 1
@@ -240,7 +240,7 @@ def fetch_url(url: str):
         report = scanner.scan(target_path=tmp_path, skip_llm=True)
 
         assert report.total_dependencies == 2
-        assert len(report.auditors_run) == 11
+        assert len(report.auditors_run) == 12
         assert report.total_findings_count >= 3  # CVE + os.system + requests.get
 
         auditor_names = {f.auditor_name for f in report.findings}

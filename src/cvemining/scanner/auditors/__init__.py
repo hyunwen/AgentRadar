@@ -15,6 +15,7 @@ from .file_workspace_auditor import FileWorkspaceAuditor
 from .credential_leak_auditor import CredentialLeakAuditor
 from .runaway_agent_auditor import RunawayAgentAuditor
 from .agent_auth_auditor import AgentAuthAuditor
+from .rce_auditor import RCEAuditor
 from ..parity_detector import ParityGapDetector
 
 AUDITOR_REGISTRY: Dict[str, Type[BaseAuditor]] = {
@@ -32,6 +33,10 @@ AUDITOR_REGISTRY: Dict[str, Type[BaseAuditor]] = {
     "dos": RunawayAgentAuditor,
     "auth": AgentAuthAuditor,
     "rbac": AgentAuthAuditor,
+    "rce": RCEAuditor,
+    "deser": RCEAuditor,
+    "ssti": RCEAuditor,
+    "zmq": RCEAuditor,
     "parity": ParityGapDetector,
     "gap": ParityGapDetector,
     "baseline": ParityGapDetector,
@@ -51,6 +56,7 @@ def get_all_auditors() -> List[BaseAuditor]:
         CredentialLeakAuditor(),
         RunawayAgentAuditor(),
         AgentAuthAuditor(),
+        RCEAuditor(),
         ParityGapDetector(),
     ]
 
@@ -97,6 +103,7 @@ __all__ = [
     "CredentialLeakAuditor",
     "RunawayAgentAuditor",
     "AgentAuthAuditor",
+    "RCEAuditor",
     "ParityGapDetector",
     "AUDITOR_REGISTRY",
     "get_all_auditors",

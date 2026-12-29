@@ -99,10 +99,10 @@ AgentRadar/
 │   ├── config.py                  # Pydantic Settings 配置管理
 │   ├── collectors/                # 采集器 (OSV, GHSA, NVD 2.0)
 │   ├── pipeline/                  # L1/L2 过滤、L3 LLM 研判、融合与进度运行器
-│   ├── scanner/                   # 11 大模块化审计器、AST/TS 分析器、基线反差探测器与假说打包器
+│   ├── scanner/                   # 12 大模块化审计器、AST/TS 分析器、基线反差探测器与假说打包器
 │   ├── mcp/                       # Model Context Protocol 服务 (tools, resources, prompts)
 │   └── storage/                   # SQLite、Markdown 卡片渲染与向量存储
-├── tests/                         # 自动化测试套件（126 个测试用例）
+├── tests/                         # 自动化测试套件（138 个测试用例）
 ├── .env.example                   # 环境变量模板
 ├── pyproject.toml                 # 包元数据与依赖
 ├── README.md                      # 英文文档（默认）
@@ -180,7 +180,7 @@ agentradar sync --sources nvd --keyword sglang
 > **注意**：在没有近期同步水位时直接对 NVD 运行无关键词同步，会拉取 1999 年起的大量无关历史 CVE，请务必搭配 `--keyword` 使用。
 
 ### 3. 模块化安全与可达性扫描（`scan`）
-AgentRadar 采用可插拔的 **模块化多审计器架构**，同时支持 **Python (`.py`)** 和 **TypeScript / JavaScript (`.ts`, `.tsx`, `.js`, `.jsx`, `.mjs`)** 代码库，覆盖 **11 个独立安全维度**：
+AgentRadar 采用可插拔的 **模块化多审计器架构**，同时支持 **Python (`.py`)** 和 **TypeScript / JavaScript (`.ts`, `.tsx`, `.js`, `.jsx`, `.mjs`)** 代码库，覆盖 **12 个独立安全维度**：
 - **`dependency`**（`DependencyAuditor`）：扫描依赖清单（`requirements.txt`、`pyproject.toml`、`package.json`），匹配 1,200+ 已知 CVE 并验证 Python 与 TS 导入的 AST 可达性。
 - **`tool`**（`InsecureToolAuditor`）：审计自定义 Python `@tool` 与 TS `tool(...)` / `DynamicTool` 中的命令注入风险（`os.system`、`subprocess.run(shell=True)`、`child_process.exec`、`execSync`、`eval`）。
 - **`ssrf`**（`SSRFAuditor`）：审计网络抓取工具（`requests`、`httpx`、`fetch()`、`axios`、`got`）是否缺乏对内网地址（RFC 1918）及云元数据端点（`169.254.169.254`）的校验。
@@ -192,9 +192,10 @@ AgentRadar 采用可插拔的 **模块化多审计器架构**，同时支持 **P
 - **`loop` / `dos`**（`RunawayAgentAuditor`）：检测缺失 `max_iterations`、`max_execution_time` 或 `recursion_limit` 的无界 Agent 执行循环与 `StateGraph` 编译配置。
 - **`auth` / `rbac`**（`AgentAuthAuditor`）：检测缺少鉴权依赖或中间件的敏感 Agent/工作流 API 路由（FastAPI、Flask、Express、Next.js）。
 - **`parity` / `gap` / `baseline`**（`ParityGapDetector`）：检测 Monorepo 子包间的安全基线反差（例如某个 UI 包引入了 `dompurify` 而另一个渲染包漏掉）以及本地 Daemon 的 CORS/鉴权水位失衡。
+- **`rce` / `deser` / `ssti` / `zmq`**（`RCEAuditor`）：检测不安全 ML/数据反序列化（`torch.load` 缺失 `weights_only=True`、`pickle`/`dill`/`cloudpickle`/`joblib`/`numpy.load(allow_pickle=True)`/`yaml.load`）、未鉴权通配 ZMQ 绑定与 `recv_pyobj()`、未沙箱化 SSTI（`jinja2`、`mako`、`ejs`、`nunjucks`、`pug`、`handlebars`）以及非 `@tool` 上下文里的动态 `eval`/`exec`/`importlib.import_module`。
 
 ```bash
-# 全谱系扫描（全部 11 个审计器）
+# 全谱系扫描（全部 12 个审计器）
 agentradar scan ./my_agent_project/
 
 # 指定模块扫描（例如仅运行 XSS、工作区文件和基线反差探测器）
@@ -275,7 +276,7 @@ agentradar export --format csv -o data/llm_agent_cves.csv
 ### Tools
 - `search_cve(query, framework, limit)`：基于语义向量搜索 1,000+ Agent CVE。
 - `get_cve_details(cve_id)`：获取 7 段式根因、攻击向量与修复建议。
-- `scan_project(project_path, scan_env, enable_reachability, min_severity, modules)`：运行全部 11 个模块化审计器。
+- `scan_project(project_path, scan_env, enable_reachability, min_severity, modules)`：运行全部 12 个模块化审计器。
 - `audit_code_snippet(code, target_package)`：内存内 AST 检测危险汇聚点（`exec`、`eval`、`popen`）与 Agent 反模式。
 - `check_package_version(package_name, installed_version)`：快速 SemVer 漏洞版本比对。
 - `get_kb_stats()`：获取全局漏洞统计与当前向量后端信息。
@@ -292,7 +293,7 @@ agentradar export --format csv -o data/llm_agent_cves.csv
 
 ## 🧪 测试
 
-运行完整自动化测试套件（共 126 个测试用例，覆盖采集器、过滤器、融合去重、存储、11 大审计器、基线反差探测、假说打包器及 MCP）：
+运行完整自动化测试套件（共 138 个测试用例，覆盖采集器、过滤器、融合去重、存储、12 大审计器、基线反差探测、假说打包器及 MCP）：
 ```bash
 pytest -v
 ```
