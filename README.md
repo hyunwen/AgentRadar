@@ -75,8 +75,6 @@ flowchart TD
 
 ```text
 AgentRadar/
-├── .github/workflows/
-│   └── scheduled_sync.yml         # GitHub Actions scheduled incremental workflow
 ├── config/
 │   ├── packages.json              # Layer 1: Agent ecosystem package whitelist
 │   └── keywords.json              # Layer 2: Positive keywords and exclusion patterns
@@ -277,14 +275,6 @@ Run the full automated test suite (36 tests covering collectors, filters, fusion
 ```bash
 pytest -v
 ```
-
----
-
-## 🤖 GitHub Actions Automated Sync
-
-The repository includes an automated workflow (`.github/workflows/scheduled_sync.yml`):
-- Runs automatically **every day at 02:00 UTC**.
-- Queries incremental updates from OSV, GHSA, and NVD, synthesizes Markdown cards, updates SQLite watermarks, and commits back to GitHub.
 
 ---
 
