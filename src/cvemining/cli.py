@@ -287,6 +287,7 @@ def export_command(fmt: str, output: Optional[str]):
 @click.option("--exclude", multiple=True, help="Glob pattern(s) to exclude (repeatable or comma-separated). Also reads .agentradarignore in target root.")
 @click.option("--export-topology", default=None, help="Export lightweight Attack Surface Topology JSON file.")
 @click.option("--diff", "diff_base", default=None, help="Incremental PR scan mode: only report findings on lines changed vs. git ref (e.g. origin/main, HEAD~1, or staged).")
+@click.option("--rules", "rules_file", default=None, help="Path to custom YAML rules file (see config/custom_rules.example.yaml).")
 def scan_command(
     target: Optional[str],
     env: bool,
@@ -301,6 +302,7 @@ def scan_command(
     exclude: tuple,
     export_topology: Optional[str],
     diff_base: Optional[str],
+    rules_file: Optional[str],
 ):
     """Scan project dependencies and code for LLM Agent vulnerabilities across 12 modular auditors."""
     from .scanner import AgentScanner
@@ -337,6 +339,8 @@ def scan_command(
             console.print("Active Modules: [bold green]all (12 registered auditors)[/bold green]")
         if diff_base:
             console.print(f"Diff Scope: [bold magenta]{diff_base}[/bold magenta]")
+        if rules_file:
+            console.print(f"Custom Rules: [bold cyan]{rules_file}[/bold cyan]")
 
     if output_format == "table":
         with Progress(
@@ -366,6 +370,7 @@ def scan_command(
                 ai_limit=ai_limit,
                 exclude=exclude_list,
                 diff_base=diff_base,
+                rules_file=Path(rules_file).resolve() if rules_file else None,
                 progress_callback=update_progress,
             )
     else:
@@ -379,6 +384,7 @@ def scan_command(
             ai_limit=ai_limit,
             exclude=exclude_list,
             diff_base=diff_base,
+            rules_file=Path(rules_file).resolve() if rules_file else None,
         )
 
     if output_format == "json":

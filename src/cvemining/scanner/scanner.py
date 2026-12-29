@@ -222,7 +222,7 @@ class ScanReport:
                         "driver": {
                             "name": "AgentRadar",
                             "informationUri": "https://github.com/hyunwen/AgentRadar",
-                            "version": "0.1.0",
+                            "version": "0.2.0",
                             "rules": list(rules_by_id.values()),
                         }
                     },
@@ -419,6 +419,7 @@ class AgentScanner:
         ai_limit: Optional[int] = None,
         exclude: Optional[List[str]] = None,
         diff_base: Optional[str] = None,
+        rules_file: Optional[Path] = None,
         progress_callback: Optional[Callable[[str, Optional[int], Optional[int]], None]] = None,
     ) -> ScanReport:
         if skip_llm is None:
@@ -444,6 +445,10 @@ class AgentScanner:
         try:
             # 1. Resolve and instantiate active auditors
             auditors = get_auditors_by_selection(modules)
+            if rules_file:
+                from .auditors.custom_rule_auditor import CustomRuleAuditor
+
+                auditors.append(CustomRuleAuditor(Path(rules_file)))
             context: Dict[str, Any] = {"db": self.db}
             total_auditors = len(auditors)
 
@@ -460,6 +465,7 @@ class AgentScanner:
                 "AgentAuthAuditor": "API Route Authentication & Authorization",
                 "RCEAuditor": "General RCE (torch.load / Deser / ZMQ / SSTI)",
                 "ParityGapDetector": "Monorepo Security Parity & CORS Watermarks",
+                "CustomRuleAuditor": "Custom YAML Security Rules",
             }
 
             # 2. Run each auditor module

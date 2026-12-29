@@ -1,12 +1,48 @@
 # AgentRadar: LLM Agents CVE Mining Pipeline, Security Scanner & Knowledge Base
 
 <p align="center">
+  <a href="https://github.com/hyunwen/AgentRadar/actions/workflows/ci.yml"><img src="https://github.com/hyunwen/AgentRadar/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <img src="https://img.shields.io/badge/python-3.10+-blue.svg" alt="Python 3.10+">
+  <img src="https://img.shields.io/badge/license-MIT-green.svg" alt="MIT License">
+  <img src="https://img.shields.io/badge/Agent%20CVEs-1%2C253-orange.svg" alt="1,253 Agent CVEs">
+  <img src="https://img.shields.io/badge/auditors-12%20modules-purple.svg" alt="12 Auditors">
+</p>
+
+<p align="center">
   <b>An automated system dedicated to collecting, filtering, analyzing, and building a structured knowledge base of Large Language Model (LLM) Agent CVEs — featuring a Two-Tier Reachability Scanner and Model Context Protocol (MCP) Server.</b>
 </p>
 
 <p align="center">
   <b>English</b> | <a href="./README_zh.md">简体中文</a>
 </p>
+
+---
+
+## ⚡ Example Output & Attack Surface Topology
+
+```text
+$ agentradar scan ./target --skip-llm --export-audit-pack audit_pack.md
+Total Findings: 4 | [!] 2 CRITICAL | [*] 2 HIGH | 0 MEDIUM | 0 LOW
+```
+
+```mermaid
+flowchart LR
+    subgraph Ingress["Ingress / Exposed Surface"]
+        I1["Unsafe JSX/SolidJS innerHTML (content-markdown.tsx:53)"]
+    end
+    subgraph Bridges["Cross-Boundary Bridges"]
+        B1["CORS / Loopback Daemon :4096 (server.ts)"]
+    end
+    subgraph Jewels["Crown Jewels (High-Impact Sinks)"]
+        J1["[CRITICAL] Unauthenticated PTY / RCE Sink (pty.ts:120)"]
+    end
+    subgraph Gaps["Security Parity Gaps"]
+        P1["dompurify missing in @project/web (package.json:1)"]
+    end
+    I1 -.-> B1
+    B1 -.-> J1
+    P1 -.-> J1
+```
 
 ---
 
@@ -101,7 +137,7 @@ AgentRadar/
 │   ├── scanner/                   # 12 modular auditors, AST/TS analyzers, parity detector & hypothesis packer
 │   ├── mcp/                       # Model Context Protocol server (tools, resources, prompts)
 │   └── storage/                   # SQLite, Markdown card renderer, and Vector Store
-├── tests/                         # Automated test suite (155 tests)
+├── tests/                         # Automated test suite (156 tests)
 ├── .env.example                   # Environment variables template
 ├── pyproject.toml                 # Package metadata and dependencies
 └── README.md
@@ -232,6 +268,9 @@ agentradar scan ./my_agent_project/ --format sarif > results.sarif
 agentradar scan ./my_agent_project/ --diff origin/main...HEAD --format sarif > pr.sarif
 agentradar scan ./my_agent_project/ --diff HEAD~1
 agentradar scan ./my_agent_project/ --diff staged
+
+# Run custom user-defined YAML rules (see config/custom_rules.example.yaml)
+agentradar scan ./my_agent_project/ --rules config/custom_rules.example.yaml
 ```
 
 
@@ -308,12 +347,16 @@ When connected via MCP, AgentRadar exposes:
 
 ## 🧪 Testing
 
-Run the full automated test suite (155 tests covering collectors, filters, fusion, storage, all 12 auditors, parity detector, topology builder, git diff scan, SARIF export, audit packer, and MCP):
+Run the full automated test suite (156 tests covering collectors, filters, fusion, storage, all 12 auditors, custom rules, parity detector, topology builder, git diff scan, SARIF export, audit packer, and MCP):
 ```bash
 pytest -v
 ```
 
 ---
+
+## 🤝 Contributing
+
+Contributions are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md) for adding new AI Agent frameworks, auditors, or custom YAML rules, and [CHANGELOG.md](CHANGELOG.md) for release notes.
 
 ## 📄 License
 

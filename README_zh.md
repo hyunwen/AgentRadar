@@ -1,12 +1,48 @@
 # AgentRadar：LLM Agents CVE 挖掘管道、安全扫描器与知识库
 
 <p align="center">
+  <a href="https://github.com/hyunwen/AgentRadar/actions/workflows/ci.yml"><img src="https://github.com/hyunwen/AgentRadar/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <img src="https://img.shields.io/badge/python-3.10+-blue.svg" alt="Python 3.10+">
+  <img src="https://img.shields.io/badge/license-MIT-green.svg" alt="MIT License">
+  <img src="https://img.shields.io/badge/Agent%20CVEs-1%2C253-orange.svg" alt="1,253 Agent CVEs">
+  <img src="https://img.shields.io/badge/auditors-12%20modules-purple.svg" alt="12 Auditors">
+</p>
+
+<p align="center">
   <b>专为大语言模型（LLM）Agent 漏洞（CVE）打造的自动化采集、过滤、分析与结构化知识库系统 —— 内置两层可达性安全扫描器与 Model Context Protocol (MCP) 服务。</b>
 </p>
 
 <p align="center">
   <a href="./README.md">English</a> | <b>简体中文</b>
 </p>
+
+---
+
+## ⚡ 扫描效果与攻击面拓扑示例
+
+```text
+$ agentradar scan ./target --skip-llm --export-audit-pack audit_pack.md
+Total Findings: 4 | [!] 2 CRITICAL | [*] 2 HIGH | 0 MEDIUM | 0 LOW
+```
+
+```mermaid
+flowchart LR
+    subgraph Ingress["Ingress / Exposed Surface"]
+        I1["Unsafe JSX/SolidJS innerHTML (content-markdown.tsx:53)"]
+    end
+    subgraph Bridges["Cross-Boundary Bridges"]
+        B1["CORS / Loopback Daemon :4096 (server.ts)"]
+    end
+    subgraph Jewels["Crown Jewels (High-Impact Sinks)"]
+        J1["[CRITICAL] Unauthenticated PTY / RCE Sink (pty.ts:120)"]
+    end
+    subgraph Gaps["Security Parity Gaps"]
+        P1["dompurify missing in @project/web (package.json:1)"]
+    end
+    I1 -.-> B1
+    B1 -.-> J1
+    P1 -.-> J1
+```
 
 ---
 
@@ -102,7 +138,7 @@ AgentRadar/
 │   ├── scanner/                   # 12 大模块化审计器、AST/TS 分析器、基线反差探测器与假说打包器
 │   ├── mcp/                       # Model Context Protocol 服务 (tools, resources, prompts)
 │   └── storage/                   # SQLite、Markdown 卡片渲染与向量存储
-├── tests/                         # 自动化测试套件（155 个测试用例）
+├── tests/                         # 自动化测试套件（156 个测试用例）
 ├── .env.example                   # 环境变量模板
 ├── pyproject.toml                 # 包元数据与依赖
 ├── README.md                      # 英文文档（默认）
@@ -233,6 +269,9 @@ agentradar scan ./my_agent_project/ --format sarif > results.sarif
 agentradar scan ./my_agent_project/ --diff origin/main...HEAD --format sarif > pr.sarif
 agentradar scan ./my_agent_project/ --diff HEAD~1
 agentradar scan ./my_agent_project/ --diff staged
+
+# 运行自定义 YAML 规则（参考 config/custom_rules.example.yaml）
+agentradar scan ./my_agent_project/ --rules config/custom_rules.example.yaml
 ```
 
 ### 4. 启动 Model Context Protocol (MCP) 服务（`mcp`）
@@ -308,12 +347,16 @@ agentradar export --format csv -o data/llm_agent_cves.csv
 
 ## 🧪 测试
 
-运行完整自动化测试套件（共 155 个测试用例，覆盖采集器、过滤器、融合去重、存储、12 大审计器、基线反差探测、攻击面拓扑、增量 diff 扫描、SARIF 导出、假说打包器及 MCP）：
+运行完整自动化测试套件（共 156 个测试用例，覆盖采集器、过滤器、融合去重、存储、12 大审计器、自定义规则、基线反差探测、攻击面拓扑、增量 diff 扫描、SARIF 导出、假说打包器及 MCP）：
 ```bash
 pytest -v
 ```
 
 ---
+
+## 🤝 参与贡献
+
+欢迎提交 PR —— 请参阅 [CONTRIBUTING.md](CONTRIBUTING.md)（5 分钟新增框架、审计器或自定义 YAML 规则）以及 [CHANGELOG.md](CHANGELOG.md)。
 
 ## 📄 开源协议
 

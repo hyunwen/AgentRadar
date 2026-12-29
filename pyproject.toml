@@ -4,12 +4,13 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "cvemining"
-version = "0.1.0"
+version = "0.2.0"
 description = "A comprehensive mining, filtering and knowledge base pipeline for LLM Agent CVEs."
 readme = "README.md"
 requires-python = ">=3.10"
+license = { text = "MIT" }
 authors = [
-    { name = "cvemining team" }
+    { name = "AgentRadar contributors" }
 ]
 dependencies = [
     "pydantic>=2.0.0",
@@ -22,8 +23,14 @@ dependencies = [
     "rich>=13.0.0",
     "qdrant-client>=1.9.0",
     "mcp>=2.0.0",
-    "packaging>=23.0"
+    "packaging>=23.0",
+    "pyyaml>=6.0"
 ]
+
+[project.urls]
+Homepage = "https://github.com/hyunwen/AgentRadar"
+Repository = "https://github.com/hyunwen/AgentRadar"
+Issues = "https://github.com/hyunwen/AgentRadar/issues"
 
 [project.optional-dependencies]
 dev = [

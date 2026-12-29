@@ -1,0 +1,21 @@
+# Example custom YAML rules for AgentRadar (`agentradar scan . --rules config/custom_rules.example.yaml`)
+
+rules:
+  - id: CUSTOM-MCP-001
+    title: "MCP Server Bound to Wildcard 0.0.0.0"
+    severity: HIGH
+    category: "Custom Rule / MCP Exposure"
+    languages: [".py", ".ts", ".js"]
+    pattern: 'host\s*[=:]\s*["'']0\.0\.0\.0["'']'
+    exclude_pattern: "verify_token|bearer|auth"
+    message: "Service binds to 0.0.0.0 without nearby auth guard; ensure the endpoint is not unintentionally exposed."
+    remediation: "Bind local MCP/Agent servers to 127.0.0.1 and require Bearer token authentication."
+
+  - id: CUSTOM-LLM-002
+    title: "Disabled TLS Certificate Verification"
+    severity: MEDIUM
+    category: "Custom Rule / Transport Security"
+    languages: [".py"]
+    pattern: 'verify\s*=\s*False'
+    message: "TLS certificate verification is disabled, enabling MITM attacks against LLM API traffic."
+    remediation: "Remove verify=False and configure proper CA certificates."
